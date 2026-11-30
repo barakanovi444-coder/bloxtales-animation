@@ -74,6 +74,7 @@ export default {
   sound(S) {
     S.at(0, 'bird', { pitch: 1.1, gain: .035 }); S.at(1.6, 'bird', { pitch: .95, gain: .03 });
     S.at(0, 'chuckle', { pitch: 1.2, gain: .04 });                       // them, just off screen
+    S.at(.2, 'pad', { notes: ['C3', 'G3', 'D4', 'E4'], dur: 3.9, gain: .035 });   // warm bed under the phone moment
     S.at(ON, 'chime', { gain: .26 });                                     // the Signal motif — whole and clean at last
     MSG.join(' ').split('').forEach((ch, i) => { if (ch !== ' ') S.at(TYPE + i / CPS, 'tick', { gain: .06, f: 3200 }); });
     BARS.forEach((b, i) => S.at(b, 'glock', { n: ['C6', 'E6', 'G6', 'C7'][i], gain: .07 }));

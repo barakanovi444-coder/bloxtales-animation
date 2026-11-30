@@ -1,5 +1,6 @@
 // Frame-accurate export: renders every frame in headless Chromium, pipes to ffmpeg.
 // Usage: node tools/render.mjs [--out output/name.mp4] [--audio mix.wav | --no-audio] [--from s] [--to s]
+//        node tools/render.mjs --remux existing.mp4 --out new.mp4   (re-render only the soundtrack, copy the video stream)
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { spawn } from 'node:child_process';
@@ -38,6 +39,11 @@ if (!audioPath && !noAudio) {
   audioPath = resolve(root, 'output/_soundtrack.wav');
   await writeFile(audioPath, Buffer.from(await page.evaluate(() => __cinematic.renderAudio()), 'base64'));
   console.log('soundtrack rendered');
+}
+const remux = arg('--remux');
+if (remux) {
+  await new Promise((res, rej) => spawn('ffmpeg', ['-y', '-v', 'error', '-i', resolve(remux), '-i', audioPath, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' }).on('close', c => c ? rej(new Error('ffmpeg ' + c)) : res()));
+  await browser.close(); server.close(); console.log(`Wrote ${out} (soundtrack remuxed)`); process.exit(0);
 }
 const ffArgs = ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-'];
 if (audioPath) ffArgs.push('-i', audioPath, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '256k', '-shortest');

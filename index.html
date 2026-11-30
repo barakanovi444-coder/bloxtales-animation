@@ -79,7 +79,89 @@ canvas {
   animation: hintPulse 1.6s ease-in-out infinite;
 }
 
-#hint.hidden, #sound.hidden {
+#download {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 22px;
+  background: rgba(0,0,0,0.45);
+  color: #ffffff;
+  font: bold 15px Arial, sans-serif;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  z-index: 2;
+}
+
+/* Export panel */
+#exporter {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6,4,18,0.55);
+  z-index: 3;
+}
+#exporter .card {
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 20px 20px;
+  border-radius: 20px;
+  background: #171530;
+  color: #ffffff;
+  font: 15px/1.4 Arial, sans-serif;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#exporter h2 {
+  font-size: 19px;
+  margin: 0;
+}
+#exporter p {
+  margin: 0;
+  color: #c9c6e6;
+}
+#exportBar {
+  height: 10px;
+  border-radius: 5px;
+  background: #2c2950;
+  overflow: hidden;
+}
+#exportFill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #ffcf3f, #ff5a5f);
+  transition: width 0.15s linear;
+}
+#exporter .row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#exporter button, #exporter a {
+  display: block;
+  width: 100%;
+  padding: 13px 14px;
+  border: none;
+  border-radius: 12px;
+  font: bold 16px Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#exporter .primary { background: #ffcf3f; color: #1b1530; }
+#exporter .secondary { background: #2f2b58; color: #ffffff; }
+
+#hint.hidden, #sound.hidden, #download.hidden, #exporter.hidden, #exporter .hidden {
   display: none;
 }
 
@@ -95,6 +177,19 @@ canvas {
   <canvas id="game"></canvas>
   <button id="sound" type="button" aria-label="Turn sound on">🔇</button>
   <div id="hint">🔊 Tap to play with sound</div>
+  <button id="download" type="button" aria-label="Download the video">⬇ Video</button>
+  <div id="exporter" class="hidden" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="card">
+      <h2 id="exportTitle">Download video</h2>
+      <p id="exportStatus">Preparing…</p>
+      <div id="exportBar"><div id="exportFill"></div></div>
+      <div class="row">
+        <button id="exportShare" class="primary hidden" type="button">Save to Photos</button>
+        <a id="exportSave" class="primary hidden" download="my-best-friend-betrayed-me.mp4" href="#">Download MP4</a>
+        <button id="exportCancel" class="secondary" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -842,7 +937,12 @@ function makeImpulse(ac, seconds, decay) {
 
 function initAudio() {
   if (A.ctx || !AudioCtor) return;
-  const ac = new AudioCtor();
+  buildAudioGraph(new AudioCtor());
+}
+
+// Builds the whole music/sfx graph on a context. The live page uses an
+// AudioContext; the video export uses an OfflineAudioContext with the same graph.
+function buildAudioGraph(ac) {
   A.ctx = ac;
 
   const comp = ac.createDynamicsCompressor();
@@ -1192,7 +1292,18 @@ function audioUpdate(t) {
   }
   A.until = horizon;
 
-  // Smooth volume changes that follow the story
+  audioMix(t, now);
+
+  // Dark cinematic hit the moment the sky turns into the void
+  const scene = ((t % LOOP) + LOOP) % LOOP;
+  const camY = scene >= FALL_START ? fall.camY : 0;
+  if (!jumped && A.lastCamY < VOID_DEPTH && camY >= VOID_DEPTH) sfxVoid(now);
+  A.lastCamY = camY;
+}
+
+// Smooth volume changes that follow the story (story time t, applied at audio time `when`)
+function audioMix(t, when) {
+  const now = when;
   const scene = ((t % LOOP) + LOOP) % LOOP;
   const s = scene - FALL_START;
   const k = 0.08;
@@ -1213,19 +1324,332 @@ function audioUpdate(t) {
   A.whistleGain.gain.setTargetAtTime(0.06 * speed, now, k);
   A.whistleFilter.frequency.setTargetAtTime(900 + 1600 * speed, now, k);
   A.rumbleGain.gain.setTargetAtTime(0.35 * Math.pow(speed, 1.5), now, k);
-
-  // Dark cinematic hit the moment the sky turns into the void
-  const camY = s >= 0 ? fall.camY : 0;
-  if (!jumped && A.lastCamY < VOID_DEPTH && camY >= VOID_DEPTH) sfxVoid(now);
-  A.lastCamY = camY;
 }
 
-function animate(now) {
-  let t = frozenTime !== null ? frozenTime : (now-start)/1000;
+// =====================================================================
+// VIDEO EXPORT: the whole 22 s story as a 720x1280 MP4 with music + sfx.
+//
+// 1) Best: WebCodecs. Every frame is drawn at its exact time and encoded
+//    to H.264; the soundtrack is rendered offline with the same sound code
+//    and encoded to AAC, then both are put into an MP4 file (mp4-muxer).
+//    Faster than real time and sample-accurate sync.
+// 2) Fallback (older iPhones / browsers): MediaRecorder records the story
+//    once in real time, picture + sound (MP4 on Safari).
+// =====================================================================
+const EXPORT_FILE = "my-best-friend-betrayed-me";
+const EXPORT_RATE = 48000;
+const exp = { busy: false, offline: false, cancel: false, url: null, file: null };
+const forceRealtime = params.get("export") === "realtime";
 
-  ctx.clearRect(0,0,W,H);
-  draw(t);
-  audioUpdate(t);
+const dlBtn = document.getElementById("download");
+const panel = document.getElementById("exporter");
+const statusEl = document.getElementById("exportStatus");
+const fillEl = document.getElementById("exportFill");
+const shareBtn = document.getElementById("exportShare");
+const saveLink = document.getElementById("exportSave");
+const cancelBtn = document.getElementById("exportCancel");
+
+if (cleanUI) dlBtn.classList.add("hidden");
+
+function setProgress(p, msg) {
+  fillEl.style.width = Math.round(clamp(p, 0, 1) * 100) + "%";
+  if (msg) statusEl.textContent = msg;
+}
+function wait(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+function loadScript(src) {
+  return new Promise(function(resolve, reject) {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = function() { reject(new Error("Could not load " + src)); };
+    document.head.appendChild(s);
+  });
+}
+async function loadMuxer() {
+  if (window.Mp4Muxer) return;
+  try { await loadScript("vendor/mp4-muxer.js"); }
+  catch (e) { await loadScript("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"); }
+  if (!window.Mp4Muxer) throw new Error("MP4 muxer missing");
+}
+
+async function pickVideoConfig() {
+  if (!window.VideoEncoder || !window.VideoFrame) return null;
+  const tries = [
+    ["avc1.640028", 60], ["avc1.4d0028", 60], ["avc1.42e028", 60],
+    ["avc1.640028", 30], ["avc1.4d0028", 30], ["avc1.42001f", 30]
+  ];
+  for (let i = 0; i < tries.length; i++) {
+    const config = {
+      codec: tries[i][0], width: W, height: H,
+      bitrate: tries[i][1] === 60 ? 10000000 : 8000000,
+      framerate: tries[i][1], avc: { format: "avc" }
+    };
+    try {
+      const r = await VideoEncoder.isConfigSupported(config);
+      if (r && r.supported) return { config: config, fps: tries[i][1] };
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function pickAudioConfig() {
+  if (!window.AudioEncoder || !window.AudioData) return null;
+  const tries = [
+    { codec: "mp4a.40.2", mux: "aac" },   // AAC: plays everywhere, Photos-friendly
+    { codec: "opus", mux: "opus" }
+  ];
+  for (let i = 0; i < tries.length; i++) {
+    const config = { codec: tries[i].codec, sampleRate: EXPORT_RATE, numberOfChannels: 2, bitrate: 192000 };
+    try {
+      const r = await AudioEncoder.isConfigSupported(config);
+      if (r && r.supported) return { config: config, mux: tries[i].mux };
+    } catch (e) {}
+  }
+  return null;
+}
+
+// Render the complete soundtrack offline with exactly the live sound code
+async function renderSoundtrack(rate) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(2, Math.ceil(LOOP * rate), rate);
+  const saved = {};
+  for (const k in A) saved[k] = A[k];
+  try {
+    buildAudioGraph(off);
+    A.mute.gain.value = 1;
+    for (let i = 0; i < EVENTS.length; i++) EVENTS[i].fn(EVENTS[i].t);
+
+    // volume curves + wind follow the same fall simulation as the picture
+    resetFall();
+    let lastCamY = 0;
+    const step = 1/120;
+    for (let i = 0; i * step <= LOOP; i++) {
+      const t = i * step;
+      const s = t - FALL_START;
+      if (s >= 0) updateFall(s);
+      audioMix(t, t);
+      const camY = s >= 0 ? fall.camY : 0;
+      if (lastCamY < VOID_DEPTH && camY >= VOID_DEPTH) sfxVoid(t);
+      lastCamY = camY;
+    }
+    resetFall();
+    return await off.startRendering();
+  } finally {
+    for (const k in A) if (!(k in saved)) delete A[k];
+    for (const k in saved) A[k] = saved[k];
+  }
+}
+
+async function exportWebCodecs(vcfg, acfg) {
+  exp.offline = true;            // pause the live picture + sound while exporting
+  setProgress(0.01, "Loading the video encoder…");
+  await loadMuxer();
+
+  setProgress(0.03, "Mixing music and sound effects…");
+  const audio = await renderSoundtrack(EXPORT_RATE);
+  if (exp.cancel) throw new Error("cancelled");
+
+  const fps = vcfg.fps;
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: { codec: "avc", width: W, height: H, frameRate: fps },
+    audio: { codec: acfg.mux, numberOfChannels: 2, sampleRate: EXPORT_RATE },
+    fastStart: "in-memory",
+    firstTimestampBehavior: "offset"
+  });
+  let failure = null;
+  const ve = new VideoEncoder({
+    output: function(chunk, meta) { muxer.addVideoChunk(chunk, meta); },
+    error: function(e) { failure = e; }
+  });
+  ve.configure(vcfg.config);
+  const ae = new AudioEncoder({
+    output: function(chunk, meta) { muxer.addAudioChunk(chunk, meta); },
+    error: function(e) { failure = e; }
+  });
+  ae.configure(acfg.config);
+
+  // Soundtrack
+  const L = audio.getChannelData(0), R = audio.getChannelData(1), n = audio.length;
+  const CHUNK = 4800;
+  for (let i = 0; i < n; i += CHUNK) {
+    const len = Math.min(CHUNK, n - i);
+    const data = new Float32Array(len * 2);
+    data.set(L.subarray(i, i + len), 0);
+    data.set(R.subarray(i, i + len), len);
+    const ad = new AudioData({
+      format: "f32-planar", sampleRate: EXPORT_RATE, numberOfFrames: len,
+      numberOfChannels: 2, timestamp: Math.round(i / EXPORT_RATE * 1e6), data: data
+    });
+    ae.encode(ad);
+    ad.close();
+  }
+
+  // Picture: every frame at its exact story time
+  resetFall();
+  const frames = Math.round(LOOP * fps);
+  const frameUs = 1e6 / fps;
+  for (let i = 0; i < frames; i++) {
+    if (exp.cancel) throw new Error("cancelled");
+    if (failure) throw failure;
+    ctx.clearRect(0, 0, W, H);
+    draw(i / fps);
+    const vf = new VideoFrame(canvas, { timestamp: Math.round(i * frameUs), duration: Math.round(frameUs) });
+    ve.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+    vf.close();
+    while (ve.encodeQueueSize > 6) await wait(2);
+    if (i % 6 === 0) {
+      setProgress(0.06 + 0.9 * (i / frames), "Rendering video… " + Math.round(100 * i / frames) + "%");
+      await wait(0);
+    }
+  }
+  setProgress(0.97, "Finishing the MP4 file…");
+  await ve.flush();
+  await ae.flush();
+  if (failure) throw failure;
+  ve.close();
+  ae.close();
+  muxer.finalize();
+  return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4" };
+}
+
+// Fallback: record the story once in real time (picture + sound)
+async function exportRealtime() {
+  if (!window.MediaRecorder || !canvas.captureStream || !A.ctx || !A.ctx.createMediaStreamDestination) {
+    throw new Error("unsupported");
+  }
+  const types = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4",
+    "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"
+  ];
+  let mime = "";
+  for (let i = 0; i < types.length; i++) {
+    if (MediaRecorder.isTypeSupported(types[i])) { mime = types[i]; break; }
+  }
+  const ext = mime.indexOf("mp4") >= 0 || mime === "" ? "mp4" : "webm";
+
+  const dest = A.ctx.createMediaStreamDestination();
+  A.story.connect(dest);                         // recorded even if the speaker is muted
+  const vStream = canvas.captureStream(60);
+  const stream = new MediaStream(vStream.getVideoTracks().concat(dest.stream.getAudioTracks()));
+  const opts = { videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000 };
+  if (mime) opts.mimeType = mime;
+  const rec = new MediaRecorder(stream, opts);
+  const chunks = [];
+  rec.ondataavailable = function(e) { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(function(r) { rec.onstop = r; });
+
+  // restart the story from the very beginning, then record it once
+  rec.start(1000);
+  start = performance.now();
+  resetFall();
+  A.lastT = null;
+  const total = LOOP * 1000 + 250;
+  const t0 = performance.now();
+  while (performance.now() - t0 < total) {
+    if (exp.cancel) break;
+    const p = (performance.now() - t0) / total;
+    setProgress(p * 0.97, "Recording in real time… " + Math.ceil((total - (performance.now() - t0)) / 1000) + " s left");
+    await wait(200);
+  }
+  rec.stop();
+  await stopped;
+  try { A.story.disconnect(dest); } catch (e) {}
+  vStream.getTracks().forEach(function(tr) { tr.stop(); });
+  if (exp.cancel) throw new Error("cancelled");
+  return { blob: new Blob(chunks, { type: rec.mimeType || mime || "video/mp4" }), ext: ext };
+}
+
+function showResult(result) {
+  const name = EXPORT_FILE + "." + result.ext;
+  if (exp.url) URL.revokeObjectURL(exp.url);
+  exp.url = URL.createObjectURL(result.blob);
+  saveLink.href = exp.url;
+  saveLink.download = name;
+  saveLink.textContent = "Download " + result.ext.toUpperCase();
+  saveLink.classList.remove("hidden");
+  try { exp.file = new File([result.blob], name, { type: result.blob.type }); } catch (e) { exp.file = null; }
+  const canShare = exp.file && navigator.canShare && navigator.share && navigator.canShare({ files: [exp.file] });
+  shareBtn.classList.toggle("hidden", !canShare);
+  const mb = (result.blob.size / 1048576).toFixed(1);
+  setProgress(1, "Your video is ready (" + mb + " MB, 720×1280, " + LOOP + " s). " +
+    (canShare ? "Tap “Save to Photos”, then “Save Video”." : "Tap “Download” to save it."));
+  cancelBtn.textContent = "Close";
+}
+
+async function startExport() {
+  if (exp.busy) return;
+  exp.busy = true;
+  exp.cancel = false;
+  panel.classList.remove("hidden");
+  shareBtn.classList.add("hidden");
+  saveLink.classList.add("hidden");
+  cancelBtn.textContent = "Cancel";
+  hint.classList.add("hidden");
+  setProgress(0, "Preparing…");
+
+  // must happen inside the tap: unlocks audio on iPhone for the fallback recorder
+  startAudio();
+
+  let result = null;
+  try {
+    const vcfg = forceRealtime ? null : await pickVideoConfig();
+    const acfg = forceRealtime ? null : await pickAudioConfig();
+    if (vcfg && acfg) {
+      if (A.ctx && A.ctx.suspend) A.ctx.suspend();       // silence the page while rendering
+      try { result = await exportWebCodecs(vcfg, acfg); }
+      finally {
+        exp.offline = false;
+        if (A.ctx && A.ctx.resume && A.running) A.ctx.resume();
+      }
+    } else {
+      result = await exportRealtime();
+    }
+    showResult(result);
+  } catch (e) {
+    if (String(e && e.message) === "cancelled") {
+      panel.classList.add("hidden");
+    } else {
+      console.warn("Video export failed:", e);
+      setProgress(0, "Sorry, this browser could not create the video. Please update iOS/Safari or try Chrome on a computer.");
+      cancelBtn.textContent = "Close";
+    }
+  } finally {
+    exp.busy = false;
+    // restart the live animation from the beginning
+    start = performance.now() - startOffset * 1000;
+    resetFall();
+    A.lastT = null;
+  }
+}
+
+dlBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  startExport();
+});
+cancelBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  if (exp.busy) exp.cancel = true;
+  else panel.classList.add("hidden");
+});
+shareBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  if (!exp.file) return;
+  navigator.share({ files: [exp.file], title: "My Best Friend Betrayed Me" }).catch(function() {});
+});
+saveLink.addEventListener("click", function(e) { e.stopPropagation(); });
+panel.addEventListener("click", function(e) { e.stopPropagation(); });
+
+function animate(now) {
+  // while the video export draws frames itself, the live loop pauses
+  if (!exp.offline) {
+    let t = frozenTime !== null ? frozenTime : (now-start)/1000;
+
+    ctx.clearRect(0,0,W,H);
+    draw(t);
+    audioUpdate(t);
+  }
 
   requestAnimationFrame(animate);
 }

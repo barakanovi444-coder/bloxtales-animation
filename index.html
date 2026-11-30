@@ -1,14 +1,21 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BLOXTALES Animation</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BloxTales Animation</title>
 
 <style>
-body {
+* {
   margin: 0;
-  background: #111827;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #101827;
   overflow: hidden;
+  font-family: Arial, sans-serif;
 }
 
 canvas {
@@ -20,7 +27,6 @@ canvas {
 </head>
 
 <body>
-
 <canvas id="game"></canvas>
 
 <script>
@@ -30,59 +36,257 @@ const ctx = canvas.getContext("2d");
 canvas.width = 720;
 canvas.height = 1280;
 
-let frame = 0;
+const W = 720;
+const H = 1280;
 
-function drawCharacter(x, y, color, name) {
+let start = performance.now();
+
+function rect(x,y,w,h,color) {
   ctx.fillStyle = color;
-
-  // Head
-  ctx.fillRect(x, y, 60, 60);
-
-  // Body
-  ctx.fillRect(x + 5, y + 60, 50, 80);
-
-  // Arms
-  ctx.fillRect(x - 20, y + 65, 25, 70);
-  ctx.fillRect(x + 55, y + 65, 25, 70);
-
-  // Legs
-  ctx.fillRect(x + 5, y + 140, 20, 60);
-  ctx.fillRect(x + 35, y + 140, 20, 60);
-
-  ctx.fillStyle = "white";
-  ctx.font = "24px Arial";
-  ctx.fillText(name, x - 10, y - 15);
+  ctx.fillRect(x,y,w,h);
 }
 
-function animate() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+function text(txt,x,y,size,color,align="center") {
+  ctx.font = `bold ${size}px Arial`;
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  ctx.fillText(txt,x,y);
+}
 
-  // Background
-  ctx.fillStyle = "#1e293b";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+function roundRect(x,y,w,h,r,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fill();
+}
 
-  // Ground
-  ctx.fillStyle = "#22c55e";
-  ctx.fillRect(0, 950, canvas.width, 330);
+function background(t) {
+  let sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#62c9ff");
+  sky.addColorStop(0.65,"#b5e8ff");
+  sky.addColorStop(1,"#e5f7ff");
 
-  // Obby platforms
-  ctx.fillStyle = "#64748b";
-  ctx.fillRect(100, 850, 200, 30);
-  ctx.fillRect(400, 750, 200, 30);
+  rect(0,0,W,H,sky);
 
-  // Moving characters
-  let playerX = 100 + (frame % 300);
+  // Sun
+  ctx.fillStyle = "#fff4b0";
+  ctx.beginPath();
+  ctx.arc(570,170,75,0,Math.PI*2);
+  ctx.fill();
 
-  drawCharacter(playerX, 650, "#2563eb", "NOOB");
-  drawCharacter(450, 550, "#ef4444", "FRIEND");
+  // Clouds
+  for(let i=0;i<5;i++) {
+    let x = ((i*190 - t*18) % 950 + 950) % 950 - 100;
+    let y = 150 + i%3*110;
 
-  frame++;
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.beginPath();
+    ctx.arc(x,y,38,0,Math.PI*2);
+    ctx.arc(x+45,y-15,48,0,Math.PI*2);
+    ctx.arc(x+90,y,35,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  // Distant hills
+  rect(0,790,W,490,"#6dc86e");
+
+  ctx.fillStyle = "#4cae5a";
+  ctx.beginPath();
+  ctx.moveTo(0,850);
+  ctx.quadraticCurveTo(180,700,360,850);
+  ctx.quadraticCurveTo(540,720,720,830);
+  ctx.lineTo(720,1280);
+  ctx.lineTo(0,1280);
+  ctx.fill();
+}
+
+function platform(x,y,w) {
+  rect(x,y,w,35,"#59677d");
+  rect(x,y,w,8,"#9ba9bd");
+  rect(x,y+35,w,18,"#3d4a60");
+}
+
+function character(x,y,color,shirt,pants,name,phase,walk,fall=0) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(fall);
+
+  let swing = Math.sin(phase*8)*walk;
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.15)";
+  ctx.beginPath();
+  ctx.ellipse(0,175,48,12,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Legs
+  ctx.save();
+  ctx.translate(-18,105);
+  ctx.rotate(swing);
+  rect(-14,0,28,65,pants);
+  rect(-19,55,38,20,"#202a3a");
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(18,105);
+  ctx.rotate(-swing);
+  rect(-14,0,28,65,pants);
+  rect(-19,55,38,20,"#202a3a");
+  ctx.restore();
+
+  // Body
+  rect(-42,10,84,95,shirt);
+
+  // Arms
+  ctx.save();
+  ctx.translate(-48,20);
+  ctx.rotate(-swing*0.7);
+  rect(-13,0,26,75,shirt);
+  rect(-13,65,26,22,"#f2bd91");
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(48,20);
+  ctx.rotate(swing*0.7);
+  rect(-13,0,26,75,shirt);
+  rect(-13,65,26,22,"#f2bd91");
+  ctx.restore();
+
+  // Neck
+  rect(-14,-8,28,25,"#f2bd91");
+
+  // Head
+  rect(-43,-78,86,75,"#f2bd91");
+
+  // Hair
+  rect(-45,-88,90,25,color);
+  rect(-45,-78,18,28,color);
+  rect(27,-78,18,28,color);
+
+  // Face
+  rect(-26,-52,12,12,"#263448");
+  rect(14,-52,12,12,"#263448");
+
+  // Smile
+  ctx.strokeStyle = "#8b4b38";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-14,-28);
+  ctx.quadraticCurveTo(0,-18,14,-28);
+  ctx.stroke();
+
+  // Name
+  text(name,0,-108,24,"#ffffff");
+
+  ctx.restore();
+}
+
+function draw(t) {
+  background(t);
+
+  let scene = t % 22;
+
+  // Platforms
+  platform(75,930,250);
+  platform(395,820,245);
+
+  let blueX = 220;
+  let redX = 510;
+  let blueY = 755;
+  let redY = 645;
+
+  let blueWalk = 0;
+  let redWalk = 0;
+  let redFall = 0;
+  let blueFall = 0;
+
+  // Scene 1: friends meet
+  if(scene < 5) {
+    blueX = 220 + Math.min(scene*15,60);
+    redX = 510 - Math.min(scene*15,60);
+    blueWalk = scene < 4 ? 1 : 0;
+    redWalk = scene < 4 ? 1 : 0;
+  }
+
+  // Scene 2: walking together
+  else if(scene < 10) {
+    blueX = 280 + (scene-5)*20;
+    redX = 450 + (scene-5)*20;
+    blueWalk = 1;
+    redWalk = 1;
+  }
+
+  // Scene 3: betrayal
+  else if(scene < 13) {
+    blueX = 380;
+    redX = 480;
+    blueWalk = 0;
+    redWalk = 0;
+  }
+
+  // Scene 4: blue falls
+  else {
+    blueX = 380;
+    redX = 480;
+
+    let f = Math.min((scene-13)/3,1);
+    blueY = 755 + f*650;
+    blueFall = f*1.1;
+  }
+
+  // Character captions
+  if(scene < 5) {
+    text("BEST FRIENDS",360,350,42,"#ffffff");
+  } else if(scene < 10) {
+    text("WE TRUSTED EACH OTHER",360,350,34,"#ffffff");
+  } else if(scene < 13) {
+    text("BUT HE HAD OTHER PLANS...",360,350,34,"#ffffff");
+  } else {
+    text("WHY DID YOU DO THAT?",360,350,36,"#ffffff");
+  }
+
+  character(
+    blueX,blueY,
+    "#263d91","#3568e8","#25324c",
+    "NOOB",t,blueWalk,blueFall
+  );
+
+  character(
+    redX,redY,
+    "#7c2028","#e64e4e","#34384b",
+    "FRIEND",t+1,redWalk,0
+  );
+
+  // Betrayal action
+  if(scene >= 10 && scene < 13) {
+    text("!",blueX+55,blueY-120,70,"#fff36b");
+    text("💥",blueX+85,blueY-35,65,"#ffffff");
+  }
+
+  // Title
+  if(scene < 3) {
+    roundRect(50,90,620,130,20,"rgba(0,0,0,0.35)");
+    text("MY BEST FRIEND",360,145,42,"#ffffff");
+    text("BETRAYED ME",360,195,42,"#ffe66d");
+  }
+
+  // Ending
+  if(scene > 18) {
+    roundRect(70,1020,580,120,20,"rgba(0,0,0,0.55)");
+    text("NEVER TRUST EVERYONE...",360,1090,30,"#ffffff");
+  }
+}
+
+function animate(now) {
+  let t = (now-start)/1000;
+
+  ctx.clearRect(0,0,W,H);
+  draw(t);
 
   requestAnimationFrame(animate);
 }
 
-animate();
+requestAnimationFrame(animate);
 </script>
-
 </body>
 </html>

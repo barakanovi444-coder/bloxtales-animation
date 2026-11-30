@@ -11,8 +11,9 @@ function wrap(ctx, text, maxW) {
 }
 
 // Bold caption pill. Optional `chars` reveals text progressively (typewriter).
-export function caption(ctx, text, x, y, { size = 58, bg = '#FFD25A', color = INK, maxW = 860, align = 'center', rot = 0, scale = 1 } = {}) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
+export function caption(ctx, text, x, y, { size = 58, bg = '#FFD25A', color = INK, maxW = 860, align = 'center', rot = 0, scale = 1, alpha = 1 } = {}) {
+  if (scale <= 0 || alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
   ctx.font = `900 ${size}px ${FONT}`;
   const lines = wrap(ctx, text, maxW), lh = size * 1.12;
   const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + size * .9, h = lines.length * lh + size * .55;
@@ -25,8 +26,9 @@ export function caption(ctx, text, x, y, { size = 58, bg = '#FFD25A', color = IN
 }
 
 // Speech bubble with tail pointing to (tx, ty).
-export function speech(ctx, text, x, y, tx, ty, { size = 44, bg = '#FFFFFF', maxW = 520 } = {}) {
-  ctx.save(); ctx.font = `800 ${size}px ${FONT}`;
+export function speech(ctx, text, x, y, tx, ty, { size = 44, bg = '#FFFFFF', maxW = 520, scale = 1 } = {}) {
+  if (scale <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.translate(-x, -y); ctx.font = `800 ${size}px ${FONT}`;
   const lines = wrap(ctx, text, maxW), lh = size * 1.18;
   const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + size * 1.1, h = lines.length * lh + size * .8;
   const bx = x - w / 2, by = y - h / 2;
@@ -45,24 +47,31 @@ export function speech(ctx, text, x, y, tx, ty, { size = 44, bg = '#FFFFFF', max
   ctx.restore();
 }
 
-// The Signal's message card (big, readable in 9:16) — amber chat card with mono text + cursor.
-export function signalCard(ctx, text, x, y, { size = 50, glow = 'amber', maxW = 760, glitch = 0, cursor = true } = {}) {
+// The Signal's message card — amber chat card with mono text + cursor.
+// `shown` = number of characters revealed (typewriter); box is sized from the full text.
+export function signalCard(ctx, text, x, y, { size = 50, glow = 'amber', maxW = 760, glitch = 0, cursor = true, shown = Infinity, scale = 1, alpha = 1, header = '● UNKNOWN SENDER' } = {}) {
+  if (scale <= 0 || alpha <= 0) return;
   const bg = glow === 'white' ? '#F4F7FF' : '#FFB347';
-  ctx.save(); ctx.font = `800 ${size}px ${MONO}`;
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
+  ctx.font = `800 ${size}px ${MONO}`;
   const lines = wrap(ctx, text, maxW), lh = size * 1.25;
   const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width))) + size * 1.2, h = lines.length * lh + size * 1.5;
-  ctx.globalAlpha = .25; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - w / 2 - 30, y - h / 2 - 30, w + 60, h + 60, 60); ctx.fill(); ctx.globalAlpha = 1;
-  box(ctx, x - w / 2, y - h / 2, w, h, 30, '#2A2D3A');
-  box(ctx, x - w / 2 + 14, y - h / 2 + 14, w - 28, h - 28, 20, bg, 0);
-  // header: tiny signal icon + "UNKNOWN"
-  ctx.font = `800 ${size * .42}px ${MONO}`; ctx.fillStyle = '#8A4B10'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('● UNKNOWN SENDER', x - w / 2 + 40, y - h / 2 + size * .72);
+  ctx.globalAlpha = .25 * alpha; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-w / 2 - 30, -h / 2 - 30, w + 60, h + 60, 60); ctx.fill(); ctx.globalAlpha = alpha;
+  box(ctx, -w / 2, -h / 2, w, h, 30, '#2A2D3A');
+  box(ctx, -w / 2 + 14, -h / 2 + 14, w - 28, h - 28, 20, bg, 0);
+  ctx.font = `800 ${size * .42}px ${MONO}`; ctx.fillStyle = glow === 'white' ? '#5A6480' : '#8A4B10'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(header, -w / 2 + 40, -h / 2 + size * .72);
   ctx.font = `800 ${size}px ${MONO}`; ctx.fillStyle = INK;
-  lines.forEach((l, i) => {
-    const off = glitch ? (Math.sin(i * 12.9 + glitch * 7) * 10 * glitch) : 0;
-    ctx.fillText(l, x - w / 2 + 40 + off, y - h / 2 + size * 1.55 + lh * i);
-  });
-  if (cursor) { const last = lines[lines.length - 1]; ctx.fillRect(x - w / 2 + 46 + ctx.measureText(last).width, y - h / 2 + size * 1.05 + lh * (lines.length - 1), size * .55, size * .95); }
+  let left = shown, cx = -w / 2 + 40, cy = -h / 2 + size * 1.55;
+  for (let i = 0; i < lines.length && left > 0; i++) {
+    const part = lines[i].slice(0, left); left -= lines[i].length + 1;
+    const off = glitch ? Math.sin(i * 12.9 + glitch * 37) * 14 * glitch : 0;
+    const ly = -h / 2 + size * 1.55 + lh * i;
+    if (glitch > .3) { ctx.fillStyle = '#E5484D'; ctx.globalAlpha = .6 * alpha; ctx.fillText(part, -w / 2 + 40 + off + 5, ly); ctx.fillStyle = INK; ctx.globalAlpha = alpha; }
+    ctx.fillText(part, -w / 2 + 40 + off, ly);
+    cx = -w / 2 + 40 + off + ctx.measureText(part).width; cy = ly;
+  }
+  if (cursor) ctx.fillRect(cx + 6, cy - size * .5, size * .55, size * .95);
   ctx.restore();
 }
 

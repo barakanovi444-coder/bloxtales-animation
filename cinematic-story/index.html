@@ -3,8 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cinematic Story</title>
+<title>The Last Signal</title>
 <style>
+  @font-face { font-family: 'Inter'; font-weight: 900; src: url(assets/fonts/Inter-Black.otf); }
+  @font-face { font-family: 'Inter'; font-weight: 800; src: url(assets/fonts/Inter-ExtraBold.otf); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url(assets/fonts/Inter-Bold.otf); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 800; src: url(assets/fonts/JetBrainsMono-ExtraBold.ttf); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
   body {
@@ -22,6 +26,7 @@
     opacity: 0; transition: opacity .3s;
   }
   body:hover #hud, #hud.show { opacity: 1; }
+  #time { font-size: 13px; white-space: nowrap; }
   #hud button { background: none; border: 1px solid #666; color: #ddd; padding: 4px 10px; border-radius: 4px; }
   #scrub { flex: 1; }
   body.export #hud { display: none; }

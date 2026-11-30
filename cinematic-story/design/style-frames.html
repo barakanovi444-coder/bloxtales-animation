@@ -1,0 +1,98 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Style Frames</title>
+<style>body{margin:0;background:#111}canvas{width:100%;display:block}</style></head><body>
+<canvas width="3400" height="2060"></canvas>
+<script type="module">
+import { drawCharacter, drawPhone } from '../src/characters/rig.js';
+import { ELI, MARA, extra } from '../src/characters/cast.js';
+import { box, fillStroke, INK } from '../src/graphics/draw.js';
+import { caption, speech, signalCard, label, wifiIcon } from '../src/graphics/ui.js';
+import { chairBack, desk, laptop, mug, plant, deskLamp, bench, skyline, skyBands } from '../src/scenes/props.js';
+
+const cv = document.querySelector('canvas'), ctx = cv.getContext('2d');
+ctx.fillStyle = '#15161C'; ctx.fillRect(0, 0, cv.width, cv.height);
+const W = 1080, H = 1920;
+const tint = (col, a = 1) => { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); ctx.restore(); };
+const glow = (x, y, r, col, a = .5) => { ctx.save(); ctx.globalCompositeOperation = 'screen'; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore(); };
+const sit = { legs: 'sit', armL: [-.18, 1.18], armR: [.18, -1.18] };
+
+function frame(i, title, fn) {
+  const ox = 40 + i * (W + 40), oy = 120;
+  ctx.fillStyle = '#EDEDF2'; ctx.font = '900 46px Inter'; ctx.textAlign = 'left'; ctx.fillText(title, ox, 80);
+  ctx.save(); ctx.translate(ox, oy); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); fn(); ctx.restore();
+}
+
+// ---------- A: OFFICE, DAY 3 ----------
+frame(0, 'SHOT 3 · The office, Day 3', () => {
+  ctx.fillStyle = '#B7C3D6'; ctx.fillRect(0, 0, W, H);                 // wall
+  box(ctx, 80, 150, 920, 560, 24, '#DDE8F4');                          // big window
+  ctx.save(); ctx.beginPath(); ctx.roundRect(80, 150, 920, 560, 24); ctx.clip();
+  skyline(ctx, 60, 740, 1000, { color: '#9FB0CB', seed: 5, maxH: 480, minH: 200 }); ctx.restore();
+  box(ctx, 80, 150, 920, 560, 24, null); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(540, 150); ctx.lineTo(540, 710); ctx.stroke();
+  ctx.fillStyle = '#8E99AF'; ctx.fillRect(0, 990, W, H);              // floor
+  ctx.fillStyle = INK; ctx.fillRect(0, 986, W, 7);
+  // back row: extras at desks (smaller, further back)
+  const ex = [extra({ shirt: '#7C8597' }), extra({ shirt: '#8E7F95', hair: '#5A4B42', hairStyle: 'long', skin: '#D8C2B5' }), extra({ shirt: '#6F8C8A', hairStyle: 'bald', skin: '#9C7E6C', glasses: true })];
+  ex.forEach((c, k) => { const x = 220 + k * 320; chairBack(ctx, x, 930, .36); drawCharacter(ctx, c, { x, y: 930, scale: .36, expression: 'numb', pose: sit }); });
+  box(ctx, 40, 916, 1000, 22, 8, '#C9B08F'); box(ctx, 56, 936, 968, 54, 8, '#B39773');
+  ex.forEach((c, k) => { const x = 220 + k * 320; laptop(ctx, x, 920, .36); wifiIcon(ctx, x, 887, .32, { broken: true }); });
+  // front row: Eli & Mara, desk neighbours
+  chairBack(ctx, 300, 1500, .8, '#2F3547'); chairBack(ctx, 790, 1500, .8, '#2F3547');
+  drawCharacter(ctx, ELI, { x: 300, y: 1500, scale: .8, expression: 'numb', pose: sit });
+  drawCharacter(ctx, MARA, { x: 790, y: 1500, scale: .8, expression: 'numb', pose: sit, look: [-.2, .8] });
+  desk(ctx, 540, 1480, 1180);
+  box(ctx, 532, 1280, 16, 202, 6, '#7F889C');                          // divider
+  laptop(ctx, 300, 1484, .72); laptop(ctx, 790, 1484, .72);
+  mug(ctx, 490, 1482, .7, '#E07A4F'); plant(ctx, 990, 1482, .55); deskLamp(ctx, 80, 1482, .7);
+  tint('#E3E8F5');
+  // graphics
+  caption(ctx, 'DAY 3', 540, 300, { size: 110, bg: '#FFFFFF', rot: -.05 });
+  caption(ctx, 'Still no internet.', 540, 460, { size: 54, bg: '#FFD25A' });
+  wifiIcon(ctx, 300, 1420, .62, { broken: true }); wifiIcon(ctx, 790, 1420, .62, { broken: true });
+  caption(ctx, 'Eli has sat here for 2 years.', 540, 1760, { size: 46, bg: '#FFFFFF' });
+});
+
+// ---------- B: ROOFTOP, NIGHT — "LOOK UP" ----------
+frame(1, 'SHOT 12 · Rooftop reveal, night', () => {
+  skyBands(ctx, W, 1300, ['#17203B', '#1D2848', '#243257', '#2C3C66']);
+  skyline(ctx, -20, 1320, 1120, { color: '#1A2246', seed: 11, maxH: 560, minH: 200, win: r => r > .93 ? '#4A5788' : null });
+  ctx.fillStyle = '#3A4260'; ctx.fillRect(0, 1300, W, H);              // roof floor
+  box(ctx, -20, 1180, 1120, 130, 4, '#4A5375');                        // ledge wall
+  // Mara on the ledge, hugging knees
+  drawCharacter(ctx, MARA, { x: 790, y: 1190, scale: .56, expression: 'sad', pose: { legs: 'hug', armL: [-.3, 1.9], armR: [.3, -1.9] }, look: [0, .6] });
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; for (let x = 0; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, 1185); ctx.lineTo(x, 1060); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, 1060); ctx.lineTo(W, 1060); ctx.stroke();
+  tint('#A9B4E6'); // night multiply
+  fillStroke(ctx, '#F3EFD8', c => c.arc(200, 640, 90, 0, 7));          // moon (untinted)
+  glow(200, 640, 260, '#C9D4FF', .25);
+  drawCharacter(ctx, ELI, { x: 300, y: 1880, scale: 1.08, expression: 'surprised', look: [.9, -.6], headTilt: .05, pose: { armL: [.12, 0], armR: [.25, -2.34], holdR: 'phone' }, phone: 'amber' });
+  tint('#A9B4E6', .45);
+  glow(330, 1600, 380, '#FFB347', .45);
+  signalCard(ctx, 'LOOK UP.', 540, 330, { size: 70 });
+  label(ctx, ['MARA', 'Desk next to yours.', '2 years. 0 conversations.'], 700, 760, 790, 960, { size: 32 });
+});
+
+// ---------- C: DAWN — CONNECTION ----------
+frame(2, 'SHOT 16 · Connection, dawn', () => {
+  skyBands(ctx, W, 1300, ['#9CC9E6', '#BFD8E8', '#F7D9AE', '#F6B98E', '#F29C84']);
+  fillStroke(ctx, '#FFE3A1', c => c.arc(540, 1290, 170, Math.PI, 0));
+  skyline(ctx, -20, 1320, 1120, { color: '#C98B86', seed: 11, maxH: 560, minH: 200, win: r => r > .7 ? '#FFE08A' : null });
+  // tiny speech bubbles around the city
+  for (const [x, y] of [[120, 980], [260, 870], [900, 940], [700, 1050], [460, 1010]]) { box(ctx, x - 36, y - 24, 72, 48, 20, '#FFFFFF', 5); ctx.fillStyle = INK; for (let d = -1; d <= 1; d++) { ctx.beginPath(); ctx.arc(x + d * 16, y, 5, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = '#C8968A'; ctx.fillRect(0, 1300, W, H);
+  box(ctx, -20, 1180, 1120, 130, 4, '#D8A79A');
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; for (let x = 0; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, 1185); ctx.lineTo(x, 1060); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, 1060); ctx.lineTo(W, 1060); ctx.stroke();
+  bench(ctx, 540, 1560, 860);
+  const lap = side => ({ legs: 'sit', armL: [-.05, .6], armR: [.05, -.6] });
+  drawCharacter(ctx, ELI, { x: 330, y: 1550, scale: .88, expression: 'warm', look: [.9, 0], headTilt: .08, pose: lap() });
+  drawCharacter(ctx, MARA, { x: 750, y: 1550, scale: .88, expression: 'talk', look: [-.9, 0], headTilt: -.08, pose: lap() });
+  // the switched-off phone on the bench
+  ctx.save(); ctx.translate(540, 1520); ctx.rotate(Math.PI / 2); drawPhone(ctx, 0, 0, 'off'); ctx.restore();
+  tint('#FFEBD6');
+  glow(540, 1290, 700, '#FFD9A0', .35);
+  caption(ctx, '6 HOURS LATER', 540, 200, { size: 60, bg: '#FFFFFF', rot: .03 });
+  speech(ctx, "I'm Eli.", 300, 1020, 330, 1160);
+  speech(ctx, 'I know. Desk 14.', 760, 880, 770, 1160, { bg: '#FFE7A8' });
+});
+window.__ready = true;
+</script></body></html>

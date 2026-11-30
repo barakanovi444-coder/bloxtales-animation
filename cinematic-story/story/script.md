@@ -1,146 +1,159 @@
 # THE LAST SIGNAL
-*A vertical (9:16) animated short · ≈ 90 seconds*
+*A 2D cartoon explainer-style short · vertical 9:16 · ≈ 90 seconds*
 
-**Logline** — Three days after the internet vanishes, a young man's old phone keeps receiving messages from an unknown sender. They guide him through a silent city to deliver humanity's last warning.
+**Logline:** On Day 3 without the internet, an office worker's old phone starts receiving messages from an unknown sender. They lead him through a city where nobody talks, and back to the one person he never said hello to.
 
-**Theme** — Technology was built to connect people, but people forgot how to connect without it.
+**Theme:** Technology was built to connect people, but people forgot how to connect without it.
 
-**Visual arc** — Cold blue darkness, lit only by the warm amber of the phone. When Eli turns the phone off, the warmth moves into the world instead: dawn, candlelight, faces.
+**What changed for the explainer style**
+- Eli now works in an **open-plan office**, so we get desks, laptops and people sitting side by side.
+- **Mara sits at the desk next to his.** They've been neighbours for two years and have never spoken. This turns the ending from "a stranger" into "the person who was always right there".
+- The story is told partly through **on-screen captions, counters, labels and infographics**, in classic explainer fashion.
+- **Dialogue appears in speech bubbles**, so no voice recording is needed. Voice-over can be added later.
 
 ---
 
-## COLD OPEN — THE HOOK
+## COLD OPEN: THE HOOK (0:00–0:18)
 
-**BLACK.**
+**INT. OPEN-PLAN OFFICE — DAY**
 
-A single haptic **BUZZ**, close and loud in the silence.
+A busy, bright office. Dozens of people type at laptops with headphones on. Nobody talks. A small Wi-Fi icon floats above every laptop.
 
-A cracked phone screen fades up, filling the frame. Amber text types out one letter at a time:
+> CAPTION: **9:41 AM**
+
+*Pop. Pop-pop-pop.* The Wi-Fi icons burst one after another in a wave across the room. Every screen goes grey.
+
+> CAPTION (slams in): **THE INTERNET IS GONE.**
+
+A calendar graphic flips: **DAY 1, DAY 2, DAY 3.** Nothing has changed. Everyone is still sitting at their desks, staring at dead screens.
+
+> CAPTION: **Still no internet.**
+
+We find **ELI** (21) at his desk. At the desk beside him, separated by a thin divider, sits **MARA**. Neither looks at the other.
+
+> CAPTION: **Eli has sat here for 2 years.**
+
+His desk drawer **rattles**. *BZZT.* Eli opens it. Inside is his old, cracked phone, glowing amber. A message card pops up, typing letter by letter:
 
 > **ELI. ARE YOU THERE?**
 
-**EXT. CITY — NIGHT**
-
-The camera drops from the clouds. It's a vast city with **no lights at all**: no windows, no streetlights, no signs. The streets are full of people standing still, faces lit only by the moon, staring down at **black, dead phones**.
-
-> SUPER: *Day 3 without the internet.*
-
-Among a thousand dark faces, one is lit warm amber. This is **ELI** (21). He stares at his phone in disbelief. There are no bars and it says *No Service*, but a new message arrives anyway:
+Eli's eyes go huge. The phone's status bar says *No Service*, yet:
 
 > **THEY CAN'T HEAR ME ANYMORE. YOU CAN.**
 
-Eli looks up at the frozen crowd. Nobody else's screen is on.
+He looks around. Nobody else's screen is on.
 
-**TITLE: THE LAST SIGNAL.** A dying signal-strength icon glitches and resolves into the title.
+**TITLE:** Four signal bars drop to zero, then snap back together to form **THE LAST SIGNAL**.
 
 ---
 
-## ACT I — FOLLOW THE LIGHT
+## ACT I: A CITY THAT STOPPED TALKING (0:18–0:41)
 
-**EXT. MAIN AVENUE — NIGHT**
+**EXT. CITY STREET — SUNSET**
 
-Eli walks through a city with no sound in it. Traffic lights hang dark, billboards are black, a newspaper tumbles across an empty crossing.
+Eli walks out into the street, which scrolls sideways. People sit on benches and stand at bus stops, all staring at dead phones.
 
 > **FOLLOW THE LIGHT.**
 
-Far ahead, a single streetlight flickers on, then off. Eli follows it.
+A streetlight ahead blinks. A bouncing arrow graphic points the way.
 
-**EXT. ELECTRONICS STORE WINDOW — NIGHT**
+**EXT. CAFÉ WINDOW**
 
-A wall of dead TVs reflects Eli's face many times over. On one screen, a cursor blinks and slides. It points the way.
+A long table of people sit at laptops, shoulder to shoulder. Infographic counters pop up:
 
-**EXT. RESIDENTIAL STREET — NIGHT (MONTAGE THROUGH WINDOWS)**
+> **People in the room: 12**
+> **Conversations: 0**
 
-Eli passes window after window:
-- A family at a dinner table, each person staring at a dark phone, food untouched.
-- A couple on a bench sitting back to back, inches apart, miles away.
-- A child tapping a dead tablet over and over.
+**SPLIT SCREEN (three stacked panels)**
 
-Eli slows down. He recognises himself in all of them.
+The panels slide in one by one:
+- A family at dinner, each person on a phone.
+- A couple on a bench, back to back.
+- A kid tapping a dead tablet.
+
+The panels slide away to reveal Eli's face, sad.
+
+**INFOGRAPHIC**
+
+Little people icons are linked by glowing lines, like a network.
 
 > **I WAS BUILT TO CARRY YOUR VOICES.**
 
+The lines fade one by one, and each icon drifts away into its own little bubble.
+
 ---
 
-## ACT II — THE TOWER
+## ACT II: GO UP (0:41–1:07)
 
-**EXT. HILL — NIGHT**
+> **GO UP.**
 
-An old radio tower stands black against fast-moving clouds. A red beacon on top blinks, the only other light in the world.
+**INT. BUILDING CROSS-SECTION**
 
-**EXT. TOWER STAIRS — NIGHT**
+We see a cut-away view of a building. The camera follows Eli as he climbs floor by floor. On one floor, the office he just left.
 
-Eli climbs the rusted stairs as the wind rises. The city falls away below, a dark sea.
+> CAPTION: **Wait... this is MY building.**
 
-**EXT. TOWER ROOFTOP — NIGHT**
+**EXT. ROOFTOP — NIGHT**
 
-He reaches the top. The phone vibrates faster now. The text glitches and the letters struggle to form:
+The moon is up and the city is quiet. The message card glitches; the letters shake and the words struggle to type:
 
-> **SOMEWHERE ALONG THE WAY, YOU STOPPED SPEAKING TO EACH OTHER.**
+> **SOMEWHERE ALONG THE WAY, YOU STOPPED TALKING TO EACH OTHER.**
 
 > **I CAN'T HOLD YOU TOGETHER ANYMORE.**
 
-Eli's eyes are glossy. He doesn't understand, and then he does.
+Eli's eyes fill with tears.
 
 > **LOOK UP.**
 
-He lifts his eyes.
+He looks up. On the ledge, hugging her knees, sits **MARA**. A label pops up with a dotted pointer:
 
-At the far edge of the rooftop sits **MARA** (20s), knees pulled up and hood up, a dead phone in her hand. She is alone and has been there a while. Neither of them has noticed the other until now.
+> **MARA**
+> **Desk next to yours.**
+> **2 years. 0 conversations.**
 
----
-
-## ACT III — CONNECTION
-
-Eli's phone glows one final time. The text is faint:
+The phone buzzes one last time. The card is faint:
 
 > **LAST MESSAGE. TURN ME OFF.**
 
-His thumb hovers over the button. We hear his heartbeat, then the music cuts out. He hesitates, because this phone is the only voice he has heard in three days.
+Eli looks at the phone, then at Mara, then back at the phone. His thumb hovers. A heartbeat icon pulses.
 
-He holds the button down.
+*Click.*
 
-The amber light **drains from his face**. Total darkness. Total silence. One beat.
-
-Moonlight slowly finds them again. Eli walks over and sits down near Mara, though not too close.
-
-> **ELI**
-> Yours is dead too?
-
-> **MARA**
-> *(a small, surprised laugh)*
-> Three days.
-
-A pause. He turns to really look at her.
-
-> **ELI**
-> I'm Eli.
-
-She turns too. Their eyes meet for the first time.
-
-> **MARA**
-> Mara.
-
-They both smile, a little awkward and completely real. The music returns with warm piano. The first pale gold of dawn touches the horizon.
-
-**EXT. CITY — DAWN (CRANE BACK)**
-
-The camera pulls back from the two of them, now talking, gesturing and laughing. Down in the city, warm points of light appear one by one: candles and lanterns in windows. People step out onto the streets, look at each other, and begin to talk.
-
-**CLOSE ON: ELI'S PHONE**, switched off and lying on the concrete beside them.
-
-The dead screen lights up by itself, soft and white:
-
-> **CONNECTION RESTORED.**
-
-It fades out.
-
-**BLACK.** Their laughter and the first birds of morning carry on over the black.
-
-**END.**
+The amber light vanishes. The whole frame goes **black and silent** for one beat.
 
 ---
 
-## Why the hook and ending work
-- **Hook (0–4 s):** a buzz in total silence, plus a phone that says your name when every other phone is dead. The question "who is sending this?" is planted within three seconds, which is what stops the scroll on vertical platforms.
-- **Ending:** the reveal turns the premise around. The internet wasn't warning about its own death. It was warning that people had forgotten each other. Eli switching it off is the only way to obey it. "Connection restored" on a phone that is *off* is the payoff: the connection that was restored is human, not digital.
+## ACT III: CONNECTION (1:07–1:30)
+
+The moonlight fades back up. Eli walks over and sits beside Mara. Speech bubbles appear:
+
+> **ELI:** Yours is dead too?
+> **MARA:** *(small laugh)* Three days.
+> **ELI:** ...I'm Eli.
+> **MARA:** I know. Desk 14. *(beat)* I'm Mara.
+
+They both laugh.
+
+A **sunrise wipe** sweeps across the frame.
+
+> CAPTION: **6 HOURS LATER**
+
+It's dawn, and they're still on the bench, talking and laughing.
+
+The camera zooms out over the city. Small speech bubbles pop up in windows and on streets everywhere as people start talking. Dotted lines link them together: the network from Act I, rebuilt from people this time.
+
+**CLOSE ON: Eli's phone**, switched off and lying on the bench between them.
+
+The dead screen lights up by itself, soft white:
+
+> **CONNECTION RESTORED.**
+
+The signal bars fill up: 1, 2, 3, 4.
+
+**END CARD:** *THE LAST SIGNAL*
+
+---
+
+## Hook and ending
+- **Hook (first 2 s):** every Wi-Fi icon pops in a wave, then "THE INTERNET IS GONE." It's instantly readable with the sound off, which matters for vertical feeds. The amber phone buzzing in a drawer is the second hook (7 s): *who's messaging him?*
+- **Ending:** the reveal turns the premise around. The internet's last act is to point Eli at the person who was always next to him. "I know. Desk 14." shows that Mara noticed him all along. "Connection restored" appears on a phone that is switched off, so the connection that came back is the human one.

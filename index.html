@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLOXTALES Animation</title>
+
+<style>
+body {
+  margin: 0;
+  background: #111827;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 720;
+canvas.height = 1280;
+
+let frame = 0;
+
+function drawCharacter(x, y, color, name) {
+  ctx.fillStyle = color;
+
+  // Head
+  ctx.fillRect(x, y, 60, 60);
+
+  // Body
+  ctx.fillRect(x + 5, y + 60, 50, 80);
+
+  // Arms
+  ctx.fillRect(x - 20, y + 65, 25, 70);
+  ctx.fillRect(x + 55, y + 65, 25, 70);
+
+  // Legs
+  ctx.fillRect(x + 5, y + 140, 20, 60);
+  ctx.fillRect(x + 35, y + 140, 20, 60);
+
+  ctx.fillStyle = "white";
+  ctx.font = "24px Arial";
+  ctx.fillText(name, x - 10, y - 15);
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Ground
+  ctx.fillStyle = "#22c55e";
+  ctx.fillRect(0, 950, canvas.width, 330);
+
+  // Obby platforms
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(100, 850, 200, 30);
+  ctx.fillRect(400, 750, 200, 30);
+
+  // Moving characters
+  let playerX = 100 + (frame % 300);
+
+  drawCharacter(playerX, 650, "#2563eb", "NOOB");
+  drawCharacter(450, 550, "#ef4444", "FRIEND");
+
+  frame++;
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>

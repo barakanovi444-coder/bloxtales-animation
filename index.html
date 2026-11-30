@@ -37,11 +37,65 @@ canvas {
   width: 100vw;
   height: 100vh;
 }
+
+/* Wrapper so the sound button and hint sit on top of the 9:16 canvas */
+#stage {
+  position: relative;
+}
+
+#sound {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.45);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 44px;
+  text-align: center;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  z-index: 2;
+}
+
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.6);
+  color: #ffffff;
+  font: bold 15px Arial, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+  animation: hintPulse 1.6s ease-in-out infinite;
+}
+
+#hint.hidden, #sound.hidden {
+  display: none;
+}
+
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
 </style>
 </head>
 
 <body>
-<canvas id="game"></canvas>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <button id="sound" type="button" aria-label="Turn sound on">🔇</button>
+  <div id="hint">🔊 Tap to play with sound</div>
+</div>
 
 <script>
 const canvas = document.getElementById("game");
@@ -94,7 +148,13 @@ const frozenTime = params.has("t") ? parseFloat(params.get("t")) : null;
 
 let start = performance.now() - startOffset * 1000;
 
+// ?clean=1    -> hide the sound button and hint (for screen recording)
+const cleanUI = params.has("clean");
+
 canvas.addEventListener("click", function() {
+  // The first tap also unlocks audio (required by iPhone Safari), then the
+  // story restarts so the music begins together with the animation.
+  startAudio();
   start = performance.now() - startOffset * 1000;
   resetFall();
 });
@@ -740,11 +800,432 @@ function draw(t) {
   if (scene > LOOP - 0.7) rect(0,0,W,H,`rgba(0,0,0,${smooth((scene-(LOOP-0.7))/0.7)})`);
 }
 
+// =====================================================================
+// SOUND: music + sound effects made live with the Web Audio API.
+// No audio files, no external services. Audio only starts after a tap
+// (iPhone Safari rule). Every sound is tied to the story clock, so it
+// stays in sync with the picture, the 22 s loop and tap-to-restart.
+// =====================================================================
+const AudioCtor = window.AudioContext || window.webkitAudioContext;
+const A = { ctx: null, running: false, muted: false, until: 0, lastT: null, lastCamY: 0 };
+try { A.muted = localStorage.getItem("bloxtales-muted") === "1"; } catch (e) {}
+
+const soundBtn = document.getElementById("sound");
+const hint = document.getElementById("hint");
+const VOID_DEPTH = 1400;   // camera depth where the scene turns into the void
+
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function makeNoise(ac, seconds, brown) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    else d[i] = w;
+  }
+  return buf;
+}
+
+// Small generated "hall" reverb for a cinematic feel
+function makeImpulse(ac, seconds, decay) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  return buf;
+}
+
+function initAudio() {
+  if (A.ctx || !AudioCtor) return;
+  const ac = new AudioCtor();
+  A.ctx = ac;
+
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -12;
+  comp.ratio.value = 4;
+  comp.connect(ac.destination);
+
+  A.mute = ac.createGain();            // mute button
+  A.mute.gain.value = A.muted ? 0 : 1;
+  A.mute.connect(comp);
+
+  A.story = ac.createGain();           // fade in at the start, fade out at the end
+  A.story.gain.value = 0;
+  A.story.connect(A.mute);
+
+  A.reverb = ac.createConvolver();
+  A.reverb.buffer = makeImpulse(ac, 2.8, 2.6);
+  const wet = ac.createGain();
+  wet.gain.value = 0.55;
+  A.reverb.connect(wet);
+  wet.connect(A.story);
+
+  function bus(volume, reverbSend) {
+    const g = ac.createGain();
+    g.gain.value = 0;
+    g.base = volume;
+    g.connect(A.story);
+    if (reverbSend) {
+      const send = ac.createGain();
+      send.gain.value = reverbSend;
+      g.connect(send);
+      send.connect(A.reverb);
+    }
+    return g;
+  }
+  A.playful = bus(0.55, 0.15);   // happy intro music
+  A.sad = bus(0.50, 0.70);       // emotional fall music
+  A.sfx = bus(0.90, 0.30);       // jump, push, void...
+  A.sfx.gain.value = A.sfx.base;
+
+  A.white = makeNoise(ac, 2, false);
+  A.brown = makeNoise(ac, 2, true);
+
+  // Continuous wind: a filtered noise loop whose volume/brightness follows fall speed
+  const wind = ac.createBufferSource();
+  wind.buffer = A.white;
+  wind.loop = true;
+  A.windFilter = ac.createBiquadFilter();
+  A.windFilter.type = "bandpass";
+  A.windFilter.frequency.value = 400;
+  A.windFilter.Q.value = 0.7;
+  A.windGain = ac.createGain();
+  A.windGain.gain.value = 0;
+  wind.connect(A.windFilter);
+  A.windFilter.connect(A.windGain);
+  A.windGain.connect(A.story);
+
+  // Gusts: slowly wobble the wind filter
+  const lfo = ac.createOscillator();
+  lfo.frequency.value = 0.35;
+  const lfoDepth = ac.createGain();
+  lfoDepth.gain.value = 220;
+  lfo.connect(lfoDepth);
+  lfoDepth.connect(A.windFilter.frequency);
+
+  // High air whistle that rises with speed
+  A.whistleFilter = ac.createBiquadFilter();
+  A.whistleFilter.type = "bandpass";
+  A.whistleFilter.frequency.value = 900;
+  A.whistleFilter.Q.value = 7;
+  A.whistleGain = ac.createGain();
+  A.whistleGain.gain.value = 0;
+  wind.connect(A.whistleFilter);
+  A.whistleFilter.connect(A.whistleGain);
+  A.whistleGain.connect(A.story);
+
+  // Low falling rumble
+  const rumble = ac.createBufferSource();
+  rumble.buffer = A.brown;
+  rumble.loop = true;
+  const rumbleFilter = ac.createBiquadFilter();
+  rumbleFilter.type = "lowpass";
+  rumbleFilter.frequency.value = 160;
+  A.rumbleGain = ac.createGain();
+  A.rumbleGain.gain.value = 0;
+  rumble.connect(rumbleFilter);
+  rumbleFilter.connect(A.rumbleGain);
+  A.rumbleGain.connect(A.story);
+
+  wind.start(0);
+  rumble.start(0);
+  lfo.start(0);
+}
+
+function startAudio() {
+  if (!AudioCtor) return;
+  initAudio();
+  if (A.ctx.state !== "running" && A.ctx.resume) A.ctx.resume();
+  // iOS unlock: play one silent sample inside the tap
+  const b = A.ctx.createBuffer(1, 1, 22050);
+  const src = A.ctx.createBufferSource();
+  src.buffer = b;
+  src.connect(A.ctx.destination);
+  src.start(0);
+  if (!A.running) { A.running = true; A.lastT = null; }
+  hint.classList.add("hidden");
+  updateSoundButton();
+}
+
+function updateSoundButton() {
+  const on = A.running && !A.muted;
+  soundBtn.textContent = on ? "🔊" : "🔇";
+  soundBtn.setAttribute("aria-label", on ? "Mute sound" : "Turn sound on");
+}
+
+soundBtn.addEventListener("click", function(e) {
+  e.stopPropagation();          // don't restart the story
+  if (!A.running) {
+    A.muted = false;
+    startAudio();
+  } else {
+    A.muted = !A.muted;
+    A.mute.gain.setTargetAtTime(A.muted ? 0 : 1, A.ctx.currentTime, 0.06);
+  }
+  try { localStorage.setItem("bloxtales-muted", A.muted ? "1" : "0"); } catch (err) {}
+  updateSoundButton();
+});
+
+if (!AudioCtor || cleanUI) { soundBtn.classList.add("hidden"); hint.classList.add("hidden"); }
+
+// Pause audio when the tab/app is in the background
+document.addEventListener("visibilitychange", function() {
+  if (!A.ctx) return;
+  if (document.hidden) { if (A.ctx.suspend) A.ctx.suspend(); }
+  else if (A.running && A.ctx.resume) A.ctx.resume();
+});
+
+// ---------- Instruments ----------
+function envelope(g, t, attack, peak, decay) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
+
+function tone(t, type, f, dur, vol, out, f2, attack) {
+  const o = A.ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = A.ctx.createGain();
+  envelope(g, t, attack || 0.005, vol, dur);
+  o.connect(g);
+  g.connect(out);
+  o.start(t);
+  o.stop(t + (attack || 0.005) + dur + 0.05);
+}
+
+function noise(t, dur, vol, out, type, f, f2, q, attack) {
+  const s = A.ctx.createBufferSource();
+  s.buffer = A.white;
+  const fl = A.ctx.createBiquadFilter();
+  fl.type = type;
+  fl.frequency.setValueAtTime(f, t);
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  if (q) fl.Q.value = q;
+  const g = A.ctx.createGain();
+  envelope(g, t, attack || 0.01, vol, dur);
+  s.connect(fl);
+  fl.connect(g);
+  g.connect(out);
+  s.start(t, Math.random());
+  s.stop(t + (attack || 0.01) + dur + 0.05);
+}
+
+// soft pad chord (slow attack, long release)
+function pad(t, notes, dur, vol, out) {
+  for (let i = 0; i < notes.length; i++) {
+    for (let d = -1; d <= 1; d += 2) {
+      const o = A.ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = mtof(notes[i]);
+      o.detune.value = d * 7;
+      const fl = A.ctx.createBiquadFilter();
+      fl.type = "lowpass";
+      fl.frequency.value = 1000;
+      const g = A.ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.8);
+      g.gain.setValueAtTime(vol, t + dur);
+      g.gain.linearRampToValueAtTime(0, t + dur + 1.0);
+      o.connect(fl); fl.connect(g); g.connect(out);
+      o.start(t);
+      o.stop(t + dur + 1.1);
+    }
+  }
+}
+
+function pluck(t, m)      { tone(t, "triangle", mtof(m), 0.35, 0.22, A.playful); tone(t, "sine", mtof(m + 12), 0.18, 0.06, A.playful); }
+function bassNote(t, m)   { tone(t, "sine", mtof(m), 0.42, 0.45, A.playful); }
+function shaker(t)        { noise(t, 0.04, 0.05, A.playful, "highpass", 7000); }
+function piano(t, m, vol) { tone(t, "sine", mtof(m), 2.0, vol, A.sad); tone(t, "triangle", mtof(m), 0.7, vol * 0.35, A.sad); }
+
+// ---------- Sound effects ----------
+function sfxSpeech(t, n) {
+  for (let i = 0; i < n; i++) tone(t + i * 0.09, "square", 520 + (i % 3) * 90, 0.05, 0.05, A.sfx);
+}
+function sfxJump(t) {
+  tone(t, "square", 260, 0.2, 0.10, A.sfx, 700);
+  tone(t, "sine", 400, 0.26, 0.22, A.sfx, 1100);
+  noise(t, 0.18, 0.08, A.sfx, "bandpass", 800, 2400, 1);
+}
+function sfxLand(t) {
+  tone(t, "sine", 170, 0.18, 0.45, A.sfx, 55);
+  noise(t, 0.09, 0.14, A.sfx, "lowpass", 900);
+}
+function sfxAlert(t) {
+  tone(t, "triangle", 880, 0.3, 0.14, A.sfx);
+  tone(t + 0.07, "triangle", 1320, 0.3, 0.10, A.sfx);
+}
+function sfxHeartbeat(t) {
+  tone(t, "sine", 70, 0.12, 0.45, A.sfx, 45);
+  tone(t + 0.2, "sine", 62, 0.14, 0.35, A.sfx, 40);
+}
+function sfxTension(t) {            // rising drone before the push
+  const o = A.ctx.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(55, t);
+  o.frequency.exponentialRampToValueAtTime(110, t + 0.78);
+  const fl = A.ctx.createBiquadFilter();
+  fl.type = "lowpass";
+  fl.frequency.value = 380;
+  const g = A.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.22, t + 0.76);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.82);
+  o.connect(fl); fl.connect(g); g.connect(A.sfx);
+  o.start(t);
+  o.stop(t + 0.85);
+}
+function sfxWhoosh(t) {
+  noise(t, 0.2, 0.35, A.sfx, "bandpass", 450, 2600, 1.2, 0.05);
+}
+function sfxImpact(t) {             // the push: boom + crack + slow-motion swell
+  tone(t, "sine", 150, 1.4, 0.7, A.sfx, 36);
+  tone(t, "square", 110, 0.08, 0.22, A.sfx, 70);
+  noise(t, 0.5, 0.45, A.sfx, "lowpass", 3200, 260);
+  noise(t, 0.12, 0.3, A.sfx, "highpass", 1600);
+  noise(t + 0.05, 1.6, 0.22, A.sfx, "lowpass", 500, 180, 0, 0.45);
+}
+function sfxVoid(t) {               // dark cinematic "braam" into the void
+  const notes = [33, 40, 45, 52];
+  for (let i = 0; i < notes.length; i++) {
+    const o = A.ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = mtof(notes[i]);
+    o.detune.value = (i - 1.5) * 6;
+    const fl = A.ctx.createBiquadFilter();
+    fl.type = "lowpass";
+    fl.frequency.setValueAtTime(160, t);
+    fl.frequency.exponentialRampToValueAtTime(950, t + 0.6);
+    fl.frequency.exponentialRampToValueAtTime(180, t + 3.6);
+    const g = A.ctx.createGain();
+    envelope(g, t, 0.25, 0.16, 3.8);
+    o.connect(fl); fl.connect(g); g.connect(A.sfx);
+    o.start(t);
+    o.stop(t + 4.2);
+  }
+  tone(t, "sine", 58, 4.0, 0.7, A.sfx, 30, 0.05);
+  noise(t, 3.0, 0.12, A.sfx, "lowpass", 900, 120, 0, 0.3);
+}
+
+// ---------- The soundtrack timeline (seconds in the 22 s story) ----------
+const EVENTS = [];
+function at(time, fn) { EVENTS.push({ t: time, fn: fn }); }
+
+// 1) Soft playful music: 120 BPM, C - G - Am - F, until the betrayal
+const MELODY = [
+  72,0,76,79, 76,0,74,72,
+  74,0,71,74, 79,0,77,74,
+  76,0,72,76, 81,0,79,76,
+  77,0,76,74, 72,0,0,0
+];
+const ROOTS = [48, 43, 45, 41];
+for (let i = 0; i * 0.25 < 12.6; i++) {
+  const time = i * 0.25;
+  const m = MELODY[i % 32];
+  if (m) at(time, function(w) { pluck(w, m); });
+  if (i % 2 === 1) at(time, shaker);
+  if (i % 4 === 0) {
+    const root = ROOTS[Math.floor(i / 8) % 4];
+    const bn = i % 8 === 0 ? root : root + 7;
+    at(time, function(w) { bassNote(w, bn); });
+  }
+}
+
+// 2) Story sound effects
+at(10.0, function(w) { sfxSpeech(w, 5); });   // "JUMP! I'LL CATCH YOU!"
+at(10.8, sfxJump);                            // NOOB jumps
+at(11.5, sfxLand);                            // lands on the ledge
+at(12.2, sfxHeartbeat);
+at(12.2, sfxTension);
+at(12.6, sfxAlert);                           // "!"
+at(12.6, sfxHeartbeat);
+at(12.82, sfxWhoosh);                         // FRIEND lunges
+at(13.0, sfxImpact);                          // the push
+at(13.9, function(w) { sfxSpeech(w, 3); });   // "BYE, NOOB!"
+
+// 3) Emotional fall music: Am - F - C/E - E with a lonely piano line
+const SAD_CHORDS = [
+  { t: 13.3, notes: [57, 60, 64], bass: 45, dur: 2.2 },
+  { t: 15.5, notes: [53, 57, 60], bass: 41, dur: 2.1 },
+  { t: 17.6, notes: [52, 55, 60], bass: 40, dur: 2.0 },
+  { t: 19.6, notes: [52, 56, 59], bass: 40, dur: 2.4 }
+];
+SAD_CHORDS.forEach(function(c) {
+  at(c.t, function(w) {
+    pad(w, c.notes, c.dur, 0.05, A.sad);
+    tone(w, "sine", mtof(c.bass), c.dur + 0.8, 0.30, A.sad, 0, 0.5);
+  });
+});
+[[13.6,76],[14.3,72],[15.0,71],[15.5,69],[16.2,72],[16.9,76],
+ [17.6,79],[18.4,76],[19.0,74],[19.6,71],[20.3,68],[21.0,69]].forEach(function(n) {
+  at(n[0], function(w) { piano(w, n[1], 0.20); });
+});
+
+EVENTS.sort(function(a, b) { return a.t - b.t; });
+
+function audioUpdate(t) {
+  if (!A.running || !A.ctx || frozenTime !== null) return;
+  const ac = A.ctx;
+  const now = ac.currentTime;
+
+  // Restart / loop / long pause: re-sync instead of firing a pile of old sounds
+  const jumped = A.lastT === null || t < A.lastT - 0.01 || t - A.lastT > 0.5;
+  if (jumped) A.until = t - 0.001;
+  A.lastT = t;
+
+  // Schedule everything that happens in the next 0.25 s, sample-accurately
+  const horizon = t + 0.25;
+  let loopStart = Math.floor(A.until / LOOP) * LOOP;
+  while (loopStart < horizon) {
+    for (let i = 0; i < EVENTS.length; i++) {
+      const et = loopStart + EVENTS[i].t;
+      if (et > A.until && et <= horizon) EVENTS[i].fn(Math.max(now, now + (et - t)));
+    }
+    loopStart += LOOP;
+  }
+  A.until = horizon;
+
+  // Smooth volume changes that follow the story
+  const scene = ((t % LOOP) + LOOP) % LOOP;
+  const s = scene - FALL_START;
+  const k = 0.08;
+
+  const storyFade = smooth(scene / 0.5) * (1 - smooth((scene - 20.8) / 1.15));
+  A.story.gain.setTargetAtTime(storyFade, now, scene < 0.1 ? 0.01 : k);
+
+  A.playful.gain.setTargetAtTime(
+    A.playful.base * (1 - smooth((scene - 12.2) / 0.7)), now, k);
+  A.sad.gain.setTargetAtTime(
+    A.sad.base * smooth((scene - 13.2) / 1.2), now, k);
+
+  // Wind + rumble get stronger the faster the camera falls
+  const speed = s >= 0 ? clamp(fall.camV / 1650, 0, 1) : 0;
+  const breeze = s >= 0 ? 0.04 * smooth(s / 0.5) : 0.02;
+  A.windGain.gain.setTargetAtTime(breeze + 0.22 * Math.pow(speed, 1.3), now, k);
+  A.windFilter.frequency.setTargetAtTime(350 + 1500 * speed, now, k);
+  A.whistleGain.gain.setTargetAtTime(0.06 * speed, now, k);
+  A.whistleFilter.frequency.setTargetAtTime(900 + 1600 * speed, now, k);
+  A.rumbleGain.gain.setTargetAtTime(0.35 * Math.pow(speed, 1.5), now, k);
+
+  // Dark cinematic hit the moment the sky turns into the void
+  const camY = s >= 0 ? fall.camY : 0;
+  if (!jumped && A.lastCamY < VOID_DEPTH && camY >= VOID_DEPTH) sfxVoid(now);
+  A.lastCamY = camY;
+}
+
 function animate(now) {
   let t = frozenTime !== null ? frozenTime : (now-start)/1000;
 
   ctx.clearRect(0,0,W,H);
   draw(t);
+  audioUpdate(t);
 
   requestAnimationFrame(animate);
 }

@@ -215,24 +215,28 @@ function draw(t) {
     blueWalk = 1;
     redWalk = 1;
   }
+// Scene 3: betrayal and shove
+else if(scene < 13) {
+  let hit = Math.max(0, scene - 10);
 
-  // Scene 3: betrayal
-  else if(scene < 13) {
-    blueX = 380;
-    redX = 480;
-    blueWalk = 0;
-    redWalk = 0;
-  }
+  blueX = 380 - Math.min(hit * 18, 45);
+  redX = 480 - Math.min(hit * 20, 55);
 
-  // Scene 4: blue falls
-  else {
-    blueX = 380;
-    redX = 480;
+  blueWalk = 0;
+  redWalk = 0;
+}
 
-    let f = Math.min((scene-13)/3,1);
-    blueY = 755 + f*650;
-    blueFall = f*1.1;
-  }
+// Scene 4: blue falls
+else {
+  let f = Math.min((scene-13)/3,1);
+
+  blueX = 335;
+  redX = 425;
+
+  blueY = 755 + f*650;
+  blueFall = f*1.1;
+}
+  
 
   // Character captions
   if(scene < 5) {

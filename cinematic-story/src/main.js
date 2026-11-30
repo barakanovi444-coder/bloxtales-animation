@@ -26,6 +26,13 @@ function renderFrame(t) {
       lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, layer.width, layer.height);
       lctx.save(); sc.draw(lctx, hit.local); lctx.restore();
       const a = hit.local / tr.dur; ctx.save(); ctx.globalAlpha = a * a * (3 - 2 * a); ctx.drawImage(layer, 0, 0); ctx.restore();
+    } else if (inTr && tr.type === 'wipeUp') {   // sunrise wipe: new shot rises from the bottom behind a warm light edge
+      lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, layer.width, layer.height);
+      lctx.save(); sc.draw(lctx, hit.local); lctx.restore();
+      const p = hit.local / tr.dur, e = p * p * (3 - 2 * p), y = layer.height * (1 - e);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y, layer.width, layer.height - y); ctx.clip(); ctx.drawImage(layer, 0, 0); ctx.restore();
+      const g = ctx.createLinearGradient(0, y - 220, 0, y + 60); g.addColorStop(0, 'rgba(255,217,160,0)'); g.addColorStop(.75, 'rgba(255,226,170,.85)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, y - 220, layer.width, 280);
     } else { ctx.save(); sc.draw(ctx, hit.local); ctx.restore(); }
   }
   renderer.postFX(t);

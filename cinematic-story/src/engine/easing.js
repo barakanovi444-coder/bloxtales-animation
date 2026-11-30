@@ -45,3 +45,11 @@ export function blink(t, seed = 0) {
 }
 // Breathing / idle sway.
 export const idle = (t, seed = 0) => ({ bob: Math.sin(t * 2.2 + seed) * 3, headTilt: Math.sin(t * .8 + seed * 2) * .025, blink: blink(t, seed) });
+
+// Blend two #rrggbb colours.
+export function mixColor(a, b, k) {
+  const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map(i => Math.round(lerp(p(a, i), p(b, i), clamp(k))).toString(16).padStart(2, '0')).join('');
+}
+// Talking mouth: cycles visemes while speaking.
+export const talkMouth = (t, start, end) => (t >= start && t < end) ? ['A', 'E', 'O', 'M', 'E', 'A', 'M'][Math.floor((t - start) * 11) % 7] : undefined;

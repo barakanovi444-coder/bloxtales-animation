@@ -230,3 +230,37 @@ Object.assign(FX, {
     const g = env(ac, t, gain, .01, .26); o.connect(g); send(g, bus, .15);
   },
 });
+
+// ---------- Section 4 additions: the ending ----------
+Object.assign(FX, {
+  glock(ac, bus, t, { n = 'E6', gain = .07 } = {}) {
+    const f = note(n), o = osc(ac, 'sine', f, t, 1.4), o2 = osc(ac, 'sine', f * 4.2, t, .3);
+    const g = env(ac, t, gain, .002, 1.2), g2 = env(ac, t, gain * .25, .002, .2); o.connect(g); o2.connect(g2); send(g, bus, .8); send(g2, bus, .5);
+  },
+  // breathy little laugh: three short voiced bursts
+  chuckle(ac, bus, t, { gain = .08, pitch = 1 } = {}) {
+    [0, .13, .25].forEach((d, i) => {
+      const n = noise(ac, t + d, .1, i * .2 + t), bp = filt(ac, 'bandpass', 950 * pitch, 2.2), g = env(ac, t + d, gain * (1 - i * .2), .01, .08);
+      const o = osc(ac, 'triangle', 220 * pitch, t + d, .1), og = env(ac, t + d, gain * .25, .01, .07);
+      n.connect(bp); bp.connect(g); send(g, bus, .2); o.connect(og); send(og, bus, .2);
+    });
+  },
+  bird(ac, bus, t, { gain = .045, pitch = 1 } = {}) {
+    [0, .11, .22].forEach((d, i) => {
+      const o = osc(ac, 'sine', 2600 * pitch, t + d, .09); o.frequency.exponentialRampToValueAtTime((3900 + i * 200) * pitch, t + d + .07);
+      const g = env(ac, t + d, gain, .005, .07); o.connect(g); send(g, bus, .5);
+    });
+  },
+  // distant voices: band-limited noise with slow random swells
+  murmur(ac, bus, t, { dur = 4, gain = .05 } = {}) {
+    for (const [f, ph] of [[420, .3], [760, 1.1], [1150, 1.7]]) {
+      const n = noise(ac, t, dur, ph), bp = filt(ac, 'bandpass', f, 3), g = ac.createGain();
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + 1); g.gain.setValueAtTime(gain, t + dur - .8); g.gain.linearRampToValueAtTime(.0001, t + dur);
+      const lfo = osc(ac, 'sine', 1.3 + ph, t, dur), lg = ac_gain(ac, gain * .7); lfo.connect(lg); lg.connect(g.gain);
+      n.connect(bp); bp.connect(g); send(g, bus, .4);
+    }
+  },
+  rustle(ac, bus, t, { gain = .08 } = {}) {
+    const n = noise(ac, t, .35, t), bp = filt(ac, 'bandpass', 2400, .8), g = env(ac, t, gain, .05, .28); n.connect(bp); bp.connect(g); send(g, bus, .2);
+  },
+});

@@ -1,5 +1,5 @@
 # Storyboard / shot list — 2D explainer version
-1080×1920 · 30 fps · ≈ 90 s (shots 1–14 as animated: 1:08) · style frames for shots 2, 12 and 16 are in `../design/style-frames.png`
+1080×1920 · 30 fps · 1:31.5 as animated · style frames for shots 2, 12 and 16 are in `../design/style-frames.png`
 
 | # | Time | Setting | Picture & action | Graphics / text on screen | Camera & motion | Transition out |
 |---|---|---|---|---|---|---|
@@ -17,7 +17,12 @@
 | 12 | 0:53.5–0:59 | Rooftop, night | Eli looks up, **surprised**. Mara on the ledge, hugging her knees (**sad**). | Card: "LOOK UP."; label: "MARA · Desk next to yours · 2 years. 0 conversations." | Tilt up from Eli to Mara, then a settle | Cut |
 | 13 | 0:59–1:05 | Close-up of the phone and Eli | Eli looks from the phone to Mara to the phone; his thumb hovers (**hesitant**) | Faint card: "LAST MESSAGE. TURN ME OFF."; heartbeat icon pulses | Slow push-in on his face | Cut on the *click* |
 | 14 | 1:05–1:08 | Black | The phone switches off; the whole frame goes black | none | none | Fade up |
-| 15 | 1:08–1:17 | Rooftop, night into early dawn | Eli sits beside Mara (**startled → warm → laugh**) | Bubbles: "Yours is dead too?" / "Three days." / "I'm Eli." / "I know. Desk 14. I'm Mara." | Gentle push-in on the two-shot; they lean in | **Sunrise wipe** |
-| 16 | 1:16–1:21 | Rooftop, dawn | Still talking and laughing on the bench, gesturing | "6 HOURS LATER" | Slow drift | Zoom out |
-| 17 | 1:21–1:26 | City, dawn | Speech bubbles pop up in windows and streets; dotted lines link people | (graphic only) | **Big zoom out** over the city | Cut |
-| 18 | 1:26–1:30 | Phone on the bench | The switched-off phone lights up **white** | "CONNECTION RESTORED." + signal bars fill 1, 2, 3, 4; end card "THE LAST SIGNAL" | Locked off, slight push | Fade to end card |
+| 15 | 1:08–1:16 | Rooftop, night into early dawn | Eli sits beside Mara (**startled → warm → laugh**) | Bubbles: "Yours is dead too?" / "Three days." / "I'm Eli." / "I know. Desk 14. I'm Mara." | Gentle push-in on the two-shot; they lean in | **Sunrise wipe** |
+| 16 | 1:16–1:20.5 | Rooftop, dawn | Still talking and laughing on the bench, gesturing | "6 HOURS LATER" | Slow drift | Zoom out |
+| 17 | 1:20.5–1:25 | City, dawn | Speech bubbles pop up in windows and streets; dotted lines link people | (graphic only) | **Big zoom out** over the city | Cut |
+| 18 | 1:25–1:31.5 | Phone on the bench | The switched-off phone lights up **white** | "CONNECTION RESTORED." + signal bars fill 1, 2, 3, 4; end card "THE LAST SIGNAL" | Locked off, slight push | Fade to end card |
+
+### Notes from production (shots 15–18)
+- Shot 15 adds the two lines from the script before "I know. Desk 14." ("Yours is dead too?" / "Three days.") and Mara's "I'm Mara."
+- Shot 16's bubbles call back to the café: "Coffee later?" / "That café has no Wi-Fi." / "Perfect."
+- Shot 18 ends on an end card that mirrors the title: the signal bars that dropped to zero at 0:15 are full again.

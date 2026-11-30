@@ -166,22 +166,28 @@ function smooth(p) { p = clamp(p,0,1); return p*p*(3-2*p); }
 function rand(i) { const x = Math.sin(i*127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
 // ---------- Drawing helpers ----------
+// Heavy "thumbnail" font. iPhone uses Avenir Next Heavy, desktops Arial Black.
+const FONT = '"Arial Black", "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+
 function rect(x,y,w,h,color) {
   ctx.fillStyle = color;
   ctx.fillRect(x,y,w,h);
 }
 
 function text(txt,x,y,size,color,align="center",outline=true) {
-  ctx.font = `bold ${size}px Arial`;
+  ctx.font = `900 ${size}px ${FONT}`;
   ctx.textAlign = align;
+  const maxW = W - 50;
   if (outline) {
     ctx.lineJoin = "round";
-    ctx.lineWidth = Math.max(4, size*0.16);
-    ctx.strokeStyle = "rgba(0,0,0,0.55)";
-    ctx.strokeText(txt,x,y);
+    ctx.fillStyle = "rgba(0,0,0,0.45)";               // soft drop shadow
+    ctx.fillText(txt, x + size*0.05, y + size*0.09, maxW);
+    ctx.lineWidth = Math.max(4, size*0.17);
+    ctx.strokeStyle = "rgba(12,8,28,0.9)";
+    ctx.strokeText(txt,x,y,maxW);
   }
   ctx.fillStyle = color;
-  ctx.fillText(txt,x,y);
+  ctx.fillText(txt,x,y,maxW);
 }
 
 function roundRect(x,y,w,h,r,color) {
@@ -191,71 +197,306 @@ function roundRect(x,y,w,h,r,color) {
   ctx.fill();
 }
 
-function bubble(txt,x,y,size=26) {
-  ctx.font = `bold ${size}px Arial`;
-  const w = ctx.measureText(txt).width + 40;
-  const h = size + 28;
-  roundRect(x-w/2, y-h, w, h, 18, "#ffffff");
+// rounded-rect path only (caller fills)
+function rr(x,y,w,h,r) {
   ctx.beginPath();
-  ctx.moveTo(x-12, y-2);
-  ctx.lineTo(x+12, y-2);
+  ctx.roundRect(x,y,w,h,r);
+}
+
+function ellipse(x,y,rx,ry,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x,y,Math.abs(rx),Math.abs(ry),0,0,Math.PI*2);
+  ctx.fill();
+}
+
+// ---------- Colors ----------
+const _rgb = {};
+function rgb(hex) {
+  let c = _rgb[hex];
+  if (!c) {
+    const h = hex.replace("#","");
+    c = [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+    _rgb[hex] = c;
+  }
+  return c;
+}
+function rgba(hex,a) { const c = rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+const _shade = {};
+function shade(hex,p) {          // p > 0 lighter, p < 0 darker
+  const k = hex + p;
+  if (_shade[k]) return _shade[k];
+  const A = rgb(hex), B = p >= 0 ? [255,255,255] : [0,0,0], q = Math.abs(p);
+  return (_shade[k] = `rgb(${Math.round(lerp(A[0],B[0],q))},${Math.round(lerp(A[1],B[1],q))},${Math.round(lerp(A[2],B[2],q))})`);
+}
+function mixArr(a,b,p) { return [lerp(a[0],b[0],p), lerp(a[1],b[1],p), lerp(a[2],b[2],p)]; }
+
+// Scene lighting, set every frame by draw():
+//   rim  = color of the sunset/betrayal/void rim light on the characters
+//   evil = how strong the dramatic betrayal light is (0..1)
+const LIGHT = { rim: "255,176,112", rimA: 0.8, evil: 0 };
+function setLight(betray, cool) {
+  let c = mixArr([255,176,112], [255,52,64], betray);
+  c = mixArr(c, [130,172,255], cool);
+  LIGHT.rim = Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]);
+  LIGHT.rimA = 0.8;
+  LIGHT.evil = betray;
+}
+// Paint a rim light on the right (sun) side of a rounded part
+function rim(x,y,w,h,r) {
+  const g = ctx.createLinearGradient(x + w*0.68, 0, x + w, 0);
+  g.addColorStop(0, `rgba(${LIGHT.rim},0)`);
+  g.addColorStop(1, `rgba(${LIGHT.rim},${LIGHT.rimA})`);
+  ctx.fillStyle = g;
+  rr(x,y,w,h,r);
+  ctx.fill();
+}
+
+// Red paint-brush stroke used under the yellow titles
+function brush(x,y,w,h,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y + h*0.62);
+  ctx.quadraticCurveTo(x + w*0.45, y - h*0.05, x + w, y + h*0.05);
+  ctx.lineTo(x + w*0.93, y + h*0.42);
+  ctx.quadraticCurveTo(x + w*0.5, y + h*0.42, x + w*0.05, y + h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {     // dry-brush streaks at the end
+    ctx.lineWidth = 4 - i;
+    ctx.beginPath();
+    ctx.moveTo(x + w*(0.55 + i*0.08), y + h*(0.2 + i*0.12));
+    ctx.lineTo(x + w*(1.02 + i*0.03), y + h*(0.02 + i*0.1));
+    ctx.stroke();
+  }
+}
+
+function bubble(txt,x,y,size=26) {
+  ctx.font = `900 ${size}px ${FONT}`;
+  const w = Math.min(ctx.measureText(txt).width + 44, W - 40);
+  const h = size + 30;
+  roundRect(x-w/2+4, y-h+6, w, h, 20, "rgba(10,5,25,0.3)");
+  roundRect(x-w/2, y-h, w, h, 20, "#ffffff");
+  ctx.beginPath();
+  ctx.moveTo(x-13, y-2);
+  ctx.lineTo(x+13, y-2);
   ctx.lineTo(x, y+18);
   ctx.fill();
   text(txt, x, y-h/2+size*0.36, size, "#1d2433", "center", false);
 }
 
-// ---------- Background (sky -> clouds -> hills -> the void) ----------
-// camY = how far the camera has travelled down. Far layers move slower (parallax).
-function background(t, camY=0) {
-  let sky = ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,"#62c9ff");
-  sky.addColorStop(0.65,"#b5e8ff");
-  sky.addColorStop(1,"#e5f7ff");
+// ---------- Cached background layers (drawn once, reused every frame) ----------
+function makeLayer(w,h,fn) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  fn(c.getContext("2d"), w, h);
+  return c;
+}
 
-  rect(0,0,W,H,sky);
+function ridgePath(g, w, base, amp, seed, step) {
+  g.beginPath();
+  g.moveTo(-10, base);
+  for (let x = -10; x <= w + 10; x += step) {
+    const n = Math.sin(x*0.011 + seed)*0.5 + Math.sin(x*0.029 + seed*2.3)*0.3 + (rand(seed*100 + x) - 0.5)*0.06;
+    g.lineTo(x, base - amp*(0.55 + n));
+  }
+}
 
-  // Sun
+function mountainLayer(top, base, amp, seed, c0, c1, rimCol, h) {
+  return makeLayer(W, h, function(g) {
+    ridgePath(g, W, base, amp, seed, 10);
+    g.lineTo(W + 10, h); g.lineTo(-10, h); g.closePath();
+    const gr = g.createLinearGradient(0, base - amp, 0, h);
+    gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+    g.fillStyle = gr; g.fill();
+    ridgePath(g, W, base, amp, seed, 10);
+    g.strokeStyle = rimCol; g.lineWidth = 3; g.stroke();
+  });
+}
+
+const SKY = makeLayer(W, H, function(g) {
+  const gr = g.createLinearGradient(0,0,0,H);
+  gr.addColorStop(0,    "#21194a");
+  gr.addColorStop(0.26, "#45306f");
+  gr.addColorStop(0.46, "#8a4a82");
+  gr.addColorStop(0.6,  "#d0667c");
+  gr.addColorStop(0.72, "#f3966a");
+  gr.addColorStop(0.82, "#ffc27f");
+  gr.addColorStop(1,    "#ffdfa3");
+  g.fillStyle = gr; g.fillRect(0,0,W,H);
+});
+
+const FAR_MTN = mountainLayer(0, 330, 210, 1.7, "#9a5a8f", "#e0898f", "rgba(255,200,160,0.55)", 900);
+const MID_MTN = mountainLayer(0, 300, 140, 4.1, "#5e3473", "#9b4f80", "rgba(255,160,120,0.8)", 900);
+
+// Distant colorful obby (hazy floating blocks, towers and trusses)
+const DIST_OBBY = makeLayer(W, 640, function(g) {
+  const haze = "#e3a0ad";
+  const cols = ["#e8a33d","#3fa7d6","#4caf50","#9c5bd6","#e05a5a","#f2d04b"];
+  function block(x,y,w,h,c) {
+    const mid = rgb(c), hz = rgb(haze);
+    const m = mixArr(mid, hz, 0.55);
+    g.fillStyle = `rgb(${m[0]|0},${m[1]|0},${m[2]|0})`;
+    g.fillRect(x,y,w,h);
+    g.fillStyle = "rgba(255,235,220,0.35)"; g.fillRect(x,y,w,3);
+    g.fillStyle = "rgba(60,20,60,0.18)"; g.fillRect(x,y+h-4,w,4);
+  }
+  // towers
+  block(40, 190, 34, 450, "#9c5bd6");
+  block(610, 120, 40, 520, "#3fa7d6");
+  block(330, 300, 26, 340, "#e05a5a");
+  // truss / ladder
+  g.strokeStyle = "rgba(240,190,200,0.55)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(470,160); g.lineTo(470,560); g.moveTo(492,160); g.lineTo(492,560); g.stroke();
+  for (let y = 170; y < 560; y += 22) { g.beginPath(); g.moveTo(470,y); g.lineTo(492,y+14); g.stroke(); }
+  // floating jump blocks
+  for (let i = 0; i < 16; i++) {
+    const w = 40 + rand(i+20)*80;
+    block(rand(i+40)*(W-w), 60 + rand(i+60)*470, w, 14 + rand(i+80)*10, cols[i % cols.length]);
+  }
+  // checkpoint pad on a far tower
+  block(590, 112, 80, 10, "#4caf50");
+});
+
+// Near hills (behind the characters), dark against the sunset with a warm rim
+const NEAR_HILLS = makeLayer(W, 1000, function(g) {
+  g.beginPath();
+  g.moveTo(0, 120);
+  g.quadraticCurveTo(170, -10, 360, 110);
+  g.quadraticCurveTo(540, 20, 720, 95);
+  g.lineTo(720, 1000); g.lineTo(0, 1000); g.closePath();
+  const gr = g.createLinearGradient(0, 0, 0, 600);
+  gr.addColorStop(0, "#4a2a5e"); gr.addColorStop(1, "#1e1230");
+  g.fillStyle = gr; g.fill();
+  g.beginPath();
+  g.moveTo(0, 120);
+  g.quadraticCurveTo(170, -10, 360, 110);
+  g.quadraticCurveTo(540, 20, 720, 95);
+  g.strokeStyle = "rgba(255,150,120,0.7)"; g.lineWidth = 4; g.stroke();
+  // little block "trees"
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + i*80 + rand(i+5)*30;
+    const y = 70 + Math.abs(Math.sin(x*0.009))*40;
+    g.fillStyle = "#2a183a";
+    g.fillRect(x, y - 30, 10, 40);
+    g.fillRect(x - 16, y - 62, 42, 36);
+    g.fillStyle = "rgba(255,140,110,0.5)";
+    g.fillRect(x + 22, y - 62, 4, 36);
+  }
+});
+
+// Soft sunset cloud sprites: lit pink tops, purple bellies
+function makeCloud(seed, w, h) {
+  return makeLayer(w, h, function(g) {
+    const blobs = [];
+    for (let i = 0; i < 9; i++) {
+      blobs.push([w*0.16 + rand(seed+i)*w*0.68, h*0.58 + (rand(seed+i+30)-0.5)*h*0.22, h*(0.2 + rand(seed+i+60)*0.18)]);
+    }
+    const gr = g.createLinearGradient(0, h*0.2, 0, h*0.9);
+    gr.addColorStop(0, "#ffd9c7");
+    gr.addColorStop(0.5, "#e59aaa");
+    gr.addColorStop(1, "#7a4c8e");
+    g.fillStyle = gr;
+    g.beginPath();
+    blobs.forEach(function(b) { g.moveTo(b[0]+b[2], b[1]); g.arc(b[0], b[1], b[2], 0, Math.PI*2); });
+    g.fill();
+    g.strokeStyle = "rgba(255,236,214,0.55)"; g.lineWidth = 3;
+    blobs.forEach(function(b) { g.beginPath(); g.arc(b[0], b[1], b[2]-1.5, Math.PI*1.15, Math.PI*1.75); g.stroke(); });
+  });
+}
+const CLOUDS = [makeCloud(3, 360, 170), makeCloud(17, 300, 150), makeCloud(41, 420, 180)];
+
+function drawClouds(t, camY, par, drift, rows, scale, alpha) {
   ctx.save();
-  ctx.translate(0, -camY*0.04);
-  ctx.fillStyle = "#fff4b0";
-  ctx.beginPath();
-  ctx.arc(570,170,75,0,Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-
-  // Clouds
-  ctx.save();
-  ctx.translate(0, -camY*0.2);
-  for(let i=0;i<5;i++) {
-    let x = ((i*190 - t*18) % 950 + 950) % 950 - 100;
-    let y = 150 + i%3*110;
-
-    ctx.fillStyle = "rgba(255,255,255,0.8)";
-    ctx.beginPath();
-    ctx.arc(x,y,38,0,Math.PI*2);
-    ctx.arc(x+45,y-15,48,0,Math.PI*2);
-    ctx.arc(x+90,y,35,0,Math.PI*2);
-    ctx.fill();
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < rows.length; i++) {
+    const spr = CLOUDS[i % CLOUDS.length];
+    const w = spr.width*scale, h = spr.height*scale;
+    const span = W + w;
+    const x = ((rows[i][0] - t*drift) % span + span) % span - w;
+    ctx.drawImage(spr, x, rows[i][1] - camY*par, w, h);
   }
   ctx.restore();
+}
 
-  // Distant hills (fade away as we drop into the void)
+// ---------- Background (sunset sky -> mountains -> obby -> hills -> the void) ----------
+// camY = how far the camera has travelled down. Far layers move slower (parallax).
+// betray = dramatic red lighting during the betrayal (0..1)
+function background(t, camY=0, betray=0) {
+  ctx.drawImage(SKY, 0, 0);
+
+  // High, thin clouds
+  drawClouds(t, camY, 0.03, 4, [[60,90],[480,150],[820,60]], 0.8, 0.45);
+
+  // Low sunset sun with glow and god rays
+  const sunX = 470, sunY = 800 - camY*0.04;
+  const sunPower = (1 - 0.65*betray) * (1 - clamp(camY/2500,0,1));
+  if (sunPower > 0.01) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 560);
+    glow.addColorStop(0, `rgba(255,190,120,${0.55*sunPower})`);
+    glow.addColorStop(0.4, `rgba(255,120,90,${0.18*sunPower})`);
+    glow.addColorStop(1, "rgba(255,100,90,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    const ray = ctx.createRadialGradient(sunX, sunY, 40, sunX, sunY, 1100);
+    ray.addColorStop(0, `rgba(255,215,170,${0.16*sunPower})`);
+    ray.addColorStop(1, "rgba(255,215,170,0)");
+    ctx.fillStyle = ray;
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI/2 + (i-3)*0.36 + Math.sin(t*0.25 + i*1.7)*0.04;
+      ctx.beginPath();
+      ctx.moveTo(sunX, sunY);
+      ctx.lineTo(sunX + Math.cos(a-0.05)*1400, sunY + Math.sin(a-0.05)*1400);
+      ctx.lineTo(sunX + Math.cos(a+0.05)*1400, sunY + Math.sin(a+0.05)*1400);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    const disk = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 64);
+    disk.addColorStop(0, "#fffbe8");
+    disk.addColorStop(0.7, "#ffe1a0");
+    disk.addColorStop(1, "#ffb870");
+    ctx.save();
+    ctx.globalAlpha = 0.35 + 0.65*sunPower;
+    ellipse(sunX, sunY, 64, 64, disk);
+    ctx.restore();
+  }
+
+  // Cloud bank on the horizon
+  drawClouds(t, camY, 0.05, 6, [[0,560],[330,600],[700,540],[980,590]], 0.75, 0.85);
+
+  // Mountains with atmospheric haze
+  ctx.drawImage(FAR_MTN, 0, 420 - camY*0.05);
+  const haze = ctx.createLinearGradient(0, 640 - camY*0.07, 0, 900 - camY*0.07);
+  haze.addColorStop(0, "rgba(255,170,140,0)");
+  haze.addColorStop(1, "rgba(255,170,140,0.35)");
+  rect(0, 0, W, H, haze);
+  ctx.drawImage(DIST_OBBY, 0, 300 - camY*0.18);
+  ctx.drawImage(MID_MTN, 0, 540 - camY*0.09);
+
+  // Drifting clouds in front of the mountains
+  drawClouds(t, camY, 0.15, 14, [[100,230],[520,330],[860,180]], 0.9, 0.9);
+
+  // Near hills (fade away as we drop into the void)
   const hillAlpha = 1 - clamp(camY/1800, 0, 1);
   if (hillAlpha > 0) {
     ctx.save();
     ctx.globalAlpha = hillAlpha;
-    ctx.translate(0, -camY*0.12);
-    rect(0,790,W,490 + camY*0.12,"#6dc86e");
-
-    ctx.fillStyle = "#4cae5a";
-    ctx.beginPath();
-    ctx.moveTo(0,850);
-    ctx.quadraticCurveTo(180,700,360,850);
-    ctx.quadraticCurveTo(540,720,720,830);
-    ctx.lineTo(720,1280 + camY*0.12);
-    ctx.lineTo(0,1280 + camY*0.12);
-    ctx.fill();
+    ctx.drawImage(NEAR_HILLS, 0, 730 - camY*0.12);
     ctx.restore();
+  }
+
+  // Betrayal: the sky turns dark and blood-red
+  if (betray > 0) {
+    rect(0, 0, W, H, `rgba(40,0,22,${0.42*betray})`);
+    const rg = ctx.createLinearGradient(0, 500, 0, H);
+    rg.addColorStop(0, "rgba(255,30,60,0)");
+    rg.addColorStop(1, `rgba(255,30,60,${0.22*betray})`);
+    rect(0, 0, W, H, rg);
   }
 
   // The void: the deeper we fall, the darker and lonelier it gets
@@ -264,10 +505,16 @@ function background(t, camY=0) {
     ctx.save();
     ctx.globalAlpha = depth;
     let voidSky = ctx.createLinearGradient(0,0,0,H);
-    voidSky.addColorStop(0,"#2a2f6b");
-    voidSky.addColorStop(0.6,"#141634");
-    voidSky.addColorStop(1,"#06060f");
+    voidSky.addColorStop(0,"#241a4e");
+    voidSky.addColorStop(0.55,"#110c2a");
+    voidSky.addColorStop(1,"#040309");
     rect(0,0,W,H,voidSky);
+
+    // faint nebula
+    const neb = ctx.createRadialGradient(200, 380, 20, 200, 380, 520);
+    neb.addColorStop(0, "rgba(140,80,200,0.22)");
+    neb.addColorStop(1, "rgba(140,80,200,0)");
+    rect(0,0,W,H,neb);
 
     // Faint stars drifting upward
     for (let i=0;i<45;i++) {
@@ -282,20 +529,459 @@ function background(t, camY=0) {
   }
 }
 
-// Platform: optional colors for the obby platforms passed during the fall
+// Obby platform: 3D block with a top face, seams, bevel and rim light.
+// c = optional [base, top, dark] colors for the platforms passed during the fall
 function platform(x,y,w,c) {
-  c = c || ["#59677d","#9ba9bd","#3d4a60"];
-  rect(x,y,w,35,c[0]);
-  rect(x,y,w,8,c[1]);
-  rect(x,y+35,w,18,c[2]);
+  c = c || ["#5d5f8a","#9a9fd0","#34365a"];
+  const d = 14;
+  // soft shadow below
+  ctx.fillStyle = "rgba(20,8,40,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(x + w/2, y + 86, w*0.46, 12, 0, 0, Math.PI*2);
+  ctx.fill();
+  // front face
+  const g = ctx.createLinearGradient(0, y, 0, y + 54);
+  g.addColorStop(0, c[0]);
+  g.addColorStop(1, c[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, 54);
+  // block seams + studs
+  ctx.fillStyle = "rgba(0,0,0,0.14)";
+  for (let sx = x + 46; sx < x + w - 10; sx += 46) ctx.fillRect(sx, y + 2, 2, 44);
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  for (let sx = x + 23; sx < x + w - 10; sx += 46) ctx.fillRect(sx - 8, y + 16, 16, 6);
+  // bottom bevel
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.fillRect(x, y + 44, w, 10);
+  // top face (seen slightly from above)
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + 9, y - d);
+  ctx.lineTo(x + w - 9, y - d);
+  ctx.lineTo(x + w, y);
+  ctx.closePath();
+  const tg = ctx.createLinearGradient(0, y - d, 0, y);
+  tg.addColorStop(0, shade(c[1], 0.15));
+  tg.addColorStop(1, c[1]);
+  ctx.fillStyle = tg;
+  ctx.fill();
+  // rim light on the front edge and the sun side
+  ctx.fillStyle = `rgba(${LIGHT.rim},0.75)`;
+  ctx.fillRect(x, y - 1, w, 3);
+  const sg = ctx.createLinearGradient(x + w - 26, 0, x + w, 0);
+  sg.addColorStop(0, `rgba(${LIGHT.rim},0)`);
+  sg.addColorStop(1, `rgba(${LIGHT.rim},0.45)`);
+  ctx.fillStyle = sg;
+  ctx.fillRect(x + w - 26, y, 26, 54);
+}
+
+// Checkpoint flag on the obby
+function flag(x, y, color, t) {
+  rect(x - 3, y - 120, 6, 120, "#d9d9e6");
+  rect(x + 1, y - 120, 2, 120, `rgba(${LIGHT.rim},0.7)`);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y - 118);
+  for (let i = 0; i <= 6; i++) {
+    const px = x + 3 + i*9;
+    ctx.lineTo(px, y - 118 + Math.sin(t*5 + i*0.9)*3*(i/6));
+  }
+  for (let i = 6; i >= 0; i--) {
+    const px = x + 3 + i*9;
+    ctx.lineTo(px, y - 84 + Math.sin(t*5 + i*0.9)*3*(i/6));
+  }
+  ctx.closePath();
+  ctx.fill();
+  ellipse(x, y - 122, 6, 6, "#ffd34d");
 }
 
 // ---------- Characters ----------
+// Cinematic Roblox-style characters: blocky bodies with soft shading,
+// layered hair, detailed clothes and expressive faces.
+const SKIN = { base: "#f3c49b", shade: "#c98d6a", lit: "#ffdcbc" };
+const STYLES = {
+  NOOB: {
+    hair: "#172a6e", hairMid: "#2c4cb0", hairHi: "#78a0ff",
+    top: "#2f63e0", topDark: "#1b3b98", topHi: "#7aa4ff",
+    pants: "#24304e", shoe: "#f4f5fa", shoeAcc: "#2f63e0",
+    iris: "#2a6ee6", hairType: "fluffy", hoodie: true
+  },
+  FRIEND: {
+    hair: "#38090f", hairMid: "#7c1a27", hairHi: "#e04a56",
+    top: "#d8333d", topDark: "#8a1820", topHi: "#ff7f7f",
+    pants: "#262836", shoe: "#23252f", shoeAcc: "#f0f0f4",
+    iris: "#a12b22", hairType: "spiky", hoodie: false
+  }
+};
+
+// One hair strand clump ("tuft"), pointing up in its own rotated frame
+function tuft(g, bx, by, ang, len, wid, c0, c1, curl) {
+  g.save();
+  g.translate(bx, by);
+  g.rotate(ang);
+  const gr = g.createLinearGradient(0, 0, 0, -len);
+  gr.addColorStop(0, c0);
+  gr.addColorStop(1, c1);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(-wid/2, 0);
+  g.quadraticCurveTo(-wid*0.55, -len*0.55, curl*wid*0.5, -len);
+  g.quadraticCurveTo(wid*0.35, -len*0.5, wid/2, 0);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+// Hair is detailed, so it is painted once into 2x sprites (back + front layer)
+const HAIR_X = -95, HAIR_Y = -170, HAIR_W = 190, HAIR_H = 150, HAIR_RES = 2;
+const HAIR = {};
+function hairSprite(S, front) {
+  return makeLayer(HAIR_W*HAIR_RES, HAIR_H*HAIR_RES, function(g) {
+    g.scale(HAIR_RES, HAIR_RES);
+    g.translate(-HAIR_X, -HAIR_Y);
+    let i;
+    if (S.hairType === "fluffy") {
+      if (!front) {
+        const back = g.createLinearGradient(0, -150, 0, -50);
+        back.addColorStop(0, S.hairMid); back.addColorStop(1, S.hair);
+        g.fillStyle = back;
+        [[0,-100,58,40],[-46,-78,30,36],[46,-78,30,36],[-30,-116,34,26],[30,-116,34,26]].forEach(function(b) {
+          g.beginPath(); g.ellipse(b[0], b[1], b[2], b[3], 0, 0, Math.PI*2); g.fill();
+        });
+        for (i = 0; i < 13; i++) {
+          const a = -1.6 + i*(3.2/12);
+          tuft(g, Math.sin(a)*36, -94 - Math.cos(a)*22, a, 34 + rand(i+3)*16, 30, S.hair, S.hairMid, i % 2 ? 0.4 : -0.4);
+        }
+      } else {
+        for (i = 0; i < 9; i++) {                       // crown, lit tips
+          const a = -1.2 + i*0.3;
+          tuft(g, Math.sin(a)*30, -96 - Math.cos(a)*6, a*1.1, 28 + rand(i+11)*12, 26, S.hairMid, S.hairHi, i % 2 ? 0.35 : -0.35);
+        }
+        for (i = 0; i < 7; i++) {                       // fringe over the forehead
+          tuft(g, -42 + i*14, -100 + Math.abs(i-3)*2, Math.PI + (i-3)*0.16 + (rand(i+21)-0.5)*0.2,
+               28 + rand(i+31)*7, 24, S.hairMid, S.hair, i % 2 ? 0.45 : -0.45);
+        }
+        tuft(g, -44, -76, Math.PI*0.85 + 0.25, 26, 18, S.hairMid, S.hair, 0.3);   // sides
+        tuft(g,  44, -76, -Math.PI*0.85 - 0.25, 26, 18, S.hairMid, S.hair, -0.3);
+        g.strokeStyle = rgba(S.hairHi, 0.55);                                     // shine
+        g.lineWidth = 3; g.lineCap = "round";
+        for (i = 0; i < 5; i++) {
+          g.beginPath();
+          g.arc(-20 + i*12, -96, 16 + i*2, Math.PI*1.25, Math.PI*1.5);
+          g.stroke();
+        }
+      }
+    } else {
+      if (!front) {
+        const back = g.createLinearGradient(0, -140, 0, -50);
+        back.addColorStop(0, S.hairMid); back.addColorStop(1, S.hair);
+        g.fillStyle = back;
+        [[0,-94,54,32],[-42,-76,22,28],[42,-80,24,30]].forEach(function(b) {
+          g.beginPath(); g.ellipse(b[0], b[1], b[2], b[3], 0, 0, Math.PI*2); g.fill();
+        });
+        for (i = 0; i < 10; i++) {                      // spikes swept to the side
+          const a = -0.9 + i*0.22;
+          tuft(g, Math.sin(a)*34 - 4, -94 - Math.cos(a)*6, a*0.8 + 0.45, 44 + rand(i+7)*16, 22, S.hair, S.hairMid, 0.5);
+        }
+      } else {
+        for (i = 0; i < 6; i++) {
+          const a = -0.6 + i*0.25;
+          tuft(g, Math.sin(a)*28, -98, a*0.9 + 0.5, 32 + rand(i+13)*10, 20, S.hairMid, S.hairHi, 0.5);
+        }
+        for (i = 0; i < 6; i++) {                       // swept fringe
+          tuft(g, -40 + i*12, -98, Math.PI*0.72 - i*0.05, 32 + rand(i+17)*6, 20, S.hairMid, S.hairHi, 0.4);
+        }
+        tuft(g, -44, -74, Math.PI*0.9, 24, 16, S.hairMid, S.hair, 0.2);
+        g.strokeStyle = rgba(S.hairHi, 0.5);
+        g.lineWidth = 3; g.lineCap = "round";
+        for (i = 0; i < 4; i++) {
+          g.beginPath();
+          g.moveTo(-26 + i*14, -110);
+          g.quadraticCurveTo(-14 + i*14, -102, -4 + i*14, -88);
+          g.stroke();
+        }
+      }
+    }
+  });
+}
+function getHair(name, S) {
+  if (!HAIR[name]) HAIR[name] = { back: hairSprite(S, false), front: hairSprite(S, true) };
+  return HAIR[name];
+}
+
+function drawLeg(px, ang, S) {
+  ctx.save();
+  ctx.translate(px, 105);
+  ctx.rotate(ang);
+  const g = ctx.createLinearGradient(-15, 0, 15, 0);
+  g.addColorStop(0, shade(S.pants, -0.4));
+  g.addColorStop(0.55, S.pants);
+  g.addColorStop(1, shade(S.pants, 0.18));
+  ctx.fillStyle = g;
+  rr(-15, -4, 30, 62, 7);
+  ctx.fill();
+  ctx.strokeStyle = shade(S.pants, -0.45);              // knee fold
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-9, 30); ctx.quadraticCurveTo(0, 35, 9, 29);
+  ctx.stroke();
+  rim(-15, -4, 30, 62, 7);
+  // chunky sneaker
+  const sg = ctx.createLinearGradient(0, 52, 0, 78);
+  sg.addColorStop(0, shade(S.shoe, 0.1));
+  sg.addColorStop(1, shade(S.shoe, -0.25));
+  ctx.fillStyle = sg;
+  rr(-20, 52, 40, 24, 9);
+  ctx.fill();
+  rect(-20, 70, 40, 6, shade(S.shoe, -0.45));             // sole
+  rect(-12, 58, 18, 4, S.shoeAcc);                        // stripe
+  rect(-16, 54, 10, 3, "rgba(255,255,255,0.5)");          // shine
+  rim(-20, 52, 40, 24, 9);
+  ctx.restore();
+}
+
+function drawArm(px, ang, S) {
+  ctx.save();
+  ctx.translate(px, 20);
+  ctx.rotate(ang);
+  const g = ctx.createLinearGradient(-14, 0, 14, 0);
+  g.addColorStop(0, shade(S.top, -0.38));
+  g.addColorStop(0.5, S.top);
+  g.addColorStop(1, shade(S.top, 0.12));
+  ctx.fillStyle = g;
+  rr(-14, -6, 28, 70, 11);
+  ctx.fill();
+  ctx.strokeStyle = rgba(S.topDark, 0.65);                // elbow folds
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-10, 30); ctx.quadraticCurveTo(0, 36, 10, 30);
+  ctx.moveTo(-8, 40);  ctx.quadraticCurveTo(0, 44, 8, 39);
+  ctx.stroke();
+  rr(-14, 54, 28, 12, 5);                                 // cuff
+  ctx.fillStyle = S.topDark;
+  ctx.fill();
+  const hg = ctx.createLinearGradient(-12, 0, 12, 0);     // hand
+  hg.addColorStop(0, SKIN.shade);
+  hg.addColorStop(0.5, SKIN.base);
+  hg.addColorStop(1, SKIN.lit);
+  ctx.fillStyle = hg;
+  rr(-12, 62, 24, 26, 9);
+  ctx.fill();
+  rim(-14, -6, 28, 92, 11);
+  ctx.restore();
+}
+
+function drawTorso(S) {
+  if (S.hoodie) {                                         // hood behind the neck
+    rr(-36, -6, 72, 26, 13);
+    ctx.fillStyle = S.topDark;
+    ctx.fill();
+  }
+  const g = ctx.createLinearGradient(-44, 0, 44, 0);
+  g.addColorStop(0, shade(S.top, -0.38));
+  g.addColorStop(0.45, S.top);
+  g.addColorStop(0.8, shade(S.top, 0.12));
+  g.addColorStop(1, shade(S.top, -0.05));
+  ctx.fillStyle = g;
+  rr(-44, 6, 88, 104, 16);
+  ctx.fill();
+  const v = ctx.createLinearGradient(0, 6, 0, 110);
+  v.addColorStop(0, "rgba(255,255,255,0.08)");
+  v.addColorStop(1, "rgba(0,0,0,0.2)");
+  ctx.fillStyle = v;
+  ctx.fill();
+
+  if (S.hoodie) {
+    // front pocket
+    ctx.beginPath();
+    ctx.moveTo(-26, 64); ctx.lineTo(26, 64); ctx.lineTo(33, 98); ctx.lineTo(-33, 98); ctx.closePath();
+    ctx.fillStyle = shade(S.top, -0.1);
+    ctx.fill();
+    ctx.strokeStyle = S.topDark; ctx.lineWidth = 2; ctx.stroke();
+    // hood rim + drawstrings
+    ctx.strokeStyle = S.topDark; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-26, 10); ctx.quadraticCurveTo(0, 26, 26, 10); ctx.stroke();
+    ctx.strokeStyle = "#eef2ff"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-9, 16); ctx.lineTo(-11, 46);
+    ctx.moveTo(9, 16);  ctx.lineTo(12, 48);
+    ctx.stroke();
+    rect(-14, 44, 6, 6, "#c9d2ea"); rect(9, 46, 6, 6, "#c9d2ea");
+  } else {
+    // open jacket over a dark tee
+    const ig = ctx.createLinearGradient(-16, 0, 16, 0);
+    ig.addColorStop(0, "#121219"); ig.addColorStop(1, "#2c2e3b");
+    ctx.fillStyle = ig;
+    ctx.beginPath();
+    ctx.moveTo(-17, 8); ctx.lineTo(17, 8); ctx.lineTo(12, 104); ctx.lineTo(-12, 104); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = rgba(S.topHi, 0.8); ctx.lineWidth = 2.5;       // lapel edges
+    ctx.beginPath();
+    ctx.moveTo(-17, 8); ctx.lineTo(-12, 104);
+    ctx.moveTo(17, 8);  ctx.lineTo(12, 104);
+    ctx.stroke();
+    ctx.fillStyle = S.topDark;                                       // popped collar
+    ctx.beginPath(); ctx.moveTo(-36, 2); ctx.lineTo(-14, 6); ctx.lineTo(-24, 30); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(36, 2);  ctx.lineTo(14, 6);  ctx.lineTo(24, 30);  ctx.closePath(); ctx.fill();
+    ellipse(0, 46, 6, 6, "rgba(255,255,255,0.65)");                  // tee logo
+  }
+  // cloth folds
+  ctx.strokeStyle = rgba(S.topDark, 0.6);
+  ctx.lineWidth = 2.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-36, 28); ctx.quadraticCurveTo(-28, 40, -34, 54);
+  ctx.moveTo(36, 30);  ctx.quadraticCurveTo(28, 42, 34, 56);
+  ctx.moveTo(-32, 92); ctx.quadraticCurveTo(-22, 86, -12, 93);
+  ctx.moveTo(14, 94);  ctx.quadraticCurveTo(24, 88, 32, 95);
+  ctx.stroke();
+  rr(-44, 100, 88, 10, 5);                                           // hem band
+  ctx.fillStyle = S.topDark;
+  ctx.fill();
+  rim(-44, 6, 88, 104, 16);
+}
+
+function drawEye(cx, cy, side, S, expr) {
+  const rx = expr === "shock" ? 11 : 10;
+  const ry = expr === "shock" ? 13 : (expr === "evil" ? 9 : 11);
+  ellipse(cx, cy - 1, rx + 3, ry + 3, "rgba(120,60,40,0.16)");        // socket
+  ellipse(cx, cy, rx, ry, "#fbfbff");
+  const ir = expr === "shock" ? 5.5 : 7;
+  const ix = cx, iy = cy + (expr === "sad" ? 1.5 : 0);
+  const ig = ctx.createRadialGradient(ix - 2, iy - 2, 1, ix, iy, ir*1.2);
+  ig.addColorStop(0, shade(S.iris, 0.35));
+  ig.addColorStop(1, shade(S.iris, -0.4));
+  ellipse(ix, iy, ir, ir*1.15, ig);
+  ellipse(ix, iy, ir*0.48, ir*0.55, "#0c0f1c");                      // pupil
+  ellipse(ix - 2.4, iy - 3.2, expr === "sad" ? 3.3 : 2.4, expr === "sad" ? 3.3 : 2.4, "#ffffff");
+  ellipse(ix + 2.4, iy + 2.6, 1.2, 1.2, "#ffffff");
+  if (expr === "evil" && LIGHT.evil > 0.3) ellipse(ix + 1, iy - 1, 1.6, 1.6, "rgba(255,60,60,0.9)");
+  if (expr === "sad") {                                              // watery eyes
+    ctx.strokeStyle = "rgba(170,220,255,0.95)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx - 1, ry - 1, 0, Math.PI*0.15, Math.PI*0.85); ctx.stroke();
+  }
+  // upper lid + lash flick
+  ctx.strokeStyle = "#2b1712"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + side*rx*0.9, cy - ry*0.45); ctx.lineTo(cx + side*(rx + 4), cy - ry*0.75); ctx.stroke();
+
+  if (expr === "evil") {                                             // heavy, narrowed lids
+    const I = [cx - side*(rx + 1), cy - ry*0.05];
+    const O = [cx + side*(rx + 1), cy - ry*0.65];
+    const L = side > 0 ? I : O, R = side > 0 ? O : I;
+    ctx.fillStyle = SKIN.base;
+    ctx.beginPath();
+    ctx.moveTo(L[0] - 3, cy - ry - 5); ctx.lineTo(R[0] + 3, cy - ry - 5);
+    ctx.lineTo(R[0] + 3, R[1]); ctx.lineTo(L[0] - 3, L[1]);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#2b1712"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.lineTo(R[0], R[1]); ctx.stroke();
+  } else if (expr === "happy") {                                     // smiling cheeks
+    ellipse(cx, cy + ry + 4, rx + 3, 6, SKIN.base);
+  }
+}
+
+function drawBrow(side, S, expr) {
+  let o, i, c;   // outer, inner, control point
+  if (expr === "shock")      { o = [30,-74]; i = [10,-76]; c = [20,-83]; }
+  else if (expr === "sad")   { o = [30,-63]; i = [9,-74];  c = [20,-66]; }
+  else if (expr === "evil")  { o = [31,-75]; i = [8,-60];  c = [20,-67]; }
+  else                       { o = [30,-66]; i = [10,-69]; c = [20,-74]; }
+  ctx.strokeStyle = S.hair; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(side*o[0], o[1]);
+  ctx.quadraticCurveTo(side*c[0], c[1], side*i[0], i[1]);
+  ctx.stroke();
+}
+
+function drawMouth(expr) {
+  if (expr === "shock") {
+    ellipse(0, -20, 9, 12, "#4e1717");
+    rect(-6, -31, 12, 4, "#ffffff");
+    ellipse(0, -13, 5, 3, "#d9606a");
+  } else if (expr === "sad") {
+    ctx.strokeStyle = "#6b2a22"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-14, -15); ctx.bezierCurveTo(-6, -27, 6, -27, 14, -15); ctx.stroke();
+  } else if (expr === "evil") {
+    ctx.fillStyle = "#4e1717";
+    ctx.beginPath();
+    ctx.moveTo(-15, -25); ctx.quadraticCurveTo(3, -16, 19, -34);
+    ctx.quadraticCurveTo(4, -21, -15, -25);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(8, -24); ctx.lineTo(14, -28); ctx.lineTo(12, -23); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = "#5a1d1c";
+    ctx.beginPath();
+    ctx.moveTo(-17, -27); ctx.quadraticCurveTo(0, -2, 17, -27); ctx.quadraticCurveTo(0, -21, -17, -27);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(-13, -25.5); ctx.quadraticCurveTo(0, -21.5, 13, -25.5);
+    ctx.lineTo(11, -22); ctx.quadraticCurveTo(0, -19, -11, -22);
+    ctx.closePath(); ctx.fill();
+    ellipse(0, -12, 7, 3.5, "#e46a6a");
+  }
+}
+
+function drawHead(name, S, expr) {
+  ellipse(0, 10, 40, 10, "rgba(0,0,0,0.2)");             // shadow of the head
+  rect(-12, -8, 24, 22, SKIN.shade);                     // neck
+  const hair = getHair(name, S);
+  ctx.drawImage(hair.back, HAIR_X, HAIR_Y, HAIR_W, HAIR_H);
+
+  const hg = ctx.createLinearGradient(-46, 0, 46, 0);
+  hg.addColorStop(0, SKIN.shade);
+  hg.addColorStop(0.4, SKIN.base);
+  hg.addColorStop(1, SKIN.lit);
+  ctx.fillStyle = hg;
+  rr(-46, -88, 92, 86, 22);
+  ctx.fill();
+  const jg = ctx.createLinearGradient(0, -40, 0, -2);    // jaw shading
+  jg.addColorStop(0, "rgba(150,70,50,0)");
+  jg.addColorStop(1, "rgba(150,70,50,0.22)");
+  ctx.fillStyle = jg;
+  ctx.fill();
+  rim(-46, -88, 92, 86, 22);
+
+  // face
+  if (expr === "happy" || expr === "sad") {
+    ellipse(-30, -30, 9, 5, "rgba(255,110,110,0.25)");
+    ellipse(30, -30, 9, 5, "rgba(255,110,110,0.25)");
+  }
+  ellipse(1, -36, 4, 3, "rgba(150,80,60,0.35)");          // nose
+  drawEye(-19, -48, -1, S, expr);
+  drawEye(19, -48, 1, S, expr);
+  drawMouth(expr);
+
+  if (expr === "evil") {                                 // dramatic shadow over the eyes
+    const eg = ctx.createLinearGradient(0, -88, 0, -30);
+    eg.addColorStop(0, `rgba(40,0,12,${0.25 + 0.35*LIGHT.evil})`);
+    eg.addColorStop(1, "rgba(40,0,12,0)");
+    ctx.fillStyle = eg;
+    rr(-46, -88, 92, 86, 22);
+    ctx.fill();
+  }
+  if (expr === "shock") {                                // sweat drop
+    ctx.fillStyle = "rgba(170,220,255,0.95)";
+    ctx.beginPath();
+    ctx.moveTo(40, -84); ctx.quadraticCurveTo(47, -70, 40, -66); ctx.quadraticCurveTo(33, -70, 40, -84);
+    ctx.fill();
+  }
+
+  ctx.drawImage(hair.front, HAIR_X, HAIR_Y, HAIR_W, HAIR_H);
+  drawBrow(-1, S, expr);
+  drawBrow(1, S, expr);
+}
+
 // o = extra pose options:
 //   face: "happy" | "shock" | "sad" | "evil"
 //   armL / armR / legL / legR: extra rotation (radians)
 //   shadow: false to hide the ground shadow (in the air)
 function character(x,y,color,shirt,pants,name,phase,walk,fall=0,o={}) {
+  const S = STYLES[name] || {
+    hair: color, hairMid: color, hairHi: color, top: shirt, topDark: shirt, topHi: shirt,
+    pants: pants, shoe: "#f4f5fa", shoeAcc: shirt, iris: "#333333", hairType: "fluffy", hoodie: true
+  };
   ctx.save();
   ctx.translate(x,y);
   // rotate around the middle of the body (so falls look natural)
@@ -305,104 +991,27 @@ function character(x,y,color,shirt,pants,name,phase,walk,fall=0,o={}) {
 
   let swing = Math.sin(phase*8)*walk;
 
-  // Shadow
+  // Soft contact shadow
   if (o.shadow !== false) {
-    ctx.fillStyle = "rgba(0,0,0,0.15)";
-    ctx.beginPath();
-    ctx.ellipse(0,175,48,12,0,0,Math.PI*2);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(0, 180);
+    ctx.scale(1, 0.22);
+    const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, 64);
+    sg.addColorStop(0, "rgba(20,5,30,0.5)");
+    sg.addColorStop(1, "rgba(20,5,30,0)");
+    ellipse(0, 0, 64, 64, sg);
+    ctx.restore();
   }
 
-  // Legs
-  ctx.save();
-  ctx.translate(-18,105);
-  ctx.rotate(swing + (o.legL||0));
-  rect(-14,0,28,65,pants);
-  rect(-19,55,38,20,"#202a3a");
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(18,105);
-  ctx.rotate(-swing + (o.legR||0));
-  rect(-14,0,28,65,pants);
-  rect(-19,55,38,20,"#202a3a");
-  ctx.restore();
-
-  // Body
-  rect(-42,10,84,95,shirt);
-
-  // Arms
-  ctx.save();
-  ctx.translate(-48,20);
-  ctx.rotate(-swing*0.7 + (o.armL||0));
-  rect(-13,0,26,75,shirt);
-  rect(-13,65,26,22,"#f2bd91");
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(48,20);
-  ctx.rotate(swing*0.7 + (o.armR||0));
-  rect(-13,0,26,75,shirt);
-  rect(-13,65,26,22,"#f2bd91");
-  ctx.restore();
-
-  // Neck
-  rect(-14,-8,28,25,"#f2bd91");
-
-  // Head
-  rect(-43,-78,86,75,"#f2bd91");
-
-  // Hair
-  rect(-45,-88,90,25,color);
-  rect(-45,-78,18,28,color);
-  rect(27,-78,18,28,color);
-
-  // Face
-  const face = o.face || "happy";
-  ctx.strokeStyle = "#8b4b38";
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-
-  if (face === "shock") {
-    rect(-28,-56,15,19,"#263448");
-    rect(13,-56,15,19,"#263448");
-    rect(-24,-53,5,5,"#ffffff");
-    rect(17,-53,5,5,"#ffffff");
-    ctx.fillStyle = "#5a2a22";
-    ctx.beginPath();
-    ctx.ellipse(0,-22,9,11,0,0,Math.PI*2);
-    ctx.fill();
-  } else {
-    rect(-26,-52,12,12,"#263448");
-    rect(14,-52,12,12,"#263448");
-
-    ctx.beginPath();
-    if (face === "sad") {
-      // eyebrows raised in the middle + frown
-      ctx.moveTo(-30,-58); ctx.lineTo(-12,-64);
-      ctx.moveTo(12,-64);  ctx.lineTo(30,-58);
-      ctx.moveTo(-14,-18);
-      ctx.quadraticCurveTo(0,-30,14,-18);
-    } else if (face === "evil") {
-      // angry eyebrows + smirk
-      ctx.strokeStyle = "#3a1d1a";
-      ctx.moveTo(-30,-66); ctx.lineTo(-12,-58);
-      ctx.moveTo(12,-58);  ctx.lineTo(30,-66);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.strokeStyle = "#8b4b38";
-      ctx.moveTo(-14,-26);
-      ctx.quadraticCurveTo(4,-20,18,-34);
-    } else {
-      // Smile
-      ctx.moveTo(-14,-28);
-      ctx.quadraticCurveTo(0,-18,14,-28);
-    }
-    ctx.stroke();
-  }
+  drawLeg(-18, swing + (o.legL||0), S);
+  drawLeg(18, -swing + (o.legR||0), S);
+  drawTorso(S);
+  drawArm(-48, -swing*0.7 + (o.armL||0), S);
+  drawArm(48, swing*0.7 + (o.armR||0), S);
+  drawHead(name, S, o.face || "happy");
 
   // Name
-  text(name,0,-108,24,"#ffffff");
+  text(name,0,-158,22,"#ffffff");
 
   ctx.restore();
 }
@@ -517,7 +1126,7 @@ function frontClouds(t, camY) {
     if (y < -300 || y > H + 300) continue;
     const x = i % 2 === 0 ? 120 : 600;
     const a = 0.55 - 0.3*clamp(camY/6000,0,1);
-    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.fillStyle = `rgba(255,222,232,${a})`;
     ctx.beginPath();
     ctx.arc(x-90, y+20, 90, 0, Math.PI*2);
     ctx.arc(x, y-30, 120, 0, Math.PI*2);
@@ -543,7 +1152,15 @@ function draw(t) {
   const camY = s >= 0 ? fall.camY : 0;
   const camSpeed = s >= 0 ? fall.camV : 0;
 
-  background(t, camY);
+  // Lighting mood: warm sunset -> blood-red betrayal -> cold void
+  const betray = (scene >= 11.9 && scene < FALL_START)
+    ? smooth((scene-11.9)/0.9)
+    : (s >= 0 ? 1 - smooth((s-0.6)/1.6) : 0);
+  const coolLight = s >= 0 ? smooth((s-0.4)/2) : 0;
+  const voidAmt = clamp((camY-300)/3800, 0, 1);
+  setLight(betray, coolLight);
+
+  background(t, camY, betray);
 
   let blueX = 120;
   let redX = 620;
@@ -666,6 +1283,16 @@ function draw(t) {
     fx = lerp((PUSH_X + 549)/2, blueX, smooth(s/0.5));
     fy = blueY + 60 - camY;
 
+    // emotional close-up on his face
+    const close = smooth((s-2.5)/0.7) * (1 - smooth((s-4.8)/0.7));
+    if (close > 0) {
+      const faceX = blueX + 95*Math.sin(blueFall);
+      const faceY = blueY + 50 - 95*Math.cos(blueFall);
+      zoom = lerp(zoom, 1.8, close);
+      fx = lerp(fx, faceX, close);
+      fy = lerp(fy, faceY - camY, close);
+    }
+
     // impact shake + a little rumble at high speed
     const hit = s < 0.6 ? 18*Math.pow(1 - s/0.6, 2) : 0;
     const rumble = 3*clamp(camSpeed/1400, 0, 1);
@@ -687,9 +1314,17 @@ function draw(t) {
     if (p.y - camY > -100 && p.y - camY < H/zoom + 200) platform(p.x, p.y, p.w, p.c);
   }
 
+  // Lower obby pieces (they also rush past at the start of the fall)
+  platform(-30,1090,170,PALETTE[1]);
+  platform(560,1030,190,PALETTE[5]);
+  platform(120,1215,130,PALETTE[3]);
+  platform(520,1200,150,PALETTE[2]);
+
   // Platforms
   platform(40,930,260);    // NOOB's platform
   platform(420,820,260);   // FRIEND's platform
+  flag(62, 930, "#3fd46b", t);
+  flag(662, 820, "#ffcf3f", t + 1);
 
   character(
     redX,redY,
@@ -722,7 +1357,7 @@ function draw(t) {
 
   // Betrayal action
   if (scene >= 12.6 && scene < FALL_START) {
-    text("!",blueX+55,blueY-120,70,"#fff36b");
+    text("!",blueX+62,blueY-170,76,"#fff36b");
   }
   if (s >= 0 && s < 0.7) {
     const pop = 0.6 + 0.6*smooth(s/0.12);
@@ -742,14 +1377,26 @@ function draw(t) {
   function sayBubble(txt, wx, wy) {
     const sy = toScreenY(wy);
     ctx.save();
-    ctx.globalAlpha = clamp((sy - 440)/70, 0, 1);   // fade out before reaching the caption
+    ctx.globalAlpha = clamp((sy - 425)/40, 0, 1);   // fade out before reaching the caption
     if (ctx.globalAlpha > 0) bubble(txt, clamp(toScreenX(wx), 190, W-190), sy, 26);
     ctx.restore();
   }
-  if (redSays) sayBubble(redSays, redX, redY - 140);
-  if (blueSays) sayBubble(blueSays, blueX, blueY - 140);
+  if (redSays) sayBubble(redSays, redX, redY - 182);
+  if (blueSays) sayBubble(blueSays, blueX, blueY - 182);
 
   // ---- Screen space (overlays) ----
+  // a cold spotlight keeps NOOB visible in the darkness
+  if (s >= 0 && voidAmt > 0) {
+    const lx = toScreenX(blueX), ly = toScreenY(blueY + 50);
+    const sp = ctx.createRadialGradient(lx, ly, 10, lx, ly, 330*zoom);
+    sp.addColorStop(0, `rgba(150,180,255,${0.2*voidAmt})`);
+    sp.addColorStop(1, "rgba(150,180,255,0)");
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    rect(0, 0, W, H, sp);
+    ctx.restore();
+  }
+
   frontClouds(t, camY);
 
   // mood: vignette that pulses like a heartbeat during the fall
@@ -761,6 +1408,19 @@ function draw(t) {
   } else if (scene >= 12.2) {
     vignette(0.3*smooth((scene-12.2)/0.8));
   }
+  if (betray > 0) {
+    const rv = ctx.createRadialGradient(W/2, H/2, H*0.2, W/2, H/2, H*0.7);
+    rv.addColorStop(0, "rgba(120,0,20,0)");
+    rv.addColorStop(1, `rgba(110,0,20,${0.55*betray})`);
+    rect(0, 0, W, H, rv);
+  }
+  if (scene > 18) vignette(0.55*smooth((scene-18)/2));   // dark cinematic ending
+
+  // Cinematic letterbox bars from the betrayal to the end
+  let bars = 0;
+  if (scene >= 12) bars = 70*smooth((scene-12)/0.8);
+  if (scene > 18) bars += 40*smooth((scene-18)/1.5);
+  if (bars > 0) { rect(0, 0, W, bars, "#000000"); rect(0, H - bars, W, bars, "#000000"); }
 
   // Character captions
   if(scene < 5) {
@@ -781,17 +1441,31 @@ function draw(t) {
 
   // Title
   if(scene < 3) {
-    roundRect(50,90,620,130,20,"rgba(0,0,0,0.35)");
-    text("MY BEST FRIEND",360,145,42,"#ffffff");
-    text("BETRAYED ME",360,195,42,"#ffe66d");
+    ctx.save();
+    ctx.globalAlpha = 1 - smooth((scene-2.6)/0.4);
+    const tb = ctx.createLinearGradient(0, 60, 0, 270);
+    tb.addColorStop(0, "rgba(10,5,30,0.55)");
+    tb.addColorStop(1, "rgba(10,5,30,0)");
+    rect(0, 60, W, 210, tb);
+    text("MY BEST FRIEND",360,150,54,"#ffffff");
+    brush(140,214,440,30,"#e3262b");
+    text("BETRAYED ME",360,218,60,"#ffe14d");
+    ctx.restore();
   }
 
   // Ending
   if(scene > 18) {
     ctx.save();
-    ctx.globalAlpha = smooth((scene-18)/0.6);
-    roundRect(70,1020,580,120,20,"rgba(0,0,0,0.55)");
-    text("NEVER TRUST EVERYONE...",360,1090,30,"#ffffff");
+    const a = smooth((scene-18)/0.6);
+    const rise = (1 - a)*30;
+    ctx.globalAlpha = a;
+    const eg = ctx.createLinearGradient(0, 880, 0, H);
+    eg.addColorStop(0, "rgba(0,0,0,0)");
+    eg.addColorStop(1, "rgba(0,0,0,0.75)");
+    rect(0, 880, W, H - 880, eg);
+    text("NEVER TRUST",360,1030+rise,62,"#ffffff");
+    brush(150,1098+rise,420,30,"#e3262b");
+    text("EVERYONE...",360,1102+rise,62,"#ffe14d");
     ctx.restore();
   }
 

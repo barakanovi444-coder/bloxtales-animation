@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Character Sheet</title>
+<style>body{margin:0;background:#222}canvas{width:100%;display:block}</style></head><body>
+<canvas width="2400" height="1520"></canvas>
+<script type="module">
+import { drawCharacter } from '../src/characters/rig.js';
+import { ELI, MARA, extra } from '../src/characters/cast.js';
+const c = document.querySelector('canvas'), ctx = c.getContext('2d');
+ctx.fillStyle = '#F3EFE6'; ctx.fillRect(0, 0, c.width, c.height);
+const title = (t, x, y, size = 56, col = '#1E2235') => { ctx.fillStyle = col; ctx.font = `900 ${size}px Inter`; ctx.textAlign = 'left'; ctx.fillText(t, x, y); };
+title('THE LAST SIGNAL — CHARACTER DESIGN', 60, 90, 60);
+title('Flat 2D explainer style · thick outlines · flat fills + one shadow tone', 60, 140, 30, '#6A6F80');
+
+// Full bodies
+ctx.fillStyle = '#E4DED2'; ctx.beginPath(); ctx.roundRect(40, 180, 760, 1020, 40); ctx.fill();
+drawCharacter(ctx, ELI, { x: 230, y: 930, scale: .95, expression: 'neutral', pose: { armL: [.12, 0], armR: [.25, -2.34], holdR: 'phone' }, phone: 'amber' });
+drawCharacter(ctx, MARA, { x: 600, y: 930, scale: .95, expression: 'warm', headTilt: -.06, pose: { armL: [.18, -.1], armR: [-.18, .1] } });
+title('ELI · 21', 150, 1180, 40); title('MARA · 22', 510, 1180, 40);
+
+// Expression rows
+const exE = ['numb', 'surprised', 'curious', 'sad', 'teary', 'hesitant', 'warm', 'laugh'];
+const exM = ['sad', 'startled', 'neutral', 'talk', 'warm', 'laugh'];
+title('ELI — EXPRESSIONS', 860, 230, 34);
+exE.forEach((e, i) => {
+  const x = 950 + (i % 4) * 370, y = 520 + Math.floor(i / 4) * 0;
+  const row = Math.floor(i / 4);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(840 + (i % 4) * 370, 250 + row * 330, 350, 310, 30); ctx.fillStyle = '#E4DED2'; ctx.fill(); ctx.clip();
+  drawCharacter(ctx, ELI, { x: 1015 + (i % 4) * 370, y: 395 + row * 330 + 300 * .8, scale: .8, expression: e });
+  ctx.restore(); title(e, 862 + (i % 4) * 370, 288 + row * 330, 26, '#6A6F80');
+});
+title('MARA — EXPRESSIONS', 860, 935, 34);
+exM.forEach((e, i) => {
+  ctx.save(); ctx.beginPath(); ctx.roundRect(840 + i * 250, 955, 235, 245, 26); ctx.fillStyle = '#E4DED2'; ctx.fill(); ctx.clip();
+  drawCharacter(ctx, MARA, { x: 957 + i * 250, y: 1060 + 300 * .62, scale: .62, expression: e });
+  ctx.restore(); title(e, 858 + i * 250, 990, 22, '#6A6F80');
+});
+// Extras
+title('THE DISCONNECTED — muted extras', 60, 1290, 34); title('Background crowd: desaturated, frozen over dead phones. Re-coloured warm at dawn.', 60, 1340, 26, '#6A6F80');
+const ex = [extra({ shirt: '#7C8597' }), extra({ shirt: '#8E7F95', hair: '#5A4B42', hairStyle: 'long', skin: '#D8C2B5' }), extra({ shirt: '#6F8C8A', hairStyle: 'bald', skin: '#9C7E6C', glasses: true }), extra({ shirt: '#97918A', hair: '#2A2A30' })];
+ex.forEach((cst, i) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 1285, 2400, 215); ctx.clip(); drawCharacter(ctx, cst, { x: 1560 + i * 200, y: 1500, scale: .36, expression: 'numb', pose: { armL: [-.25, 2.34], armR: [.25, -2.34], holdR: 'phone' }, phone: 'off' }); ctx.restore(); });
+window.__ready = true;
+</script></body></html>

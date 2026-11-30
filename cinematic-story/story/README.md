@@ -1,7 +1,10 @@
-# Story
-Pending — to be filled in from the story provided next.
+# The Last Signal — story documents
 
-Planned files:
-- `script.md` — the story / screenplay
-- `characters.md` — character bible (look, personality, expressions, palette)
-- `shotlist.md` — scene-by-scene shots: framing, camera move, duration, lighting, sound
+Status: **DRAFT, awaiting approval.** No scenes are built until these are approved.
+
+| File | Contents |
+|---|---|
+| `script.md` | Screenplay (≈90 s), logline, theme, hook and ending |
+| `characters.md` | Character bible: look, wardrobe, palette, expressions |
+| `shotlist.md` | Shot-by-shot storyboard: framing, camera, lighting, transitions |
+| `sound.md` | Sound design and music plan, cue by cue |

@@ -8,6 +8,7 @@ export const Ease = {
   inOutQuad: t => (t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
   inOutCubic: t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
   outCubic: t => 1 - Math.pow(1 - t, 3),
+  inCubic: t => t * t * t,
   inOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
   outBack: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
 };

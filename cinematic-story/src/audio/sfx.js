@@ -136,3 +136,62 @@ export const FX = {
     }
   },
 };
+
+// ---------- Section 2 additions: score instruments + street sounds ----------
+const SEMI = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+export const note = n => { const m = n.match(/^([A-G])(#|b)?(\d)$/); const k = SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12; return 440 * Math.pow(2, k / 12); };
+
+Object.assign(FX, {
+  // Soft felt piano: sine + quiet harmonics, gentle attack, long decay.
+  piano(ac, bus, t, { n = 'A4', gain = .16, dur = 2.6 } = {}) {
+    const f = note(n), lp = filt(ac, 'lowpass', 2200), g = env(ac, t, gain, .012, dur);
+    for (const [mult, amp, type] of [[1, 1, 'sine'], [2, .22, 'triangle'], [3, .06, 'sine']]) {
+      const o = osc(ac, type, f * mult, t, dur + .1), og = ac_gain(ac, amp); o.connect(og); og.connect(lp);
+    }
+    lp.connect(g); send(g, bus, .7);
+  },
+  // Arpeggiated chord on the piano: notes spaced by `step`.
+  arp(ac, bus, t, { notes = ['A3', 'E4', 'C5'], step = .42, gain = .15 } = {}) {
+    notes.forEach((n, i) => FX.piano(ac, bus, t + i * step, { n, gain: gain * (1 - i * .12) }));
+  },
+  // Slow string-like pad: detuned saws, low-passed, long attack/release.
+  pad(ac, bus, t, { notes = ['A3', 'C4', 'E4'], dur = 4, gain = .045 } = {}) {
+    const lp = filt(ac, 'lowpass', 1000, .7), g = ac.createGain();
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + 1.1); g.gain.setValueAtTime(gain, t + dur - .8); g.gain.linearRampToValueAtTime(.0001, t + dur + .6);
+    for (const n of notes) for (const d of [-8, 7]) { const o = osc(ac, 'sawtooth', note(n), t, dur + .7); o.detune.value = d; o.connect(lp); }
+    lp.connect(g); send(g, bus, .8);
+  },
+  // Quiet city: soft wind + very distant traffic-less hush.
+  street(ac, bus, t, { dur = 4, gain = .06 } = {}) {
+    const n = noise(ac, t, dur, .5), bp = filt(ac, 'bandpass', 420, .6), g = ac.createGain();
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + .4); g.gain.setValueAtTime(gain, t + dur - .3); g.gain.linearRampToValueAtTime(.0001, t + dur);
+    const lfo = osc(ac, 'sine', .23, t, dur), lg = ac_gain(ac, gain * .5); lfo.connect(lg); lg.connect(g.gain);
+    n.connect(bp); bp.connect(g); send(g, bus, .2);
+  },
+  step(ac, bus, t, { gain = .16 } = {}) {
+    const n = noise(ac, t, .08, t * 3), lp = filt(ac, 'lowpass', 700), g = env(ac, t, gain, .002, .07);
+    n.connect(lp); lp.connect(g); send(g, bus, .25);
+    const o = osc(ac, 'sine', 95, t, .06), og = env(ac, t, gain * .6, .002, .05); o.connect(og); send(og, bus);
+  },
+  // Electric streetlight flicker: gated hum + buzz following the on/off pattern.
+  flicker(ac, bus, t, { pattern = [[0, .08], [.18, .06], [.32, .3]], gain = .09 } = {}) {
+    for (const [a, d] of pattern) {
+      const o = osc(ac, 'sawtooth', 120, t + a, d), bp = filt(ac, 'bandpass', 2400, 4), g = env(ac, t + a, gain, .003, .02, d);
+      o.connect(bp); bp.connect(g); send(g, bus, .2);
+      FX.tick(ac, bus, t + a, { gain: .12, f: 5000 });
+    }
+  },
+  ping(ac, bus, t, { pitch = 1, gain = .07 } = {}) {
+    const o = osc(ac, 'sine', 1320 * pitch, t, .5), g = env(ac, t, gain, .004, .4); o.connect(g); send(g, bus, .8);
+  },
+  // A connection breaking: short descending zap + click.
+  snap(ac, bus, t, { pitch = 1, gain = .12 } = {}) {
+    const o = osc(ac, 'triangle', 1800 * pitch, t, .14); o.frequency.exponentialRampToValueAtTime(300 * pitch, t + .12);
+    const g = env(ac, t, gain, .002, .12); o.connect(g); send(g, bus, .4);
+    FX.tick(ac, bus, t, { gain: .1, f: 3500 });
+  },
+  // Sad "nope" two-note blip.
+  bonk(ac, bus, t, { gain = .22 } = {}) {
+    [[392, 0], [262, .13]].forEach(([f, d]) => { const o = osc(ac, 'square', f, t + d, .16), lp = filt(ac, 'lowpass', 1200), g = env(ac, t + d, gain, .004, .14); o.connect(lp); lp.connect(g); send(g, bus, .3); });
+  },
+});

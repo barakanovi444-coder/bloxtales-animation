@@ -10,10 +10,24 @@ const timeline = new Timeline(); SHOTS.forEach(s => timeline.add(s));
 const events = buildEvents(SHOTS);
 const audio = new AudioDirector(events);
 
+// Shot transitions: shot.transitionIn = { type: 'dissolve' | 'under', dur }
+//  dissolve: previous shot keeps playing underneath while this one fades in
+//  under:    previous shot keeps playing underneath; this shot draws over it (e.g. panels sliding in)
+const layer = document.createElement('canvas'); layer.width = CONFIG.width; layer.height = CONFIG.height;
+const lctx = layer.getContext('2d');
 function renderFrame(t) {
   const hit = timeline.at(t);
   renderer.clear();
-  if (hit) { const { ctx } = renderer; ctx.save(); hit.scene.draw(ctx, hit.local); ctx.restore(); }
+  if (hit) {
+    const { ctx } = renderer, sc = hit.scene, tr = sc.transitionIn, i = timeline.scenes.indexOf(sc);
+    const inTr = tr && i > 0 && hit.local < tr.dur;
+    if (inTr) { const prev = timeline.scenes[i - 1]; ctx.save(); prev.draw(ctx, prev.duration + hit.local); ctx.restore(); }
+    if (inTr && tr.type === 'dissolve') {
+      lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, layer.width, layer.height);
+      lctx.save(); sc.draw(lctx, hit.local); lctx.restore();
+      const a = hit.local / tr.dur; ctx.save(); ctx.globalAlpha = a * a * (3 - 2 * a); ctx.drawImage(layer, 0, 0); ctx.restore();
+    } else { ctx.save(); sc.draw(ctx, hit.local); ctx.restore(); }
+  }
   renderer.postFX(t);
   return hit;
 }

@@ -3,6 +3,7 @@ import { box, INK } from '../graphics/draw.js';
 import { glitch, whip } from '../engine/fx.js';
 import { Ease, prog, pop, clamp } from '../engine/easing.js';
 
+export const SUNSET = '#F2B38F';
 const DROPS = [.25, .45, .65, .85], SNAP = 1.3;
 const BAR_COLS = ['#E5484D', '#F28B3C', '#FFD25A', '#7BD88F'];
 
@@ -47,7 +48,7 @@ export default {
     line('THE LAST', 1120, 130, '#FFFFFF', SNAP + .1);
     line('SIGNAL', 1300, 210, '#FFB347', SNAP + .3);
     glitch(ctx, t < SNAP ? prog(t, .95, 1.05) * (1 - prog(t, 1.25, SNAP)) : prog(t, 0, .12) > 0 && t < .12 ? 1 - t / .12 : 0, Math.floor(t * 30));
-    whip(ctx, prog(t, 2.72, 3), 1);
+    whip(ctx, prog(t, 2.72, 3), 1, SUNSET);   // flashes to the sunset tone shot 6 opens on
   },
   sound(S) {
     DROPS.forEach((d, i) => S.at(d, 'drop', { pitch: 1 - i * .15 }));

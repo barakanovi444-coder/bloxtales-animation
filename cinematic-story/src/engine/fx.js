@@ -27,12 +27,12 @@ export function glitch(ctx, amount, seed = 0) {
 }
 
 // Whip-pan: smear the frame sideways. p 0..1, dir ±1.
-export function whip(ctx, p, dir = 1) {
+export function whip(ctx, p, dir = 1, col = '#F3EFE6') {
   if (p <= 0) return;
   const c = ctx.canvas; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   const off = p * p * c.width * dir;
   for (let i = 6; i >= 0; i--) { ctx.globalAlpha = .22; ctx.drawImage(c, -off * (1 + i * .08), 0); }
-  ctx.globalAlpha = Math.min(1, p * 1.4); ctx.fillStyle = '#F3EFE6'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.globalAlpha = Math.min(1, p * 1.4); ctx.fillStyle = col; ctx.fillRect(0, 0, c.width, c.height);
   ctx.restore();
 }
 
@@ -85,4 +85,10 @@ export function glow(ctx, x, y, r, col, a = .5) {
 export function tint(ctx, col, a = 1) {
   if (a <= 0) return;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore();
+}
+
+// Circular iris reveal: everything outside radius r is filled with col.
+export function iris(ctx, x, y, r, col = '#1E2235') {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = col; ctx.beginPath();
+  ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.restore();
 }

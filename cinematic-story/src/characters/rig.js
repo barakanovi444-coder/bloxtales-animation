@@ -142,6 +142,14 @@ export function drawCharacter(ctx, cast, st = {}) {
       limb(ctx, [[sx * 32, -10], [sx * 36, 100], [sx * 36, 190]], 48, cast.pants);
       shape(ctx, cast.shoes, c => rrect(c, sx * 36 - 32 + sx * 10, 180, 64, 34, 16));
     }
+  } else if (p.legs === 'walk') {   // front-facing explainer walk: alternating step lift + stride
+    const ph = p.phase || 0;
+    for (const sx of [-1, 1]) {
+      const k = ph + (sx > 0 ? Math.PI : 0), lift = Math.max(0, Math.sin(k)) * 28, dx = Math.cos(k) * 18;
+      const foot = [sx * 36 + dx, 190 - lift], knee = [sx * 33 + dx * .5, 100 - lift * .6];
+      limb(ctx, [[sx * 32, -10], knee, foot], 48, cast.pants);
+      shape(ctx, cast.shoes, c => rrect(c, foot[0] - 32 + sx * 10, foot[1] - 10, 64, 34, 16));
+    }
   } else if (p.legs === 'sit') {
     for (const sx of [-1, 1]) {
       limb(ctx, [[sx * 34, -10], [sx * 40, 20], [sx * 44, 120]], 48, cast.pants);

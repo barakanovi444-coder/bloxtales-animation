@@ -1,7 +1,7 @@
 // SHOT 9 · 0:35–0:41 · Infographic: "I WAS BUILT TO CARRY YOUR VOICES." The network breaks; everyone drifts into their own bubble.
 import { fillStroke, INK } from '../graphics/draw.js';
 import { signalCard } from '../graphics/ui.js';
-import { iris, glow, burst } from '../engine/fx.js';
+import { iris, glow, burst, whipV } from '../engine/fx.js';
 import { Ease, prog, pop, typed, lerp, rnd } from '../engine/easing.js';
 import { CH, PAD } from './music.js';
 
@@ -65,6 +65,7 @@ export default {
     signalCard(ctx, MSG5, 540, 300, { size: 96, scale: pop(t, GOUP, .3), shown: n2, cursor: n2 < MSG5.length || Math.floor(t * 3) % 2 === 0 });
     // iris opening out of Eli's pupil (the ink frame shot 8 ends on)
     iris(ctx, 540, 960, Ease.outCubic(prog(t, 0, .6)) * 1200, '#1E2235');
+    whipV(ctx, prog(t, 5.72, 6), -1);   // camera whips UP into the climb
   },
   sound(S) {
     S.at(0, 'whoosh', { dur: .5, gain: .16, from: 300, to: 1800 });
@@ -81,5 +82,6 @@ export default {
     S.at(GOUP, 'chime');
     S.type(MSG5, GOUP + .15, 14);
     S.at(GOUP + .2, 'arp', { notes: CH.E, gain: .12, step: .3 });
+    S.at(5.7, 'whoosh', { dur: .35, gain: .2, from: 400, to: 3000 });
   },
 };

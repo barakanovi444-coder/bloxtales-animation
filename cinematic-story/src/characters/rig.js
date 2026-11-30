@@ -44,8 +44,12 @@ export const EXPRESSIONS = {
 };
 
 // ---------- Face parts ----------
-function eye(ctx, x, y, s, open, look) {
+function eye(ctx, x, y, s, open, look, happy = true) {
   const w = 30 * s, h = 36 * s;
+  if (open <= .05 && !happy) { // closed lid (blink / eyes shut): soft downward curve
+    ctx.beginPath(); ctx.arc(x, y - 10, w * .85, Math.PI * .15, Math.PI * .85);
+    ctx.lineWidth = OUTLINE; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); return;
+  }
   if (open <= .05) { // closed happy eye: upward arc
     ctx.beginPath(); ctx.arc(x, y + 6, w * .8, Math.PI * 1.1, Math.PI * 1.9);
     ctx.lineWidth = OUTLINE; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); return;
@@ -114,7 +118,8 @@ function head(ctx, cast, st) {
   }
   if (cast.freckles) { ctx.fillStyle = cast.freckles; for (const [fx, fy] of [[-58, 34], [-46, 44], [-66, 48], [-36, 36], [58, 34], [46, 44], [66, 48], [36, 36]]) { ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, 7); ctx.fill(); } }
   // eyes, brows, nose, mouth
-  eye(ctx, -40, 0, 1, eyeOpen, look); eye(ctx, 40, 0, 1, eyeOpen, look);
+  const happy = e.eye <= .05;   // laughing eyes; blinks/shut eyes use lids
+  eye(ctx, -40, 0, 1, eyeOpen, look, happy); eye(ctx, 40, 0, 1, eyeOpen, look, happy);
   const [raise, tilt] = e.brow;
   brow(ctx, -42, -48, -1, raise, tilt, cast.browColor, 44, cast.browScarLeft);
   brow(ctx, 42, -48, 1, raise, tilt, cast.browColor);

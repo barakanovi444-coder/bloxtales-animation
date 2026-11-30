@@ -1,5 +1,5 @@
 # Storyboard / shot list — 2D explainer version
-1080×1920 · 30 fps · ≈ 90 s · style frames for shots 2, 12 and 16 are in `../design/style-frames.png`
+1080×1920 · 30 fps · ≈ 90 s (shots 1–14 as animated: 1:08) · style frames for shots 2, 12 and 16 are in `../design/style-frames.png`
 
 | # | Time | Setting | Picture & action | Graphics / text on screen | Camera & motion | Transition out |
 |---|---|---|---|---|---|---|
@@ -13,11 +13,11 @@
 | 8 | 0:29–0:35 | Split screen | Three stacked panels: family dinner on phones / couple back to back / kid with dead tablet | Small labels: "Dinner", "Date night", "Playtime" | Panels slide in one by one, then out to reveal Eli **sad** | Zoom into Eli's eye, then infographic |
 | 9 | 0:35–0:41 | Infographic | People icons linked by glowing lines; the lines fade; the icons drift apart, each into its own bubble | Card: "I WAS BUILT TO CARRY YOUR VOICES." | Slow zoom out | Card: "GO UP.", cut |
 | 10 | 0:41–0:46 | Building cross-section | Eli climbs the stairs floor by floor, passing his own office floor | "Wait... this is MY building." | **Vertical pan up** the cut-away | Cut to the roof |
-| 11 | 0:46–0:53 | Rooftop, night | Eli alone, the moon behind him; **teary** | Glitching cards: "SOMEWHERE ALONG THE WAY, YOU STOPPED TALKING TO EACH OTHER." / "I CAN'T HOLD YOU TOGETHER ANYMORE." | Slow push-in; text shakes | Card: "LOOK UP." |
-| 12 | 0:53–0:58 | Rooftop, night | Eli looks up, **surprised**. Mara on the ledge, hugging her knees (**sad**). | Card: "LOOK UP."; label: "MARA · Desk next to yours · 2 years. 0 conversations." | Tilt up from Eli to Mara, then a settle | Cut |
-| 13 | 0:58–1:04 | Close-up of the phone and Eli | Eli looks from the phone to Mara to the phone; his thumb hovers (**hesitant**) | Faint card: "LAST MESSAGE. TURN ME OFF."; heartbeat icon pulses | Slow push-in on his face | Cut on the *click* |
-| 14 | 1:04–1:07 | Black | The phone switches off; the whole frame goes black | none | none | Fade up |
-| 15 | 1:07–1:16 | Rooftop, night into early dawn | Eli sits beside Mara (**startled → warm → laugh**) | Bubbles: "Yours is dead too?" / "Three days." / "I'm Eli." / "I know. Desk 14. I'm Mara." | Gentle push-in on the two-shot; they lean in | **Sunrise wipe** |
+| 11 | 0:46–0:53.5 | Rooftop, night | Eli alone, the moon behind him; **teary** | Glitching cards: "SOMEWHERE ALONG THE WAY, YOU STOPPED TALKING TO EACH OTHER." / "I CAN'T HOLD YOU TOGETHER ANYMORE." | Slow push-in; text shakes | Card: "LOOK UP." |
+| 12 | 0:53.5–0:59 | Rooftop, night | Eli looks up, **surprised**. Mara on the ledge, hugging her knees (**sad**). | Card: "LOOK UP."; label: "MARA · Desk next to yours · 2 years. 0 conversations." | Tilt up from Eli to Mara, then a settle | Cut |
+| 13 | 0:59–1:05 | Close-up of the phone and Eli | Eli looks from the phone to Mara to the phone; his thumb hovers (**hesitant**) | Faint card: "LAST MESSAGE. TURN ME OFF."; heartbeat icon pulses | Slow push-in on his face | Cut on the *click* |
+| 14 | 1:05–1:08 | Black | The phone switches off; the whole frame goes black | none | none | Fade up |
+| 15 | 1:08–1:17 | Rooftop, night into early dawn | Eli sits beside Mara (**startled → warm → laugh**) | Bubbles: "Yours is dead too?" / "Three days." / "I'm Eli." / "I know. Desk 14. I'm Mara." | Gentle push-in on the two-shot; they lean in | **Sunrise wipe** |
 | 16 | 1:16–1:21 | Rooftop, dawn | Still talking and laughing on the bench, gesturing | "6 HOURS LATER" | Slow drift | Zoom out |
 | 17 | 1:21–1:26 | City, dawn | Speech bubbles pop up in windows and streets; dotted lines link people | (graphic only) | **Big zoom out** over the city | Cut |
 | 18 | 1:26–1:30 | Phone on the bench | The switched-off phone lights up **white** | "CONNECTION RESTORED." + signal bars fill 1, 2, 3, 4; end card "THE LAST SIGNAL" | Locked off, slight push | Fade to end card |

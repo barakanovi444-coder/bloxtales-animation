@@ -79,7 +79,7 @@ export function signalCard(ctx, text, x, y, { size = 50, glow = 'amber', maxW = 
 export function label(ctx, lines, x, y, tx, ty, { size = 34, bg = '#FFFFFF' } = {}) {
   ctx.save(); ctx.font = `800 ${size}px ${FONT}`;
   const lh = size * 1.25, w = Math.max(...lines.map(l => ctx.measureText(l).width)) + size * 1.2, h = lines.length * lh + size * .7;
-  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.quadraticCurveTo(x, ty, tx, ty); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.moveTo(x, ty < y ? y - h / 2 : y + h / 2); ctx.quadraticCurveTo(x, ty, tx, ty); ctx.stroke(); ctx.setLineDash([]);
   fillStroke(ctx, INK, c => c.arc(tx, ty, 10, 0, 7), 0);
   box(ctx, x - w / 2, y - h / 2, w, h, 22, bg);
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

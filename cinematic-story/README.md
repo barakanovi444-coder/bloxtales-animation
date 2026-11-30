@@ -7,9 +7,14 @@ It's a standalone project, separate from the original BloxTales animation in the
 | Shots | Section | State |
 |---|---|---|
 | 1–5 (0:00–0:18) | Hook: the internet is gone, Day 3, the drawer, "You can.", title | ✅ animated with sound |
-| 6–18 | Journey, rooftop, connection | ⏳ next |
+| 6–9 (0:18–0:41) | Sunset street, café "Conversations: 0", split screen, the network breaks, "Go up." | ✅ animated with sound |
+| 10–14 (0:41–1:08) | Climb through the building, rooftop messages, "Look up" (Mara), "Turn me off", blackout | ✅ animated with sound |
+| 15–18 (1:08–) | Connection, dawn, "Connection restored." | ⏳ not started |
 
-Latest preview: `previews/the-last-signal_shots01-05.mp4`
+Latest preview: `previews/the-last-signal_shots01-14.mp4`
+
+**Transitions:** 5→6 whip-pan (peach flash) · 6→7 dissolve · 7→8 panels slide over · 8→9 zoom into eye → ink → iris ·
+9→10 vertical whip up · 10→11 moonlight flash + dissolve · 11→12 / 12→13 cuts · 13→14 cut on the click → fade to black.
 
 ## Structure
 ```
@@ -21,7 +26,7 @@ cinematic-story/
 │   ├── engine/             timeline, easing + animation helpers, camera & FX (glitch, whip, glow…)
 │   ├── characters/         rig.js (flat cartoon rig, expressions, mouths) · cast.js (Eli, Mara, extras)
 │   ├── graphics/           captions, speech bubbles, Signal message cards, labels, icons
-│   ├── scenes/             office.js set · props.js · shot01–05.js · index.js (shot order)
+│   ├── scenes/             office.js · street.js · rooftop.js sets · props.js · music.js · shot01–14.js · index.js
 │   └── audio/              sfx.js (synthesized SFX + music) · score.js (cue scheduling, WAV render)
 ├── story/                  Script, characters, style guide, storyboard, sound plan
 ├── design/                 Character sheet + style frames

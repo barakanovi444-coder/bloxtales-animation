@@ -92,3 +92,27 @@ export function iris(ctx, x, y, r, col = '#1E2235') {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = col; ctx.beginPath();
   ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.restore();
 }
+
+// Vertical whip (for "GO UP"): dir -1 = camera moves up (content slides down).
+export function whipV(ctx, p, dir = -1, col = '#1E2235') {
+  if (p <= 0) return;
+  const c = ctx.canvas; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const off = p * p * c.height * dir;
+  for (let i = 6; i >= 0; i--) { ctx.globalAlpha = .22; ctx.drawImage(c, 0, -off * (1 + i * .08)); }
+  ctx.globalAlpha = Math.min(1, p * 1.4); ctx.fillStyle = col; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.restore();
+}
+// Draw with a blur filter (depth of field for background elements).
+export function blurred(ctx, px, draw) { ctx.save(); ctx.filter = `blur(${px}px)`; draw(); ctx.restore(); }
+
+// Draw into an offscreen layer (same transform), then composite it once with a CSS filter.
+// Applying ctx.filter per shape is very slow; one filtered drawImage per frame is cheap.
+let _layer = null;
+export function filtered(ctx, filter, draw) {
+  const c = ctx.canvas;
+  if (!_layer || _layer.width !== c.width || _layer.height !== c.height) { _layer = document.createElement('canvas'); _layer.width = c.width; _layer.height = c.height; }
+  const l = _layer.getContext('2d');
+  l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, c.width, c.height);
+  l.setTransform(ctx.getTransform()); draw(l);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = filter; ctx.drawImage(_layer, 0, 0); ctx.restore();
+}

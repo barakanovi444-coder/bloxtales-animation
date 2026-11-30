@@ -195,3 +195,38 @@ Object.assign(FX, {
     [[392, 0], [262, .13]].forEach(([f, d]) => { const o = osc(ac, 'square', f, t + d, .16), lp = filt(ac, 'lowpass', 1200), g = env(ac, t + d, gain, .004, .14); o.connect(lp); lp.connect(g); send(g, bus, .3); });
   },
 });
+
+// ---------- Section 3 additions: rooftop ----------
+Object.assign(FX, {
+  wind(ac, bus, t, { dur = 4, gain = .09, fadeOut = .6 } = {}) {
+    const n = noise(ac, t, dur, .8), bp = filt(ac, 'bandpass', 600, .5), g = ac.createGain();
+    const lfo = osc(ac, 'sine', .27, t, dur), lg = ac_gain(ac, 320); lfo.connect(lg); lg.connect(bp.frequency);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + .6); g.gain.setValueAtTime(gain, t + dur - fadeOut); g.gain.linearRampToValueAtTime(.0001, t + dur);
+    n.connect(bp); bp.connect(g); send(g, bus, .2);
+  },
+  heartbeat(ac, bus, t, { gain = .55 } = {}) {
+    [[0, 1], [.2, .65]].forEach(([d, k]) => {
+      const o = osc(ac, 'sine', 62, t + d, .2); o.frequency.exponentialRampToValueAtTime(38, t + d + .14);
+      const lp = filt(ac, 'lowpass', 180), g = env(ac, t + d, gain * k, .006, .16); o.connect(lp); lp.connect(g); send(g, bus, .1);
+    });
+  },
+  creak(ac, bus, t, { gain = .16, dur = .6 } = {}) {
+    const o = osc(ac, 'sawtooth', 85, t, dur); o.frequency.linearRampToValueAtTime(120, t + dur * .6); o.frequency.linearRampToValueAtTime(95, t + dur);
+    const bp = filt(ac, 'bandpass', 750, 9), g = env(ac, t, gain, .05, dur * .8, dur * .2); o.connect(bp); bp.connect(g); send(g, bus, .3);
+  },
+  breath(ac, bus, t, { gain = .05, dur = 1 } = {}) {
+    const n = noise(ac, t, dur, 1.4), bp = filt(ac, 'bandpass', 1100, .7), g = env(ac, t, gain, dur * .4, dur * .55);
+    n.connect(bp); bp.connect(g); send(g, bus, .3);
+  },
+  sniff(ac, bus, t, { gain = .07 } = {}) {
+    [0, .16].forEach(d => { const n = noise(ac, t + d, .14, d + .3), hp = filt(ac, 'highpass', 2200), g = env(ac, t + d, gain, .03, .09); n.connect(hp); hp.connect(g); send(g, bus, .3); });
+  },
+  click(ac, bus, t, { gain = .45 } = {}) {
+    FX.tick(ac, bus, t, { gain: gain * .8, f: 3800 });
+    const o = osc(ac, 'sine', 180, t, .06), g = env(ac, t, gain * .6, .001, .05); o.connect(g); send(g, bus);
+  },
+  pulse(ac, bus, t, { gain = .3 } = {}) {
+    const o = osc(ac, 'sine', 55, t, .3); o.frequency.exponentialRampToValueAtTime(42, t + .25);
+    const g = env(ac, t, gain, .01, .26); o.connect(g); send(g, bus, .15);
+  },
+});

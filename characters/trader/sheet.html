@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trader Character Sheet</title>
+<style>
+  html, body { margin: 0; background: #e9e4da; }
+  canvas { display: block; width: 100%; max-width: 2400px; height: auto; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="2400" height="1600"></canvas>
+<script src="trader.js"></script>
+<script>
+const c = document.getElementById("c"), ctx = c.getContext("2d");
+const P = Trader.PALETTE;
+const FONT = '"Inter","Helvetica Neue",Arial,sans-serif';
+
+ctx.fillStyle = "#ece7dd"; ctx.fillRect(0, 0, 2400, 1600);
+ctx.fillStyle = "#16121a";
+ctx.font = "900 64px " + FONT; ctx.fillText("THE TRADER", 70, 110);
+ctx.font = "500 28px " + FONT; ctx.fillStyle = "#4a4550";
+ctx.fillText("Original character · model sheet v1 · ~25 y/o · use characters/trader/trader.js for every appearance", 74, 158);
+
+function label(t, x, y) { ctx.font = "700 24px " + FONT; ctx.fillStyle = "#6a6470"; ctx.textAlign = "center"; ctx.fillText(t, x, y); ctx.textAlign = "left"; }
+function floor(x, y) { ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.beginPath(); ctx.ellipse(x, y, 160, 22, 0, 0, Math.PI * 2); ctx.fill(); }
+
+// Turnaround
+const sY = 560, sS = 1.12;
+floor(260, sY + 640 * sS); Trader.draw(ctx, { x: 260, y: sY, s: sS, view: "front", pose: "stand", expr: "neutral" });
+floor(640, sY + 640 * sS); Trader.draw(ctx, { x: 640, y: sY, s: sS, view: "front", pose: "stand", expr: "neutral", turn: 0.6, look: { x: 0.6, y: 0 } });
+floor(1020, sY + 640 * sS); Trader.draw(ctx, { x: 1020, y: sY, s: sS, view: "back", pose: "stand" });
+label("FRONT", 260, 1540); label("3/4", 640, 1540); label("BACK", 1020, 1540);
+
+// Expressions
+const ex = ["neutral", "focused", "tired", "worried", "tense", "shock", "smirk", "happy"];
+ex.forEach((e, i) => {
+  const col = i % 4, row = Math.floor(i / 4);
+  const x = 1340 + col * 250, y = 400 + row * 380;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x - 115, y - 200, 230, 320, 22); ctx.fillStyle = "#f6f2ea"; ctx.fill();
+  ctx.clip();
+  Trader.draw(ctx, { x, y: y + 60, s: 0.95, expr: e, body: true });
+  ctx.restore();
+  label(e.toUpperCase(), x, y + 155);
+});
+
+// Hands + palette
+Trader.drawHand(ctx, { x: 1430, y: 1240, s: 1.3, side: "R" });
+Trader.drawHand(ctx, { x: 1610, y: 1240, s: 1.3, side: "L", fingers: [0.2, 0.8, 0, 0.4] });
+label("HANDS", 1520, 1540);
+const sw = [["hair", P.hair], ["skin", P.skin], ["hoodie", P.hoodie], ["pants", P.pants], ["phones", P.phones], ["accent", P.phonesAccent], ["iris", P.iris], ["shoe", P.shoe]];
+sw.forEach((s, i) => {
+  const x = 1790 + (i % 4) * 140, y = 1170 + Math.floor(i / 4) * 170;
+  ctx.fillStyle = s[1]; ctx.strokeStyle = "#16121a"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(x, y, 110, 90, 14); ctx.fill(); ctx.stroke();
+  ctx.font = "700 20px " + FONT; ctx.fillStyle = "#3a3540"; ctx.fillText(s[0], x, y + 118);
+  ctx.font = "500 18px " + FONT; ctx.fillText(s[1], x, y + 140);
+});
+label("PALETTE", 2060, 1540);
+</script>
+</body>
+</html>

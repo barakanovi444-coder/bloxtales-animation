@@ -18,7 +18,7 @@ const fs = require("fs"), path = require("path"), os = require("os");
   const ff = spawn("ffmpeg", ["-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps), "-i", "-",
     "-ss", String(from), "-t", String(to - from), "-i", wav,
     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-    "-c:a", "aac", "-b:a", "192k", "-shortest", out], { stdio: ["pipe", "inherit", "inherit"] });
+    "-af", "alimiter=limit=0.89:level=false", "-c:a", "aac", "-b:a", "192k", "-shortest", out], { stdio: ["pipe", "inherit", "inherit"] });
   const n = Math.round((to - from) * fps);
   for (let i = 0; i < n; i++) {
     const d = await p.evaluate(t => FC.frameJPEG(t, 0.95), from + i / fps);

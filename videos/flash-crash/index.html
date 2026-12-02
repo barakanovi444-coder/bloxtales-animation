@@ -38,7 +38,7 @@
 <body>
 <div id="stage">
   <canvas id="c" width="1080" height="1920"></canvas>
-  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button></div>
+  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button><button data-t="35">S5</button></div>
   <div id="bar"></div>
   <button id="play"><span class="icon">▶</span>PLAY SCENES 1–3<small>Sound on · tap the video to restart</small></button>
 </div>
@@ -50,7 +50,7 @@
    Dramatized retelling of real events (Navinder Singh Sarao, 6 May 2010).
    URL options: ?t=12 freeze · ?start=15 start at · ?clean hide UI · ?render
    ========================================================================== */
-const W = 1080, H = 1920, DUR = 35;
+const W = 1080, H = 1920, DUR = 49;
 const FONT = '"Inter","Helvetica Neue",Arial,sans-serif';
 const MONO = '"JetBrains Mono","SF Mono",Menlo,Consolas,monospace';
 const canvas = document.getElementById("c");
@@ -1197,6 +1197,309 @@ function shotSpoof(c, lt, t) {
 }
 
 /* ==========================================================================
+   SCENE 5 (35–49 s): how spoofing works, step by step (illustrative prices)
+   ========================================================================== */
+const S5 = { fake: [35.45, 35.7, 35.95, 36.2], panic: 37.6, drop0: 39.3, drop1: 40.8, buy: 41.6, cancel: 43.05, rec0: 44.55, rec1: 45.35, sell: 45.45 };
+const S5_STEPS = [
+  { a: 35.0, label: "FAKE SELL ORDERS" }, { a: 37.5, label: "TRADERS PANIC" }, { a: 39.5, label: "PRICE DROPS" },
+  { a: 41.0, label: "HE BUYS LOW" }, { a: 42.7, label: "FAKES CANCELLED" }, { a: 44.5, label: "PRICE RECOVERS · HE SELLS" }
+];
+function P5(t) {
+  if (t < S5.drop0) return 1128.0;
+  if (t < S5.rec0) return lerp(1128.0, 1126.75, inOut(prog(t, S5.drop0, S5.drop1)));
+  return lerp(1126.75, 1128.25, inOut(prog(t, S5.rec0, S5.rec1)));
+}
+function s5bg(c) {
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0b1324"); bg.addColorStop(1, "#05080f");
+  c.fillStyle = bg; c.fillRect(-200, -200, W + 400, H + 400);
+  c.strokeStyle = "rgba(80,120,190,0.08)"; c.lineWidth = 2;
+  for (let x = -180; x < W + 200; x += 60) { c.beginPath(); c.moveTo(x, -200); c.lineTo(x, H + 200); c.stroke(); }
+  for (let y = -180; y < H + 200; y += 60) { c.beginPath(); c.moveTo(-200, y); c.lineTo(W + 200, y); c.stroke(); }
+}
+
+// Order book used by steps 1 and 5
+function drawBook5(c, t) {
+  const rows = 13, rh = 66, y0 = 340, mid = 6;
+  txt(c, "BUYERS", 220, 306, { size: 34, weight: 900, spacing: 4, color: "#5aa0ff" });
+  txt(c, "PRICE", 540, 306, { size: 34, weight: 900, spacing: 4, color: "#8fa6c8" });
+  txt(c, "SELLERS", 860, 306, { size: 34, weight: 900, spacing: 4, color: "#ff5a66" });
+  const ticks = (1128.0 - P5(t)) / 0.25, base = Math.floor(ticks + 1e-6), frac = ticks - base;
+  const midPrice = 1128.0 - base * 0.25;
+  const eat = sm(prog(t, S5.panic + 0.2, S5.drop1)) * (1 - sm(prog(t, S5.rec0, S5.rec1)));
+  c.save(); c.beginPath(); c.rect(0, y0, W, rows * rh); c.clip();
+  for (let r = -1; r <= rows; r++) {
+    const y = y0 + (r - frac) * rh, lvl = mid - r, price = midPrice + lvl * 0.25;
+    const cur = lvl === 0;
+    c.fillStyle = cur ? "#22355a" : (r % 2 ? "#0c1526" : "#0f1a2e");
+    c.fillRect(30, y + 2, W - 60, rh - 4);
+    txt(c, fmt(price, 2), 540, y + rh / 2, { size: 32, weight: 800, font: MONO, color: cur ? "#fff" : "#b9c8e0" });
+    const key = Math.round(price * 4), sz = 60 + R(key * 0.71) * 220;
+    if (lvl < 0) { const bw = sz * (1 - 0.65 * eat); c.fillStyle = "rgba(70,150,255,0.75)"; c.fillRect(420 - bw, y + 10, bw, rh - 20); }
+    if (lvl > 0) { c.fillStyle = "rgba(255,80,90,0.7)"; c.fillRect(660, y + 10, Math.min(sz, 380), rh - 20); }
+    // his real buy order, filled at 1,126.75
+    if (Math.abs(price - 1126.75) < 0.01 && t > S5.buy - 0.3 && t < S5.rec0 + 0.3) {
+      const f = t > S5.buy;
+      c.fillStyle = f ? "#1fbf6a" : "rgba(31,191,106,0.5)"; c.fillRect(160, y + 8, 250, rh - 16);
+      c.strokeStyle = "#ffd23f"; c.lineWidth = 4; c.strokeRect(160, y + 8, 250, rh - 16);
+      txt(c, f ? "HIS BUY ✓" : "HIS BUY", 285, y + rh / 2 + 1, { size: 30, weight: 900, color: "#062b16" });
+    }
+    // fake sell wall: 4 giant orders a few ticks above the price
+    if (lvl >= 3 && lvl <= 6) {
+      const i = lvl - 3, ca = S5.cancel + i * 0.12;
+      const q = outExpo(prog(t, S5.fake[i], S5.fake[i] + 0.3));
+      if (q > 0 && t < ca) {
+        const hw = 380 * q;
+        c.fillStyle = "#ff2a3a"; c.fillRect(660, y + 6, hw, rh - 12);
+        c.strokeStyle = "#ffd23f"; c.lineWidth = 5; c.strokeRect(660, y + 6, hw, rh - 12);
+        c.fillStyle = "rgba(255,255,255,0.25)"; c.fillRect(660, y + 8, hw, 6);
+        if (q > 0.6) txt(c, "FAKE", 660 + hw / 2, y + rh / 2 + 2, { size: 34, weight: 900, spacing: 8, alpha: (q - 0.6) / 0.4 });
+        glow(c, 660 + hw, y + rh / 2, 100, "#ff3040", 0.45 * q);
+      } else if (t >= ca && t < ca + 0.8) {
+        const d = t - ca;
+        for (let j = 0; j < 14; j++) {
+          const vx = (R(i * 31 + j) - 0.35) * 700, vy = -(150 + R(i * 17 + j) * 420);
+          const px = 660 + (j % 7) * 54 + vx * d, py = y + 6 + Math.floor(j / 7) * 27 + vy * d + 1400 * d * d;
+          c.save(); c.globalAlpha = clamp(1 - d / 0.8, 0, 1); c.translate(px + 27, py + 13); c.rotate(d * (R(j) - 0.5) * 12);
+          c.fillStyle = "#ff2a3a"; c.fillRect(-27, -13, 54, 27); c.strokeStyle = "#ffd23f"; c.lineWidth = 3; c.strokeRect(-27, -13, 54, 27);
+          c.restore();
+        }
+      }
+    }
+  }
+  c.restore();
+}
+function shotFake(c, lt, t) {
+  s5bg(c);
+  const [sx, sy] = shake(t, 2 + 6 * Math.max(0, 1 - Math.abs(lt - 0.6) * 3), 12);
+  c.save(); camera(c, 540 + sx, lerp(900, 820, inOut(lt / 2.5)) + sy, lerp(1.0, 1.06, lt / 2.5));
+  drawBook5(c, t);
+  const la = outBack(prog(lt, 1.35, 1.65));
+  if (la > 0) {
+    const ly = 340 + 1.5 * 66 + 66;
+    c.save(); c.translate(230, ly); c.scale(la, la);
+    rr(c, -185, -70, 370, 140, 16, "#ffd23f");
+    txt(c, "FAKE", 0, -26, { size: 46, weight: 900, color: "#111" });
+    txt(c, "SELL WALL", 0, 28, { size: 46, weight: 900, color: "#111" });
+    c.restore();
+    c.save(); c.globalAlpha = clamp(la, 0, 1); c.strokeStyle = "#ffd23f"; c.lineWidth = 6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(425, ly); c.lineTo(640, ly); c.moveTo(615, ly - 18); c.lineTo(642, ly); c.lineTo(615, ly + 18); c.stroke(); c.restore();
+  }
+  c.restore();
+}
+function shotCancel(c, lt, t) {
+  s5bg(c);
+  const hit = Math.exp(-Math.max(0, t - S5.cancel) * 6) * (t > S5.cancel ? 1 : 0);
+  const [sx, sy] = shake(t, 2 + 14 * hit, 18);
+  c.save(); camera(c, 540 + sx, 820 + sy, lerp(1.1, 1.0, inOut(lt / 1.8)) + hit * 0.03);
+  drawBook5(c, t);
+  c.restore();
+  const q = outBack(prog(t, S5.cancel + 0.1, S5.cancel + 0.4));
+  if (q > 0) {
+    c.save(); c.translate(820, 540); c.rotate(-0.12); c.scale(lerp(2, 1, q), lerp(2, 1, q)); c.globalAlpha = clamp(q * 1.5, 0, 1);
+    rr(c, -210, -56, 420, 112, 14, "rgba(10,10,14,0.75)", "#ffd23f", 10);
+    txt(c, "CANCELLED", 0, 4, { size: 64, weight: 900, color: "#ffd23f", spacing: 2 });
+    c.restore();
+  }
+}
+
+// Step 2: other traders see the wall and panic-sell
+function shotPanic(c, lt, t) {
+  c.fillStyle = "#06070b"; c.fillRect(0, 0, W, H);
+  const cols = ["#2a3d5c", "#3c2a4a", "#2a4a44", "#4a3a2a", "#2e3a52", "#45303a"];
+  for (let i = 0; i < 6; i++) {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 50 + col * 500, y = 320 + row * 390;
+    const app = outExpo(prog(lt, i * 0.07, i * 0.07 + 0.35));
+    if (app <= 0) continue;
+    const press = 0.45 + i * 0.2 + (R(i) - 0.5) * 0.1;
+    const k = Math.exp(-Math.max(0, lt - press) * 7) * (lt > press ? 1 : 0);
+    const [sx, sy] = shake(t + i, 1 + 8 * k, 20);
+    c.save(); c.translate(x + 240 + sx, y + 180 + sy); c.scale(app, app); c.translate(-240, -180);
+    rr(c, 0, 0, 480, 360, 18, "#0b0c11", "#000", 6);
+    c.save(); c.beginPath(); c.roundRect(14, 14, 452, 332, 10); c.clip();
+    const g = c.createLinearGradient(0, 14, 0, 346); g.addColorStop(0, cols[i]); g.addColorStop(1, "#111520");
+    c.fillStyle = g; c.fillRect(14, 14, 452, 332);
+    // mini book: the scary red wall
+    for (let r = 0; r < 6; r++) { c.fillStyle = r < 3 ? "#ff2a3a" : "rgba(70,150,255,0.7)"; c.fillRect(250, 40 + r * 30, r < 3 ? 190 : 60 + R(i * 7 + r) * 100, 22); }
+    glow(c, 345, 85, 140, "#ff3040", 0.5);
+    personSil(c, 130, 380, 0.95, lt > press ? 0 : 2, t + i, "#07080c");
+    if (Math.floor(t * 6 + i) % 2 === 0 || lt > press) { rr(c, 170, 50, 60, 76, 30, "#ffd23f"); txt(c, "!", 200, 90, { size: 58, weight: 900, color: "#111" }); }
+    // SELL button
+    const down = lt > press && lt < press + 0.15 ? 6 : 0;
+    rr(c, 270, 250 + down, 170, 70, 14, lt > press ? "#ff2a3a" : "#8a2a32", "#000", 4);
+    txt(c, lt > press ? "SOLD!" : "SELL", 355, 286 + down, { size: 38, weight: 900 });
+    if (k > 0.05) { c.globalAlpha = 0.4 * k; c.fillStyle = "#ff1a2a"; c.fillRect(14, 14, 452, 332); }
+    c.restore();
+    c.restore();
+    // red arrows streaming down when they sell
+    if (lt > press) {
+      const d = lt - press;
+      for (let a = 0; a < 3; a++) {
+        const yy = y + 360 + ((d * 900 + a * 120) % 380);
+        c.save(); c.globalAlpha = clamp(1 - d / 2, 0, 0.8); c.translate(x + 140 + a * 100, yy);
+        poly(c, [[-14, -40], [14, -40], [14, 0], [30, 0], [0, 34], [-30, 0], [-14, 0]], "#ff3a4a");
+        c.restore();
+      }
+    }
+  }
+}
+
+// Steps 3 & 6: the price chart
+function drawChart5(c, t, o) {
+  const x0 = 80, x1 = 900, y0 = 360, y1 = 1300;
+  const T0 = 34.0, T1 = 47.0, lo = 1126.25, hi = 1128.75;
+  const X = tt => lerp(x0, x1, (tt - T0) / (T1 - T0)), Y = v => lerp(y1, y0, (v - lo) / (hi - lo));
+  rr(c, 40, 320, 1000, 1020, 22, "rgba(8,14,26,0.85)", "#1d2a44", 3);
+  c.strokeStyle = "rgba(90,130,190,0.15)"; c.lineWidth = 2;
+  for (let v = lo; v <= hi + 1e-6; v += 0.25) {
+    c.beginPath(); c.moveTo(x0, Y(v)); c.lineTo(x1, Y(v)); c.stroke();
+    if (Math.abs((v * 2) % 1) < 1e-6) txt(c, fmt(v, 2), x1 + 16, Y(v), { size: 24, weight: 700, font: MONO, align: "left", color: "#6f86ab" });
+  }
+  // fake-wall band (while the fake orders sit on the book)
+  const fa = S5.fake[0], fb = Math.min(t, S5.cancel + 0.4);
+  if (t > fa) {
+    c.fillStyle = "rgba(255,42,58,0.18)"; c.fillRect(X(fa), y0, X(fb) - X(fa), Y(1128.5) - y0);
+    c.fillStyle = "#ff2a3a"; c.fillRect(X(fa), Y(1128.5) - 6, X(fb) - X(fa), 6);
+    if (X(fb) - X(fa) > 260) txt(c, "FAKE SELL ORDERS", X(fa) + 16, y0 + 40, { size: 28, weight: 900, align: "left", color: "#ff6a74", spacing: 2 });
+  }
+  // price line
+  const pts = [];
+  for (let tt = T0; tt <= t; tt += 0.04) pts.push([X(tt), Y(P5(tt) + (vnoise(tt * 4) - 0.5) * 0.07)]);
+  const last = pts[pts.length - 1];
+  const area = c.createLinearGradient(0, y0, 0, y1); area.addColorStop(0, "rgba(120,170,255,0.25)"); area.addColorStop(1, "rgba(120,170,255,0)");
+  c.beginPath(); c.moveTo(pts[0][0], y1); pts.forEach(p => c.lineTo(p[0], p[1])); c.lineTo(last[0], y1); c.closePath(); c.fillStyle = area; c.fill();
+  c.save(); c.shadowColor = "rgba(160,200,255,0.8)"; c.shadowBlur = 18;
+  c.strokeStyle = "#e8eef8"; c.lineWidth = 8; c.lineJoin = "round"; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+  c.restore();
+  const pv = P5(t), down = pv < 1127.99;
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(last[0], last[1], 12, 0, Math.PI * 2); c.fill();
+  glow(c, last[0], last[1], 70, down ? "#ff3040" : "#2fe08a", 0.6);
+  rr(c, last[0] + 24, last[1] - 34, 190, 68, 12, down ? "#ff2a3a" : "#1fbf6a");
+  txt(c, fmt(Math.round(pv * 4) / 4, 2), last[0] + 119, last[1] + 1, { size: 36, weight: 900, font: MONO });
+  // markers
+  function marker(tt, v, label, col, up, dx) {
+    const k = outBack(prog(t, tt, tt + 0.3)); if (k <= 0) return;
+    const x = X(tt), y = Y(v);
+    c.save(); c.translate(x, y); c.scale(k, k);
+    c.fillStyle = col; c.beginPath(); c.arc(0, 0, 20, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 5; c.stroke();
+    const ly = up ? -90 : 90;
+    c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 0); c.lineTo(dx || 0, ly); c.stroke();
+    rr(c, (dx || 0) - 120, ly - 36, 240, 72, 14, col, "#fff", 4);
+    txt(c, label, dx || 0, ly + 2, { size: 34, weight: 900 });
+    c.restore();
+  }
+  if (o.markers) {
+    marker(S5.buy, 1126.75, "BUY 1,126.75", "#1fbf6a", false);
+    marker(S5.sell, 1128.25, "SELL 1,128.25", "#2a6fd6", true, -190);
+    const pk = sm(prog(t, S5.sell + 0.15, S5.sell + 0.45));
+    if (pk > 0) {
+      const bx = X(S5.sell) + 120, ya = Y(1126.75), yb = Y(1128.25);
+      c.save(); c.globalAlpha = pk; c.strokeStyle = "#2fe08a"; c.lineWidth = 7; c.lineCap = "round";
+      c.beginPath(); c.moveTo(bx, ya); c.lineTo(bx, lerp(ya, yb, pk)); c.moveTo(bx - 20, lerp(ya, yb, pk) + 24); c.lineTo(bx, lerp(ya, yb, pk)); c.lineTo(bx + 20, lerp(ya, yb, pk) + 24); c.stroke();
+      c.translate(bx - 10, (ya + yb) / 2); c.rotate(-0.08);
+      rr(c, -250, -50, 230, 100, 16, "#2fe08a");
+      txt(c, "+ PROFIT", -135, 3, { size: 44, weight: 900, color: "#062b16" });
+      c.restore();
+    }
+  }
+  txt(c, "Illustrative prices", 1010, 1312, { size: 22, weight: 600, align: "right", color: "#4f6488" });
+  return { X, Y, last };
+}
+function shotDrop(c, lt, t) {
+  s5bg(c);
+  const p = inOut(prog(lt, 0, 1.5));
+  c.save();
+  const pre = drawChartProbe(t);
+  camera(c, lerp(540, pre[0] - 60, p), lerp(840, pre[1], p), lerp(1.0, 1.35, p), -0.02 * p);
+  drawChart5(c, t, { markers: false });
+  c.restore();
+  if (t > S5.drop0 && t < S5.drop1 + 0.2) glow(c, 540, 1300, 900, "#ff2030", 0.18, 0.6);
+}
+function drawChartProbe(t) {   // where the price tag sits, for camera framing
+  const X = tt => lerp(80, 900, (tt - 34) / 13), Y = v => lerp(1300, 360, (v - 1126.25) / 2.5);
+  return [X(t), Y(P5(t))];
+}
+function shotRecover(c, lt, t) {
+  s5bg(c);
+  const p = inOut(prog(lt, 0.45, 1.15));
+  const pre = drawChartProbe(t);
+  c.save(); camera(c, lerp(pre[0] - 40, 540, p), lerp(pre[1], 820, p), lerp(1.3, 1.0, p));
+  drawChart5(c, t, { markers: true });
+  c.restore();
+}
+
+// Step 4: he buys at the lower price
+function shotBuy(c, lt, t) {
+  const click = t - S5.buy;
+  const k = Math.exp(-Math.max(0, click) * 6) * (click > 0 ? 1 : 0);
+  const [sx, sy] = shake(t, 1 + 8 * k, 18);
+  c.save(); camera(c, 540 + sx, lerp(990, 940, inOut(lt / 1.7)) + sy, lerp(1.04, 1.12, inOut(lt / 1.7)));
+  frontDesk(c, t, { expr: T.blendExpr("focused", { brow: -0.2, ang: -0.3, lid: 0.32, low: 0.3, curve: 0.05 }, sm(click * 3)), look: { x: 0.05, y: 0.08 }, blink: blinkAt(lt, [0.25]), typing: 0.2 });
+  c.restore();
+  glow(c, 540, 820, 600, "#2fe08a", 0.1 + 0.25 * k, 1.3);
+  const q = outBack(prog(click, 0, 0.25));
+  if (q > 0) {
+    c.save(); c.translate(540, 1240); c.rotate(-0.05); c.scale(lerp(2, 1, q), lerp(2, 1, q)); c.globalAlpha = clamp(q * 1.5, 0, 1);
+    rr(c, -300, -86, 600, 172, 18, "rgba(6,20,12,0.78)", "#2fe08a", 12);
+    txt(c, "BUY ✓", 0, -20, { size: 96, weight: 900, color: "#2fe08a", spacing: 6 });
+    txt(c, "AT THE LOWER PRICE", 0, 52, { size: 34, weight: 900, spacing: 3 });
+    c.restore();
+  }
+}
+
+// Closing beat: it's illegal. Shadows of bars sweep across him.
+function shotIllegal(c, lt, t) {
+  const p = inOut(prog(lt, 0, 2.6));
+  c.save(); camera(c, 540, lerp(980, 900, p), lerp(1.08, 1.22, p));
+  frontDesk(c, t, { red: 1, expr: T.blendExpr("tense", "worried", 0.35 * sm(prog(lt, 0.8, 1.6))), look: { x: 0, y: 0.15 }, blink: blinkAt(lt, [1.9]), typing: 0 });
+  c.restore();
+  grade(c, "#ff3040", 0.12, "multiply");
+  // bar shadows slide in
+  const b = outExpo(prog(lt, 0.25, 0.9));
+  if (b > 0) {
+    c.save(); c.globalCompositeOperation = "multiply";
+    for (let i = -1; i < 9; i++) {
+      const x = i * 150 + (1 - b) * W * 1.2;
+      const g = c.createLinearGradient(x - 30, 0, x + 70, 0);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(20,10,14,1)"); g.addColorStop(0.7, "rgba(20,10,14,1)"); g.addColorStop(1, "rgba(255,255,255,1)");
+      c.globalAlpha = 0.75 * b; c.fillStyle = g; c.fillRect(x - 30, 0, 100, H);
+    }
+    c.restore();
+  }
+  const q = prog(lt, 0.45, 0.68);
+  if (q > 0) {
+    const s = lerp(2.4, 1, outBack(q));
+    c.save(); c.translate(540, 470); c.rotate(-0.06); c.scale(s, s); c.globalAlpha = clamp(q * 2, 0, 1);
+    rr(c, -400, -120, 800, 240, 18, "rgba(10,10,14,0.8)", "#ff2d3d", 14);
+    txt(c, "SPOOFING", 0, -26, { size: 130, weight: 900, color: "#ff2d3d", spacing: 8 });
+    c.fillStyle = "#ff2d3d"; c.fillRect(-400, 52, 800, 68);
+    txt(c, "= ILLEGAL MARKET MANIPULATION", 0, 87, { size: 38, weight: 900, spacing: 2 });
+    c.restore();
+  }
+}
+
+// step tracker across the top during steps 1–6
+function overlaySteps(t) {
+  const a = sm(prog(t, 35.05, 35.35)) * (1 - sm(prog(t, 46.15, 46.45)));
+  if (a <= 0) return;
+  let k = 0; S5_STEPS.forEach((s, i) => { if (t >= s.a) k = i; });
+  ctx.save(); ctx.globalAlpha = a;
+  rr(ctx, 60, 70, 960, 190, 28, "rgba(5,7,12,0.82)", "rgba(255,255,255,0.08)", 3);
+  for (let i = 0; i < 6; i++) {
+    const x = 160 + i * 152, y = 132;
+    if (i < 5) { ctx.fillStyle = i < k ? "#ffd23f" : "#2a3346"; ctx.fillRect(x + 30, y - 4, 92, 8); }
+    const cur = i === k, pop = cur ? 1 + 0.25 * Math.exp(-(t - S5_STEPS[i].a) * 8) : 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop);
+    ctx.fillStyle = i <= k ? "#ffd23f" : "#2a3346"; ctx.beginPath(); ctx.arc(0, 0, cur ? 32 : 26, 0, Math.PI * 2); ctx.fill();
+    txt(ctx, String(i + 1), 0, 2, { size: cur ? 36 : 30, weight: 900, color: i <= k ? "#111" : "#8a97b0" });
+    ctx.restore();
+  }
+  const ls = sm(prog(t, S5_STEPS[k].a, S5_STEPS[k].a + 0.2));
+  txt(ctx, "STEP " + (k + 1) + " · " + S5_STEPS[k].label, 540, 218, { size: 40, weight: 900, spacing: 2, alpha: ls });
+  ctx.restore();
+}
+
+/* ==========================================================================
    TIMELINE
    ========================================================================== */
 const SHOTS = [
@@ -1214,7 +1517,15 @@ const SHOTS = [
   { t0: 25.00, fn: shotRewind,   tr: { type: "cut" } },
   { t0: 27.15, fn: shotProgram,  tr: { type: "flash", d: 0.2 } },
   { t0: 30.00, fn: shotBook,     tr: { type: "whip",  d: 0.25 } },
-  { t0: 33.00, fn: shotSpoof,    tr: { type: "fade",  d: 0.22 } }
+  { t0: 33.00, fn: shotSpoof,    tr: { type: "fade",  d: 0.22 } },
+  // Scene 5
+  { t0: 35.00, fn: shotFake,     tr: { type: "whip",  d: 0.28 } },
+  { t0: 37.50, fn: shotPanic,    tr: { type: "flash", d: 0.18 } },
+  { t0: 39.50, fn: shotDrop,     tr: { type: "whip",  d: 0.22 } },
+  { t0: 41.00, fn: shotBuy,      tr: { type: "flash", d: 0.18 } },
+  { t0: 42.70, fn: shotCancel,   tr: { type: "whip",  d: 0.22 } },
+  { t0: 44.50, fn: shotRecover,  tr: { type: "flash", d: 0.18 } },
+  { t0: 46.30, fn: shotIllegal,  tr: { type: "fade",  d: 0.25 } }
 ];
 const VO = [
   { a: 0.35,  b: 5.5,  text: "How did I make $879,000… from my bedroom?" },
@@ -1225,7 +1536,14 @@ const VO = [
   { a: 22.2,  b: 24.5, text: "I was right in the middle of it." },
   { a: 25.5,  b: 28.6, text: "My secret? A trading program I'd had specially modified." },
   { a: 28.9,  b: 31.6, text: "It flooded the market with huge sell orders…" },
-  { a: 31.8,  b: 33.3, text: "orders I never meant to keep." }
+  { a: 31.8,  b: 33.3, text: "orders I never meant to keep." },
+  { a: 35.3,  b: 37.3, text: "First, giant sell orders. Fake ones." },
+  { a: 37.6,  b: 39.3, text: "Other traders saw them… and panicked." },
+  { a: 39.5,  b: 40.7, text: "The price dropped…" },
+  { a: 40.9,  b: 42.4, text: "…and I bought cheap." },
+  { a: 42.8,  b: 44.3, text: "Then I cancelled the fakes." },
+  { a: 44.6,  b: 46.2, text: "The price bounced back, and I sold for a profit." },
+  { a: 46.5,  b: 48.7, text: "It's called spoofing. And it's illegal market manipulation." }
 ];
 
 const bufA = mkCanvas(W, H), bufB = mkCanvas(W, H);
@@ -1367,7 +1685,7 @@ function overlayFilm(t) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   ctx.restore();
   // fade in from black / hard out at the end
-  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 34.75, 34.95)));
+  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 48.8, 48.97)));
   if (blk > 0) { ctx.fillStyle = "rgba(0,0,0," + blk + ")"; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -1387,6 +1705,7 @@ function renderFrame(t) {
   }
   overlayHook(t);
   overlayTag(t);
+  overlaySteps(t);
   overlayCaptions(t);
   overlayFilm(t);
 }
@@ -1523,6 +1842,28 @@ function buildAudio(ac, dest, offset) {
   boom(33.42, 1.0); noise(33.42, 0.4, 0.25, "bandpass", 1800, 900, { q: 4 }); tone(33.42, 1.4, "sine", 1318.5, 1318.5, 0.03, { r: 1.2 });  // stamp
   [55, 58.3, 82.4].forEach((f, i) => tone(33.42, 1.5, "sawtooth", f, f * 0.95, 0.1 - i * 0.02, { a: 0.02, r: 1.2, lp: 1800, lp1: 200 }));
   heart(34.3, 0.7);
+  // --- scene 5: the strategy, step by step
+  whoosh(34.85, 0.3);
+  tone(35.0, 11.3, "sawtooth", 55, 55, 0.06, { a: 0.5, r: 0.3, lp: 240, lp1: 600 });
+  for (let i = 0; i < 22; i++) { const t = 35.0 + i * 0.5; tone(t, 0.22, "sine", 55, 45, 0.22, { dry: true }); tick(t + 0.25, 0.05, 7000); }
+  [35.05, 37.5, 39.5, 41.0, 42.7, 44.5].forEach((t, i) => { const m = [69, 72, 74, 76, 79, 81][i]; tone(t + 0.02, 0.35, "triangle", 440 * Math.pow(2, (m - 69) / 12), 440 * Math.pow(2, (m - 69) / 12), 0.07, { r: 0.3 }); });   // step chimes
+  S5.fake.forEach((t, i) => { boom(t, 0.4 + i * 0.07); tone(t, 0.3, "sawtooth", 82 + i * 8, 70 + i * 8, 0.06, { lp: 900 }); });
+  noise(37.55, 1.9, 0.13, "bandpass", 700, 1100, { a: 0.3, r: 0.4, q: 0.8 });                                // crowd panic
+  for (let i = 0; i < 6; i++) { const t = 37.5 + 0.45 + i * 0.2; tone(t, 0.07, "square", 880, 880, 0.04, { lp: 2500 }); noise(t, 0.05, 0.2, "bandpass", 1500, 900); }
+  tone(37.6, 1.6, "square", 988, 988, 0.012, { lp: 2000 });
+  tone(39.3, 1.5, "sine", 1400, 180, 0.07, { a: 0.05, r: 0.3 });                                              // falling whistle
+  boom(40.8, 0.6);
+  noise(41.6, 0.03, 0.6, "highpass", 3000, 3000, { dry: true, r: 0.03 });                                       // click
+  tone(41.62, 0.5, "sine", 1318.5, 1318.5, 0.09, { r: 0.4 }); tone(41.7, 0.6, "sine", 1760, 1760, 0.08, { r: 0.5 });   // buy chime
+  [43.05, 43.17, 43.29, 43.41].forEach(t => { noise(t, 0.25, 0.3, "highpass", 3000, 7000, { r: 0.22 }); tone(t, 0.08, "square", 1600, 400, 0.03, { lp: 4000 }); });   // shatter
+  boom(43.05, 0.5);
+  tone(44.55, 0.9, "sine", 300, 1200, 0.05, { a: 0.5, r: 0.2 });                                               // rising
+  tone(45.45, 0.5, "sine", 1568, 1568, 0.09, { r: 0.4 }); tone(45.55, 0.7, "sine", 2093, 2093, 0.08, { r: 0.6 });       // sell chime
+  boom(46.45, 1.0);
+  [220, 587, 1043, 1490].forEach((f, i) => tone(46.6, 1.6, "sine", f, f * 0.995, 0.05 - i * 0.008, { r: 1.5 }));     // metallic clang (bars)
+  [55, 58.3, 82.4].forEach((f, i) => tone(46.45, 2.3, "sawtooth", f, f * 0.95, 0.1 - i * 0.02, { a: 0.05, r: 1.5, lp: 1500, lp1: 200 }));
+  heart(47.4, 0.7); heart(48.1, 0.75);
+  boom(48.75, 0.9);
 }
 
 // ---------------------------------------------------------- live player
@@ -1575,7 +1916,7 @@ window.FC = {
   playBtn.addEventListener("click", e => { e.stopPropagation(); go(startAt); });
   canvas.addEventListener("click", () => go(0));
   document.querySelectorAll("#jump button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); go(parseFloat(b.dataset.t)); }));
-  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === " ") go(0); });
+  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === "5") go(35); if (e.key === " ") go(0); });
   function loop(now) {
     let t = frozen !== null ? frozen : (playing ? startAt + (now - t0) / 1000 : startAt);
     if (playing && t >= DUR) { playing = false; startAt = 0; playBtn.style.display = ""; t = DUR - 0.001; }

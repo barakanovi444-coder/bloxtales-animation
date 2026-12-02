@@ -86,4 +86,10 @@ for (const l of L) {
   rs += `\n**\`${id2(l.id)}.mp3\`** · max **${(Math.floor((l.end - l.start) * 10 + 1e-6) / 10).toFixed(1)} s** · plays at ${mmss(l.start)}\n\n> ${l.say}\n\n*Direction:* ${l.note}\n`;
 }
 fs.writeFileSync(path.join(dir, "recording-sheet.md"), rs);
-console.log("wrote recording-sheet.md, script.md, captions.srt, voice-lines.csv, voice-lines.txt to", dir);
+
+// full-script.txt: the whole narration as ONE paste for a single TTS generation
+// (one line per narration line, a blank line between scenes, so the voice pauses naturally)
+let full = "", prevScene = 0;
+for (const l of L) { if (prevScene && l.scene !== prevScene) full += "\n"; full += l.say + "\n"; prevScene = l.scene; }
+fs.writeFileSync(path.join(dir, "full-script.txt"), full);
+console.log("wrote full-script.txt, recording-sheet.md, script.md, captions.srt, voice-lines.csv, voice-lines.txt to", dir);

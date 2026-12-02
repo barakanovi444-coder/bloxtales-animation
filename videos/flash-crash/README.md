@@ -7,7 +7,7 @@ node tools/render-video.js renders/flash-crash-full.mp4   # needs Playwright + f
 ```
 URL options: `?start=15` start at a time · `?t=12.5` freeze a frame · `?clean` hide UI.
 
-**Narration:** the final voice script is in [`narration/script.md`](narration/script.md) (source of truth: `narration/lines.json`; regenerate with `node tools/narration-export.js`). The voiceover column in the tables below is the earlier draft. After generating the voice clips, mix them in with `node tools/add-voiceover.js <video> <clips-dir> <out>`.
+**Narration:** the final voice script is in [`narration/script.md`](narration/script.md) (source of truth: `narration/lines.json`; regenerate with `node tools/narration-export.js`). The voiceover column in the tables below is the earlier draft. **One-take workflow (recommended):** generate `narration/full-script.txt` as ONE audio file (Kokoro, George voice, speed 1.1), then run `node tools/align-narration.js <narration-audio> renders/flash-crash-full.mp4 renders/flash-crash-final.mp4`. It finds the pause after each line, places all 29 lines at their times, speeds up a line slightly only if needed, never cuts one off, and ducks the music. (Per-clip workflow still works: `node tools/add-voiceover.js <video> <clips-dir> <out>`.)
 
 The voiceover isn't recorded. The captions are timed to the lines below, so record or
 generate the VO to match these timings, or tell me the real timings and I'll re-sync.

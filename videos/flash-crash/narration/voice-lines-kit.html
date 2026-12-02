@@ -1,0 +1,164 @@
+<title>Flash Crash Voice Lines</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column of "take" cards, sticky progress header, like a VO session sheet */
+:root {
+  --bg: #f3f4f8; --card: #ffffff; --fg: #141826; --muted: #5d6478; --line: #dde0ea;
+  --accent: #e0b318; --accent-ink: #141826; --accent-soft: #fbf1cc; --done: #1f9d5c; --done-soft: #def3e7;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0e17; --card: #141927; --fg: #eef1f8; --muted: #9aa3b8; --line: #252c3f;
+  --accent: #ffd23f; --accent-ink: #141826; --accent-soft: #2e2a14; --done: #3ccf7e; --done-soft: #12301f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0e17; --card: #141927; --fg: #eef1f8; --muted: #9aa3b8; --line: #252c3f;
+  --accent: #ffd23f; --accent-ink: #141826; --accent-soft: #2e2a14; --done: #3ccf7e; --done-soft: #12301f; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.75rem; line-height: 1.15; }
+h2 { font-size: 1.15rem; }
+header.top { padding-top: 20px; display: grid; gap: 6px; }
+.eyebrow { font: 600 .75rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); margin: 0; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+.settings { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+.settings dt { color: var(--muted); font-size: .9rem; }
+.settings dd { margin: 0; font-weight: 600; min-width: 0; }
+code, .mono { font-family: var(--mono); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 12px; font: 600 1rem var(--body); border: 1px solid var(--line); background: var(--card); color: var(--fg); text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 10px; }
+ol.steps li { padding-left: 4px; }
+.progress { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: grid; gap: 8px; }
+.progress .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.count { font: 700 1.1rem var(--display); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--done); transition: width .3s; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.toggle input { width: 20px; height: 20px; accent-color: var(--done); }
+.scene { font: 600 .8rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 12px 2px 0; }
+.take { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+.take.done { background: var(--done-soft); border-color: var(--done); }
+.take .meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.file { font: 700 1.35rem var(--mono); }
+.max { font: 500 .85rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.say { font-size: 1.1rem; font-weight: 500; margin: 0; user-select: all; -webkit-user-select: all; }
+.note { font-size: .88rem; color: var(--muted); margin: 0; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.actions .btn { width: 100%; }
+.take.done .mark { background: var(--done); color: #fff; border-color: var(--done); }
+.hide-done .take.done { display: none; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.tip { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; font-size: .92rem; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .bar i, .toast { transition: none; } }
+</style>
+
+<main>
+  <header class="top">
+    <span class="eyebrow">How I Made $879,000 From My Bedroom</span>
+    <h1>Voice lines for Kokoro</h1>
+    <p class="lede">29 short clips, one per line. Copy a line, generate it, download it, tick it off.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="set-h">
+    <h2 id="set-h">Kokoro settings</h2>
+    <dl class="settings">
+      <dt>Voice</dt><dd>George · <code>bm_george</code> (British male)</dd>
+      <dt>Speed</dt><dd>1.0 (leave it there)</dd>
+      <dt>Text</dt><dd>Paste exactly, one line at a time</dd>
+    </dl>
+    <a class="btn primary" href="https://huggingface.co/spaces/hexgrad/Kokoro-TTS" target="_blank" rel="noopener">Open the Kokoro demo</a>
+    <p class="tip">If the demo is busy or won't load, search Hugging Face for “Kokoro TTS”. Any Kokoro demo with the George voice works.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="how-h">
+    <h2 id="how-h">On your iPhone</h2>
+    <ol class="steps">
+      <li>Open the Kokoro demo in a new Safari tab and choose the <b>George</b> voice.</li>
+      <li>Come back here, tap <b>Copy text</b> on line 01, switch tabs, paste it into the text box and tap <b>Generate</b>.</li>
+      <li>Play it once. Then tap the <b>download</b> icon on the audio player and confirm <b>Download</b>.</li>
+      <li>Tap <b>Mark done</b> here and repeat for every line, <b>in order</b>.</li>
+      <li>Open the <b>Files</b> app → <b>Downloads</b>. Long-press each clip → <b>Rename</b> to its file name (<code>01</code>, <code>02</code> … <code>29</code>).</li>
+      <li>Tap <b>Select</b>, select all 29 clips → <b>•••</b> → <b>Compress</b>. You get one ZIP file.</li>
+      <li>In the Claude app, tap <b>+</b> → <b>Files</b> and send me the ZIP.</li>
+    </ol>
+    <p class="tip">Short on time? Skip renaming and send the clips exactly as downloaded, as long as you made them in order 01 → 29 and didn't redo any. I'll match them by order and check each one.</p>
+  </section>
+
+  <div class="progress" id="progress">
+    <div class="row">
+      <span class="count" id="count">0 / 29 done</span>
+      <label class="toggle"><input type="checkbox" id="hide-done"> Hide done</label>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+
+  <div id="list"></div>
+
+  <section class="panel" aria-labelledby="re-h">
+    <h2 id="re-h">If a line comes out wrong</h2>
+    <p class="note" style="font-size:1rem">Regenerate it if it sounds odd, is longer than its max length, or says “Hounslow” wrong. For line 20, typing <code>Hownzlo</code> usually fixes it. Delete the bad download so only one clip per line remains.</p>
+    <button class="btn" id="reset" type="button">Clear all ticks</button>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const LINES = [{"f": "01.mp3", "scene": 1, "max": 5.1, "at": 0.35, "say": "How did I make eight hundred and seventy-nine thousand dollars… from my bedroom?", "note": "Hook. Quiet, intimate, almost a confession. Slow down and lean on \"from my bedroom\"."}, {"f": "02.mp3", "scene": 2, "max": 2.5, "at": 6.15, "say": "In twenty-ten, I wasn't on Wall Street.", "note": "Matter-of-fact, a slight smile. Stress \"wasn't\"."}, {"f": "03.mp3", "scene": 2, "max": 3.0, "at": 9.0, "say": "I was trading from my parents' home in London.", "note": "Understated, ordinary. Let \"London\" land."}, {"f": "04.mp3", "scene": 3, "max": 3.2, "at": 15.3, "say": "That day, the American stock market suddenly began to plunge.", "note": "Tension rises. Short pause after \"That day\". Drop the voice on \"plunge\"."}, {"f": "05.mp3", "scene": 3, "max": 2.4, "at": 19.5, "say": "And while the world watched in confusion,", "note": "Wide, almost awed. Keep it rising, unfinished."}, {"f": "06.mp3", "scene": 3, "max": 2.4, "at": 22.15, "say": "I was right in the middle of it.", "note": "Low and close to the mic. A hint of pride you're not supposed to like."}, {"f": "07.mp3", "scene": 4, "max": 3.1, "at": 25.5, "say": "My secret? A trading program I'd had specially modified.", "note": "Conspiratorial. Beat after \"My secret?\"."}, {"f": "08.mp3", "scene": 4, "max": 2.7, "at": 28.9, "say": "It flooded the market with huge sell orders…", "note": "Build. Weight on \"huge\"."}, {"f": "09.mp3", "scene": 4, "max": 1.8, "at": 31.75, "say": "orders I never meant to keep.", "note": "Flat, quiet, a little cold. This is the turn."}, {"f": "10.mp3", "scene": 5, "max": 2.0, "at": 35.3, "say": "First, giant sell orders. Fake ones.", "note": "Explainer mode: crisp, clear. Small pause before \"Fake ones\"."}, {"f": "11.mp3", "scene": 5, "max": 1.8, "at": 37.55, "say": "Other traders saw them… and panicked.", "note": "Quick. Hit \"panicked\"."}, {"f": "12.mp3", "scene": 5, "max": 1.2, "at": 39.5, "say": "The price dropped…", "note": "Falling intonation, leave it hanging."}, {"f": "13.mp3", "scene": 5, "max": 1.5, "at": 40.9, "say": "and I bought cheap.", "note": "Calm and precise."}, {"f": "14.mp3", "scene": 5, "max": 1.6, "at": 42.75, "say": "Then I cancelled the fakes.", "note": "Clean, almost casual."}, {"f": "15.mp3", "scene": 5, "max": 1.8, "at": 44.5, "say": "Price bounced back. I sold. Profit.", "note": "Three short beats. Tiny pause between each."}, {"f": "16.mp3", "scene": 5, "max": 2.3, "at": 46.45, "say": "This is spoofing. Illegal market manipulation.", "note": "Tone drops. Serious, no swagger. Every word clear."}, {"f": "17.mp3", "scene": 6, "max": 3.0, "at": 49.35, "say": "For years, it worked. And the money kept coming.", "note": "Relaxed, a little hollow. Time passing."}, {"f": "18.mp3", "scene": 6, "max": 2.8, "at": 52.55, "say": "But in America, investigators were digging through the records.", "note": "Shift to suspense. Slightly lower and slower."}, {"f": "19.mp3", "scene": 6, "max": 2.4, "at": 55.65, "say": "Years of data. All pointing to one place…", "note": "Tighten. Build towards the next word."}, {"f": "20.mp3", "scene": 6, "max": 1.1, "at": 58.15, "say": "Hounslow.", "note": "Single word, dead stop. Pronounced HOWNZ-loh (rhymes with \"towns\")."}, {"f": "21.mp3", "scene": 6, "max": 3.0, "at": 59.5, "say": "April twenty-first, twenty-fifteen. Police at my door.", "note": "Hushed, heart racing. Pause after the date."}, {"f": "22.mp3", "scene": 6, "max": 1.4, "at": 62.7, "say": "And everything changed.", "note": "Quiet, final. Let it breathe."}, {"f": "23.mp3", "scene": 7, "max": 2.8, "at": 65.25, "say": "Bail: over five million pounds. I couldn't pay.", "note": "Reflective, tired. Beat after \"Bail\"."}, {"f": "24.mp3", "scene": 7, "max": 2.9, "at": 68.4, "say": "Four months in prison. A long fight against extradition.", "note": "Heavy, slow."}, {"f": "25.mp3", "scene": 7, "max": 2.7, "at": 71.6, "say": "I lost. In Chicago, I pleaded guilty.", "note": "\"I lost.\" short and flat. Then plain honesty."}, {"f": "26.mp3", "scene": 7, "max": 2.8, "at": 74.55, "say": "No more prison. Just one year of home confinement.", "note": "A small exhale of relief, not celebration."}, {"f": "27.mp3", "scene": 7, "max": 2.5, "at": 77.6, "say": "Banned from trading for life. Millions forfeited.", "note": "Plain statement of cost. Firm."}, {"f": "28.mp3", "scene": 7, "max": 2.9, "at": 80.35, "say": "It started in this bedroom. And it ended here.", "note": "Quietest line of the film. Bookend to the opening."}, {"f": "29.mp3", "scene": 7, "max": 1.8, "at": 83.6, "say": "Spoofing is illegal. Don't try it.", "note": "Out of character: direct to camera, clear and sincere."}];
+const SCENES = {"1": "The Hook", "2": "The Ordinary Life", "3": "The Market Moves", "4": "The Secret Program", "5": "How Spoofing Works", "6": "The Investigation", "7": "The Consequences"};
+const KEY = "fc-voice-done-v1";
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+const list = document.getElementById("list");
+const toast = document.getElementById("toast");
+let tt;
+function say(msg) { toast.textContent = msg; toast.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("show"), 1600); }
+function fmtAt(s) { const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(1).padStart(4, "0"); }
+let scene = 0;
+LINES.forEach(l => {
+  if (l.scene !== scene) {
+    scene = l.scene;
+    const h = document.createElement("h3"); h.className = "scene"; h.textContent = "Scene " + scene + " · " + SCENES[scene];
+    list.appendChild(h);
+  }
+  const card = document.createElement("article");
+  card.className = "take"; card.id = "take-" + l.f.slice(0, 2);
+  card.innerHTML = `<div class="meta"><span class="file">${l.f}</span><span class="max">max ${l.max.toFixed(1)} s · at ${fmtAt(l.at)}</span></div>
+    <p class="say"></p><p class="note"></p>
+    <div class="actions"><button class="btn primary copy" type="button" id="copy-${l.f.slice(0,2)}">Copy text</button><button class="btn mark" type="button" id="mark-${l.f.slice(0,2)}">Mark done</button></div>`;
+  card.querySelector(".say").textContent = l.say;
+  card.querySelector(".note").textContent = l.note;
+  card.querySelector(".copy").addEventListener("click", () => {
+    const sel = () => { const r = document.createRange(); r.selectNodeContents(card.querySelector(".say")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); say("Text selected. Tap Copy"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.say).then(() => say("Copied line " + l.f.slice(0, 2)), sel); else sel();
+  });
+  card.querySelector(".mark").addEventListener("click", () => { done[l.f] = !done[l.f]; save(); render(); if (done[l.f]) say(l.f + " done"); });
+  list.appendChild(card);
+});
+function render() {
+  let n = 0;
+  LINES.forEach(l => {
+    const c = document.getElementById("take-" + l.f.slice(0, 2)), d = !!done[l.f]; if (d) n++;
+    c.classList.toggle("done", d); c.querySelector(".mark").textContent = d ? "Done ✓" : "Mark done";
+  });
+  document.getElementById("count").textContent = n + " / " + LINES.length + " done";
+  document.getElementById("bar").style.width = (n / LINES.length * 100) + "%";
+}
+const hide = document.getElementById("hide-done");
+hide.addEventListener("change", () => document.body.classList.toggle("hide-done", hide.checked));
+document.getElementById("reset").addEventListener("click", function () {
+  if (this.dataset.armed) { done = {}; save(); render(); this.textContent = "Clear all ticks"; delete this.dataset.armed; say("Ticks cleared"); }
+  else { this.dataset.armed = "1"; this.textContent = "Tap again to clear"; setTimeout(() => { this.textContent = "Clear all ticks"; delete this.dataset.armed; }, 3000); }
+});
+render();
+</script>

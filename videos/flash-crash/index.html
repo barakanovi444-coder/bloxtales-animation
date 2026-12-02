@@ -38,7 +38,7 @@
 <body>
 <div id="stage">
   <canvas id="c" width="1080" height="1920"></canvas>
-  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button><button data-t="35">S5</button><button data-t="49">S6</button></div>
+  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button><button data-t="35">S5</button><button data-t="49">S6</button><button data-t="65">S7</button></div>
   <div id="bar"></div>
   <button id="play"><span class="icon">▶</span>PLAY SCENES 1–3<small>Sound on · tap the video to restart</small></button>
 </div>
@@ -50,7 +50,7 @@
    Dramatized retelling of real events (Navinder Singh Sarao, 6 May 2010).
    URL options: ?t=12 freeze · ?start=15 start at · ?clean hide UI · ?render
    ========================================================================== */
-const W = 1080, H = 1920, DUR = 65;
+const W = 1080, H = 1920, DUR = 86;
 const FONT = '"Inter","Helvetica Neue",Arial,sans-serif';
 const MONO = '"JetBrains Mono","SF Mono",Menlo,Consolas,monospace';
 const canvas = document.getElementById("c");
@@ -445,6 +445,18 @@ function drawExterior(c, lt, o) {
   c.strokeStyle = "rgba(255,255,255,0.05)"; for (let y = 400; y < 650; y += 26) { c.beginPath(); c.moveTo(90 + (650 - y) * -0.75 + 210, y); c.lineTo(990 - (650 - y) * 0.75, y); c.stroke(); }
   c.fillStyle = "#4d2e2a"; c.fillRect(690, 280, 80, 130); c.fillStyle = "#6a4a3a"; c.fillRect(700, 262, 22, 24); c.fillRect(738, 262, 22, 24);
   c.strokeStyle = "#0b0b12"; c.lineWidth = 4; c.beginPath(); c.moveTo(730, 262); c.lineTo(730, 170); c.moveTo(690, 190); c.lineTo(780, 190); c.moveTo(700, 214); c.lineTo(760, 214); c.stroke();
+  if (o.ending) {
+    rr(c, 196, 706, 258, 228, 4, "#d6d1c6", "#0b0b12", 5);
+    const eg = c.createLinearGradient(0, 720, 0, 920); eg.addColorStop(0, "#5a3a22"); eg.addColorStop(1, "#c98a4a");
+    c.fillStyle = eg; c.fillRect(210, 720, 230, 200);
+    c.fillStyle = "#06080f";
+    c.beginPath(); c.arc(300, 800, 24, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(262, 920); c.quadraticCurveTo(266, 830, 300, 826); c.quadraticCurveTo(334, 830, 338, 920); c.fill();
+    c.beginPath(); c.moveTo(292, 778); c.lineTo(302, 760); c.lineTo(308, 780); c.fill();
+    c.fillStyle = "#3a2a22"; c.fillRect(210, 720, 34, 200); c.fillRect(406, 720, 34, 200);
+    c.fillStyle = "#d6d1c6"; c.fillRect(318, 720, 12, 200);
+    glow(c, 325, 820, 240, "#ffa050", 0.35);
+  } else {
   // HIS window (upstairs left): cold monitor glow
   const fl = 0.85 + 0.15 * vnoise(lt * 9);
   rr(c, 196, 706, 258, 228, 4, "#d6d1c6", "#0b0b12", 5);
@@ -459,6 +471,7 @@ function drawExterior(c, lt, o) {
   c.fillStyle = "#1c2a48"; c.fillRect(210, 720, 34, 200); c.fillRect(406, 720, 34, 200);
   c.fillStyle = "#d6d1c6"; c.fillRect(318, 720, 12, 200);
   glow(c, 325, 820, 260, "#4a9cff", 0.45 * fl);
+  }
   // other windows
   rr(c, 626, 706, 258, 228, 4, "#d6d1c6", "#0b0b12", 5);
   c.fillStyle = "#151a2c"; c.fillRect(640, 720, 230, 200);
@@ -1821,6 +1834,319 @@ function shotEmpty(c, lt, t) {
 }
 
 /* ==========================================================================
+   SCENE 7 (65–86 s, final): bail → prison → extradition → guilty plea →
+   sentence → the bedroom again → end card
+   ========================================================================== */
+function piano(t, m, v, dur) { const f = 440 * Math.pow(2, (m - 69) / 12); return [t, f, v, dur || 2.4]; }
+function judgeSil(c, x, y, s, col) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = col;
+  c.beginPath(); c.arc(0, -120, 38, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(-110, 60); c.quadraticCurveTo(-100, -70, 0, -78); c.quadraticCurveTo(100, -70, 110, 60); c.fill();
+  c.restore();
+}
+function courtroom(c, t, uk) {
+  const wg = c.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, uk ? "#3a2416" : "#2a2a36"); wg.addColorStop(1, uk ? "#1a0f09" : "#121219");
+  c.fillStyle = wg; c.fillRect(-200, -200, W + 400, H + 400);
+  for (let i = 0; i < 7; i++) { rr(c, 40 + i * 145, 120, 125, 760, 6, null, uk ? "rgba(255,200,140,0.10)" : "rgba(200,210,255,0.08)", 4); }
+  if (uk) {
+    // generic crest (shield + crown), not an official coat of arms
+    c.save(); c.translate(540, 300);
+    poly(c, [[-90, -70], [90, -70], [90, 20], [0, 110], [-90, 20]], "#6a4a1a", "#d4a64a", 8);
+    c.fillStyle = "#d4a64a"; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(i * 50, -100, 18, 0, Math.PI * 2); c.fill(); }
+    c.fillRect(-70, -100, 140, 24);
+    c.restore();
+  } else {
+    c.save(); c.translate(540, 300);
+    c.fillStyle = "#1d2a5a"; c.beginPath(); c.arc(0, 0, 110, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#d4a64a"; c.lineWidth = 10; c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 86, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = "#d4a64a"; c.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 52, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.fill();
+    c.restore();
+    for (const fx of [120, 960]) {
+      c.fillStyle = "#c9a24a"; c.fillRect(fx - 4, 150, 8, 640);
+      c.save(); c.translate(fx + 4, 170); c.rotate(Math.sin(t * 1.2 + fx) * 0.03);
+      for (let s = 0; s < 7; s++) { c.fillStyle = s % 2 ? "#eee" : "#b4313b"; c.fillRect(0, s * 30, 110, 30); }
+      c.fillStyle = "#24346a"; c.fillRect(0, 0, 50, 90); c.restore();
+    }
+  }
+  glow(c, 540, 300, 500, uk ? "#ffb060" : "#9fb4ff", 0.15);
+  // the bench
+  judgeSil(c, 540, 650, 1.1, "#0b0706");
+  if (uk) { judgeSil(c, 300, 670, 0.95, "#0d0907"); judgeSil(c, 780, 670, 0.95, "#0d0907"); }
+  const bg2 = c.createLinearGradient(0, 600, 0, 860); bg2.addColorStop(0, uk ? "#5a3820" : "#4a3a2a"); bg2.addColorStop(1, uk ? "#2a180c" : "#22180f");
+  rr(c, 60, 620, 960, 260, 8, bg2, "#0a0604", 6);
+  for (let i = 0; i < 6; i++) rr(c, 90 + i * 155, 660, 125, 180, 6, null, "rgba(255,200,140,0.15)", 3);
+}
+
+// T — London court: bail £5.05 million
+function shotBail(c, lt, t) {
+  const p = inOut(prog(lt, 0, 3.3));
+  c.save(); camera(c, 540, lerp(960, 1000, p), lerp(1.02, 1.1, p));
+  courtroom(c, t, true);
+  // the glass dock with him standing in it
+  T.draw(c, {
+    x: 540, y: 1240, s: 1.5, view: "front", pose: "sit", expr: T.blendExpr("tired", "worried", sm(prog(lt, 1.5, 2.2))),
+    look: { x: 0, y: lerp(-0.4, 0.4, sm(prog(lt, 1.6, 2.4))) }, blink: blinkAt(lt, [0.9, 2.7]), breathe: Math.sin(t * 2.2), time: t,
+    light: { amb: "#5a3a2a", ambAmt: 0.35, key: "#ffcf9a", keyAmt: 0.18, kx: 0, ky: -300, kr: 400 }
+  });
+  rr(c, 90, 1000, 900, 700, 8, "rgba(170,200,220,0.08)", "#c9c2b0", 8);
+  c.save(); c.globalCompositeOperation = "screen"; c.globalAlpha = 0.1; poly(c, [[200, 1000], [320, 1000], [160, 1700], [40, 1700]], "#fff"); poly(c, [[700, 1000], [760, 1000], [620, 1700], [560, 1700]], "#fff"); c.restore();
+  const dg = c.createLinearGradient(0, 1500, 0, 2000); dg.addColorStop(0, "#4a2e1a"); dg.addColorStop(1, "#1a0f08");
+  c.fillStyle = dg; c.fillRect(-200, 1520, W + 400, 600);
+  c.fillStyle = "#c9c2b0"; c.fillRect(70, 1505, 940, 20);
+  c.restore();
+  grade(c, "#402818", 0.15);
+  // tag + bail figure
+  const a = sm(prog(lt, 0.1, 0.4));
+  c.save(); c.globalAlpha = a;
+  rr(c, 60, 186, 18, 18, 3, "#ffd23f");
+  txt(c, "LONDON · APRIL 2015", 92, 196, { size: 32, weight: 800, align: "left", spacing: 2, stroke: "rgba(0,0,0,0.6)", lw: 8 });
+  c.restore();
+  const q = prog(lt, 0.5, 1.4);
+  if (q > 0) {
+    const v = Math.round(5050000 * (1 - Math.pow(1 - q, 3)) / 10000) * 10000;
+    const pop = lt > 1.4 ? 1 + 0.15 * Math.exp(-(lt - 1.4) * 7) : outBack(prog(lt, 0.5, 0.75));
+    c.save(); c.translate(540, 560); c.scale(pop, pop);
+    txt(c, "BAIL", 0, -120, { size: 52, weight: 900, spacing: 14, color: "#ffd23f", stroke: "#07080d", lw: 10 });
+    txt(c, "£" + fmt(v), 0, 0, { size: 150, weight: 900, stroke: "#07080d", lw: 20, glow: "rgba(255,210,63,0.6)", glowR: 40 });
+    c.restore();
+  }
+  const u = outBack(prog(lt, 2.3, 2.55));
+  if (u > 0) {
+    c.save(); c.translate(560, 720); c.rotate(-0.1); c.scale(lerp(2.2, 1, u), lerp(2.2, 1, u)); c.globalAlpha = clamp(u * 1.5, 0, 1);
+    rr(c, -230, -64, 460, 128, 14, "rgba(10,10,14,0.7)", "#ff2d3d", 12);
+    txt(c, "COULDN'T PAY", 0, 4, { size: 66, weight: 900, color: "#ff2d3d" });
+    c.restore();
+  }
+}
+
+// U — prison cell: months pass, fighting extradition
+function shotPrison(c, lt, t) {
+  const p = inOut(prog(lt, 0, 3.1));
+  c.save(); camera(c, 540, lerp(1000, 960, p), lerp(1.15, 1.02, p));
+  const wg = c.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, "#3a3e46"); wg.addColorStop(1, "#1c1e24");
+  c.fillStyle = wg; c.fillRect(-200, -200, W + 400, H + 400);
+  c.strokeStyle = "rgba(0,0,0,0.18)"; c.lineWidth = 3;
+  for (let y = 0; y < 1500; y += 60) for (let x = (y / 60) % 2 ? -60 : 0; x < W + 100; x += 120) c.strokeRect(x, y, 120, 60);
+  // high barred window + light shaft that moves as days pass
+  rr(c, 380, 220, 320, 220, 6, "#9fb8d8", "#15171c", 10);
+  c.fillStyle = "#15171c"; for (let i = 1; i < 5; i++) c.fillRect(380 + i * 64 - 6, 220, 12, 220);
+  const sh = lerp(-120, 160, (lt * 0.8) % 1);
+  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.16;
+  poly(c, [[380, 440], [700, 440], [900 + sh, 1500], [300 + sh, 1500]], "#cfe0ff"); c.restore();
+  // tally marks on the wall
+  const days = Math.floor(clamp(lt / 2.6, 0, 1) * 24);
+  c.strokeStyle = "rgba(230,230,230,0.55)"; c.lineWidth = 5; c.lineCap = "round";
+  for (let i = 0; i < days; i++) {
+    const g = Math.floor(i / 5), k = i % 5, gx = 110 + (g % 3) * 90, gy = 560 + Math.floor(g / 3) * 90;
+    c.beginPath();
+    if (k < 4) { c.moveTo(gx + k * 14, gy); c.lineTo(gx + k * 14, gy + 60); } else { c.moveTo(gx - 8, gy + 50); c.lineTo(gx + 52, gy + 10); }
+    c.stroke();
+  }
+  // bunk
+  rr(c, 520, 1280, 600, 90, 10, "#3a4250", "#0b0c10", 6);
+  // him, sitting on the bunk
+  T.draw(c, {
+    x: 760, y: 1060, s: 1.25, view: "front", pose: "sit", expr: "tired", turn: -0.3,
+    look: { x: -0.3, y: 0.7 }, blink: blinkAt(lt, [1.2]), breathe: Math.sin(t * 1.6), tilt: 0.08, time: t,
+    light: { amb: "#3a4660", ambAmt: 0.4, key: "#cfe0ff", keyAmt: 0.15, kx: -200, ky: -400, kr: 500 }
+  });
+  c.fillStyle = "#2a303c"; c.fillRect(440, 1420, 760, 60);
+  rr(c, 440, 1350, 760, 90, 12, "#4a5262", "#0b0c10", 6);   // blanket edge over his lap
+  c.fillStyle = "#15171c"; c.fillRect(-200, 1480, W + 400, 700);
+  // cell bars in the foreground
+  c.fillStyle = "#0b0c10";
+  for (let i = 0; i < 7; i++) { c.fillRect(30 + i * 170, -200, 26, 2400); }
+  c.fillRect(-200, 300, W + 400, 22); c.fillRect(-200, 1250, W + 400, 22);
+  c.restore();
+  grade(c, "#40506a", 0.2);
+  const a = sm(prog(lt, 0.15, 0.45));
+  c.save(); c.globalAlpha = a;
+  rr(c, 60, 186, 18, 18, 3, "#ffd23f");
+  txt(c, "WANDSWORTH PRISON, LONDON", 92, 196, { size: 32, weight: 800, align: "left", spacing: 2, stroke: "rgba(0,0,0,0.6)", lw: 8 });
+  c.restore();
+  const ch = [[0.7, "4 MONTHS BEHIND BARS", "#e8233a", "#fff"], [1.7, "FIGHTING EXTRADITION TO THE U.S.", "#ffd23f", "#111"]];
+  ch.forEach((x, i) => {
+    const k = outBack(prog(lt, x[0], x[0] + 0.3)); if (k <= 0) return;
+    c.save(); c.translate(540, 330 + i * 100); c.scale(k, k);
+    c.font = "900 40px " + FONT; const w = c.measureText(x[1]).width + 70;
+    rr(c, -w / 2, -40, w, 80, 40, x[2]); txt(c, x[1], 0, 2, { size: 40, weight: 900, color: x[3] });
+    c.restore();
+  });
+}
+
+// V1 — extradited: London → Chicago
+function shotFlight(c, lt, t) {
+  const og = c.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, H); og.addColorStop(0, "#0d1830"); og.addColorStop(1, "#050810");
+  c.fillStyle = og; c.fillRect(0, 0, W, H);
+  c.save(); camera(c, 1000, 520, lerp(0.84, 0.8, lt / 1.2));
+  c.drawImage(dotMap(), 0, 0);
+  const A = MAP.london, B = MAP.chicago, C = [(A[0] + B[0]) / 2, 120];
+  const qp = s => [(1 - s) * (1 - s) * A[0] + 2 * (1 - s) * s * C[0] + s * s * B[0], (1 - s) * (1 - s) * A[1] + 2 * (1 - s) * s * C[1] + s * s * B[1]];
+  const ar = inOut(prog(lt, 0.05, 1.05));
+  c.strokeStyle = "#ffd23f"; c.lineWidth = 7; c.setLineDash([18, 14]);
+  c.beginPath(); for (let i = 0; i <= 60 * ar; i++) { const q = qp(i / 60); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.setLineDash([]);
+  const h = qp(ar), h2 = qp(Math.max(0, ar - 0.01));
+  c.save(); c.translate(h[0], h[1]); c.rotate(Math.atan2(h[1] - h2[1], h[0] - h2[0]) || Math.PI);
+  poly(c, [[34, 0], [-20, -8], [-34, -30], [-40, -30], [-30, -6], [-40, -4], [-48, -16], [-54, -16], [-48, 0], [-54, 16], [-48, 16], [-40, 4], [-30, 6], [-40, 30], [-34, 30], [-20, 8]], "#ffffff", "#05080f", 3);
+  c.restore();
+  for (const [pt, label, col] of [[A, "LONDON", "#ff2d3d"], [B, "CHICAGO", "#5aa0ff"]]) {
+    c.fillStyle = col; c.beginPath(); c.arc(pt[0], pt[1], 14, 0, Math.PI * 2); c.fill();
+    txt(c, label, pt[0] + (label === "CHICAGO" ? -20 : 20), pt[1] + 56, { size: 44, weight: 900, spacing: 4, stroke: "#05080f", lw: 8, align: label === "CHICAGO" ? "left" : "right" });
+  }
+  c.restore();
+  const k = outBack(prog(lt, 0.2, 0.5));
+  if (k > 0) { c.save(); c.translate(540, 1290); c.scale(k, k); rr(c, -330, -45, 660, 90, 45, "rgba(5,7,12,0.85)", "#ffd23f", 4); txt(c, "EXTRADITED TO THE U.S. · 2016", 0, 2, { size: 38, weight: 900, spacing: 2 }); c.restore(); }
+}
+
+// V2 — Chicago federal court: GUILTY
+function shotPlea(c, lt, t) {
+  const hit = Math.exp(-Math.max(0, lt - 0.55) * 7) * (lt > 0.55 ? 1 : 0);
+  const [sx, sy] = shake(t, 1 + 12 * hit, 18);
+  c.save(); camera(c, 540 + sx, 1000 + sy, lerp(1.0, 1.08, lt / 1.8) + hit * 0.03);
+  courtroom(c, t, false);
+  T.draw(c, {
+    x: 540, y: 1250, s: 1.5, view: "front", pose: "sit", expr: T.blendExpr("worried", "tired", sm(prog(lt, 0.6, 1.2))),
+    look: { x: 0, y: lerp(-0.4, 0.5, sm(prog(lt, 0.6, 1.1))) }, blink: blinkAt(lt, [1.4]), breathe: Math.sin(t * 2.2), time: t,
+    light: { amb: "#3a3a50", ambAmt: 0.35, key: "#dfe6ff", keyAmt: 0.16, kx: 0, ky: -300, kr: 400 }
+  });
+  // podium + microphone
+  poly(c, [[300, 1500], [780, 1500], [820, 2000], [260, 2000]], "#3a2a1c", "#0a0604", 6);
+  c.fillStyle = "#5a4a3a"; c.fillRect(280, 1490, 520, 24);
+  c.strokeStyle = "#111"; c.lineWidth = 8; c.beginPath(); c.moveTo(600, 1495); c.quadraticCurveTo(620, 1420, 590, 1380); c.stroke();
+  rr(c, 572, 1352, 36, 50, 18, "#222");
+  c.restore();
+  const a = sm(prog(lt, 0.05, 0.3));
+  c.save(); c.globalAlpha = a;
+  rr(c, 60, 186, 18, 18, 3, "#ffd23f");
+  txt(c, "CHICAGO · NOVEMBER 2016", 92, 196, { size: 32, weight: 800, align: "left", spacing: 2, stroke: "rgba(0,0,0,0.6)", lw: 8 });
+  c.restore();
+  const q = outBack(prog(lt, 0.55, 0.8));
+  if (q > 0) {
+    c.save(); c.translate(540, 1290); c.rotate(-0.06); c.scale(lerp(2.4, 1, q), lerp(2.4, 1, q)); c.globalAlpha = clamp(q * 1.5, 0, 1);
+    rr(c, -330, -110, 660, 220, 18, "rgba(10,10,14,0.75)", "#ff2d3d", 14);
+    txt(c, "GUILTY", 0, -22, { size: 140, weight: 900, color: "#ff2d3d", spacing: 10 });
+    c.fillStyle = "#ff2d3d"; c.fillRect(-330, 50, 660, 60);
+    txt(c, "WIRE FRAUD · SPOOFING", 0, 81, { size: 38, weight: 900, spacing: 4 });
+    c.restore();
+  }
+}
+
+// W — 2020: the sentence (gavel)
+function drawGavel(c, x, y, ang) {
+  c.save(); c.translate(x, y); c.rotate(ang);
+  rr(c, -12, 0, 24, 300, 10, "#5a3418", "#0a0604", 5);
+  c.translate(0, -10);
+  rr(c, -110, -50, 220, 100, 30, "#6a3c1a", "#0a0604", 6);
+  c.fillStyle = "#c9a24a"; c.fillRect(-70, -50, 14, 100); c.fillRect(56, -50, 14, 100);
+  c.restore();
+}
+function shotSentence(c, lt, t) {
+  const strike = 1.25;
+  const hit = Math.exp(-Math.max(0, lt - strike) * 7) * (lt > strike ? 1 : 0);
+  const [sx, sy] = shake(t, 1 + 16 * hit, 18);
+  c.save(); camera(c, 540 + sx, lerp(900, 960, inOut(lt / 3)) + sy, lerp(1.06, 1.0, inOut(lt / 3)));
+  courtroom(c, t, false);
+  // him from behind, standing before the judge
+  T.draw(c, {
+    x: 540, y: 1300, s: 1.6, view: "back", pose: "sit", breathe: Math.sin(t * 2), tilt: -0.04,
+    light: { amb: "#3a3a50", ambAmt: 0.4, key: "#dfe6ff", keyAmt: 0.15, kx: 0, ky: -500, kr: 600, rim: "#dfe6ff", rimAmt: 0.5, rimW: 14 }
+  });
+  // sound block + gavel in the foreground
+  rr(c, 760, 1640, 260, 80, 20, "#4a2a14", "#0a0604", 6);
+  const ang = lt < strike - 0.3 ? -0.9 : lt < strike ? lerp(-0.9, 0.25, inQuad((lt - (strike - 0.3)) / 0.3)) : 0.25 - 0.1 * Math.exp(-(lt - strike) * 5);
+  drawGavel(c, 1010, 1380, ang - Math.PI / 2 + 0.3);
+  c.restore();
+  if (hit > 0.02) { c.save(); c.globalAlpha = 0.45 * hit; c.fillStyle = "#fff"; c.globalCompositeOperation = "lighter"; c.fillRect(0, 0, W, H); c.restore(); }
+  const a = sm(prog(lt, 0.05, 0.3));
+  c.save(); c.globalAlpha = a;
+  rr(c, 60, 186, 18, 18, 3, "#ffd23f");
+  txt(c, "CHICAGO · JANUARY 2020", 92, 196, { size: 32, weight: 800, align: "left", spacing: 2, stroke: "rgba(0,0,0,0.6)", lw: 8 });
+  c.restore();
+  const q = outBack(prog(lt, strike, strike + 0.3));
+  if (q > 0) {
+    c.save(); c.translate(540, 700); c.scale(q, q);
+    rr(c, -420, -150, 840, 300, 22, "rgba(5,7,12,0.85)", "#ffffff", 6);
+    txt(c, "THE SENTENCE", 0, -96, { size: 34, weight: 900, spacing: 10, color: "#ffd23f" });
+    txt(c, "NO MORE PRISON", 0, -26, { size: 76, weight: 900 });
+    txt(c, "1 YEAR HOME CONFINEMENT", 0, 56, { size: 50, weight: 900, color: "#cfe0f8" });
+    c.restore();
+    const k = sm(prog(lt, strike + 0.6, strike + 0.9));
+    c.save(); c.globalAlpha = k;
+    txt(c, "The judge cited his cooperation with prosecutors", 540, 890, { size: 30, weight: 700, color: "#e8e8ee", stroke: "rgba(0,0,0,0.7)", lw: 8 });
+    c.restore();
+  }
+}
+
+// X — what it cost him
+function shotCost(c, lt, t) {
+  c.save(); camera(c, 600, 1060, lerp(0.66, 0.7, lt / 2.8));
+  drawRoom(c, t, { end: 300, lamp: 0.5, off: [1, 1, 1], clockMin: 0 });
+  drawChairBack(c, 600, 1420);
+  c.restore();
+  grade(c, "#000", 0.55);
+  const cards = [
+    { at: 0.2, big: "GUILTY", small: "WIRE FRAUD & SPOOFING", col: "#ff2d3d" },
+    { at: 0.7, big: "$12.8 MILLION", small: "FORFEITED", col: "#ffd23f" },
+    { at: 1.2, big: "BANNED", small: "FROM TRADING FOR LIFE", col: "#ffffff" }
+  ];
+  cards.forEach((k, i) => {
+    const q = outExpo(prog(lt, k.at, k.at + 0.45));
+    if (q <= 0) return;
+    const y = 440 + i * 290;
+    c.save(); c.translate((1 - q) * (i % 2 ? W : -W), 0);
+    rr(c, 90, y, 900, 240, 26, "rgba(8,10,16,0.92)", k.col, 6);
+    c.fillStyle = k.col; c.fillRect(90, y, 22, 240);
+    txt(c, k.big, 540, y + 96, { size: 92, weight: 900, color: k.col, spacing: 2 });
+    txt(c, k.small, 540, y + 180, { size: 40, weight: 800, spacing: 6, color: "#cfd6e4" });
+    c.restore();
+  });
+}
+
+// Y1 — home confinement: he stands at the bedroom window
+function shotWindow(c, lt, t) {
+  const p = inOut(prog(lt, 0, 1.6));
+  c.save(); camera(c, lerp(300, 200, p), lerp(800, 700, p), lerp(1.15, 1.35, p));
+  drawRoom(c, t, { end: 300, lamp: 0.9, off: [1, 1, 1], clockMin: 0 });
+  T.draw(c, {
+    x: 175, y: 905, s: 0.95, view: "back", pose: "stand", breathe: Math.sin(t * 1.5), tilt: 0.05,
+    light: { amb: "#2b3656", ambAmt: 0.5, key: "#ffb070", keyAmt: 0.15, kx: 900, ky: 300, kr: 900, rim: "#a8c4ff", rimAmt: 0.8, rimW: 14 }
+  });
+  c.restore();
+  grade(c, "#2a3660", 0.2);
+}
+// Y2 — pull back out through the window: the opening shot, reversed
+function shotOutro(c, lt, t) {
+  const p = 1 - Math.pow(1 - clamp(lt / 1.4, 0, 1), 3);
+  const z = lerp(3.4, 1.0, p), cx = lerp(325, 540, p), cy = lerp(800, 1000, p);
+  c.save(); camera(c, cx, cy, z);
+  drawExterior(c, lt + 20, { ending: true });
+  c.restore();
+}
+// Z — end card
+function shotEnd(c, lt, t) {
+  c.fillStyle = "#050507"; c.fillRect(0, 0, W, H);
+  glow(c, 540, 800, 700, "#ff2030", 0.12, 1);
+  const a = outBack(prog(lt, 0.15, 0.45));
+  if (a > 0) {
+    c.save(); c.translate(540, 760); c.scale(a, a);
+    txt(c, "SPOOFING", 0, -70, { size: 150, weight: 900, color: "#ff2d3d", spacing: 8 });
+    txt(c, "IS ILLEGAL.", 0, 70, { size: 110, weight: 900, spacing: 4 });
+    c.restore();
+  }
+  const b = sm(prog(lt, 0.8, 1.2));
+  c.save(); c.globalAlpha = b;
+  txt(c, "Market manipulation can cost you your freedom,", 540, 980, { size: 38, weight: 700, color: "#d8dde8" });
+  txt(c, "your money and your career.", 540, 1032, { size: 38, weight: 700, color: "#d8dde8" });
+  c.restore();
+  const d = sm(prog(lt, 1.5, 1.9));
+  c.save(); c.globalAlpha = d * 0.75;
+  txt(c, "Dramatized retelling based on public court records.", 540, 1240, { size: 26, weight: 600, color: "#8a93a6" });
+  c.restore();
+}
+
+/* ==========================================================================
    TIMELINE
    ========================================================================== */
 const SHOTS = [
@@ -1853,7 +2179,17 @@ const SHOTS = [
   { t0: 55.60, fn: shotMap,           tr: { type: "fade",  d: 0.3 } },
   { t0: 59.40, fn: shotPolice,        tr: { type: "flash", d: 0.18 } },
   { t0: 60.90, fn: shotKnock,         tr: { type: "cut" } },
-  { t0: 62.60, fn: shotEmpty,         tr: { type: "fade",  d: 0.3 } }
+  { t0: 62.60, fn: shotEmpty,         tr: { type: "fade",  d: 0.3 } },
+  // Scene 7 (final)
+  { t0: 65.00, fn: shotBail,          tr: { type: "cut" } },
+  { t0: 68.30, fn: shotPrison,        tr: { type: "fade",  d: 0.3 } },
+  { t0: 71.40, fn: shotFlight,        tr: { type: "whip",  d: 0.25 } },
+  { t0: 72.60, fn: shotPlea,          tr: { type: "flash", d: 0.18 } },
+  { t0: 74.40, fn: shotSentence,      tr: { type: "fade",  d: 0.25 } },
+  { t0: 77.50, fn: shotCost,          tr: { type: "whip",  d: 0.25 } },
+  { t0: 80.30, fn: shotWindow,        tr: { type: "fade",  d: 0.4 } },
+  { t0: 81.80, fn: shotOutro,         tr: { type: "fade",  d: 0.3 } },
+  { t0: 83.30, fn: shotEnd,           tr: { type: "fade",  d: 0.5 } }
 ];
 const VO = [
   { a: 0.35,  b: 5.5,  text: "How did I make $879,000… from my bedroom?" },
@@ -1877,7 +2213,13 @@ const VO = [
   { a: 55.7,  b: 58.0, text: "Millions of orders. Years of data. All pointing to one place…" },
   { a: 58.15, b: 59.2, text: "Hounslow." },
   { a: 59.6,  b: 62.3, text: "On April 21st, 2015, the police came to my door." },
-  { a: 62.7,  b: 64.0, text: "And everything changed." }
+  { a: 62.7,  b: 64.0, text: "And everything changed." },
+  { a: 65.3,  b: 68.0, text: "Bail was set at over five million pounds. I couldn't pay it." },
+  { a: 68.4,  b: 71.3, text: "I spent four months in a London prison… and over a year fighting extradition." },
+  { a: 71.6,  b: 74.2, text: "I lost. In 2016, in Chicago, I pleaded guilty." },
+  { a: 74.6,  b: 77.3, text: "In 2020, the judge spared me more prison: one year of home confinement." },
+  { a: 77.6,  b: 80.1, text: "Banned from trading for life. Millions forfeited." },
+  { a: 80.4,  b: 83.0, text: "It all started in this bedroom. And that's where it ended." }
 ];
 
 const bufA = mkCanvas(W, H), bufB = mkCanvas(W, H);
@@ -2019,8 +2361,8 @@ function overlayFilm(t) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   ctx.restore();
   // fade in from black / hard out at the end
-  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 48.8, 48.97)) * (1 - sm(prog(t, 49.02, 49.4))));
-  const wht = sm(prog(t, 64.8, 64.98));
+  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 48.8, 48.97)) * (1 - sm(prog(t, 49.02, 49.4))), sm(prog(t, 85.4, 85.95)));
+  const wht = sm(prog(t, 64.8, 64.98)) * (1 - sm(prog(t, 65.02, 65.4)));
   if (wht > 0) { ctx.fillStyle = "rgba(255,255,255," + wht + ")"; ctx.fillRect(0, 0, W, H); }
   if (blk > 0) { ctx.fillStyle = "rgba(0,0,0," + blk + ")"; ctx.fillRect(0, 0, W, H); }
 }
@@ -2223,6 +2565,23 @@ function buildAudio(ac, dest, offset) {
   whoosh(64.0, 0.55);
   boom(64.55, 1.1); noise(64.55, 0.35, 0.35, "highpass", 2500, 8000, { r: 0.3 });                              // headline slam + camera flash
   [55, 58.3, 82.4, 110].forEach((f, i) => tone(64.55, 0.45, "sawtooth", f, f * 0.95, 0.1 - i * 0.02, { a: 0.02, r: 0.3, lp: 2400, lp1: 300 }));
+  // --- scene 7: consequences. Slow, somber piano over a pad.
+  const pn = (t, m, v, d) => { const f = 440 * Math.pow(2, (m - 69) / 12); tone(t, d || 2.6, "triangle", f, f, v, { a: 0.005, r: (d || 2.6) * 0.9 }); tone(t, (d || 2.6) * 0.5, "sine", f * 2, f * 2, v * 0.25, { r: (d || 2.6) * 0.4 }); };
+  [[65.0, [45, 52, 57]], [69.0, [41, 48, 53]], [73.0, [48, 55, 60]], [77.0, [43, 50, 55]], [81.0, [45, 52, 57]]].forEach(ch => ch[1].forEach(m => { const f = 440 * Math.pow(2, (m - 69) / 12); tone(ch[0], 4.2, "sawtooth", f, f, 0.025, { a: 1.2, r: 1.5, lp: 500, lp1: 700 }); }));
+  [[65.4, 76], [66.6, 72], [67.8, 69], [69.4, 77], [70.6, 72], [71.8, 69], [73.4, 79], [74.6, 76], [75.8, 72], [77.4, 74], [78.6, 71], [79.8, 67], [81.0, 69], [82.2, 72], [83.4, 76], [84.6, 69]].forEach(n => pn(n[0], n[1], 0.06));
+  const gavel = t => { tone(t, 0.18, "sine", 190, 90, 0.8, { dry: true }); noise(t, 0.08, 0.5, "bandpass", 900, 500, { q: 2, dry: true }); };
+  gavel(66.4); boom(66.4, 0.5);
+  for (let i = 0; i < 18; i++) tick(65.5 + i * 0.05, 0.06, 3000 + i * 100);                                      // bail counter
+  boom(67.35, 0.6); noise(67.35, 0.1, 0.3, "lowpass", 2500, 600);                                                  // COULDN'T PAY
+  [520, 1210, 1830, 2740].forEach((f, i) => tone(68.35, 2.0, "sine", f, f * 0.99, 0.05 - i * 0.008, { r: 1.9 })); noise(68.35, 0.2, 0.4, "lowpass", 3000, 400); boom(68.35, 0.6);   // cell door clang
+  for (let i = 0; i < 24; i++) noise(68.5 + i * 0.108, 0.03, 0.03, "highpass", 4000, 4000);                     // tally scratches
+  noise(71.35, 1.3, 0.25, "lowpass", 300, 2500, { a: 0.6, r: 0.6 });                                              // plane
+  gavel(73.15); boom(73.15, 0.9); [55, 58.3, 82.4].forEach((f, i) => tone(73.15, 1.2, "sawtooth", f, f * 0.95, 0.08 - i * 0.02, { a: 0.02, r: 1, lp: 1500, lp1: 200 }));   // GUILTY
+  gavel(75.65); boom(75.65, 1.0); tone(75.65, 1.6, "sine", 1318.5, 1318.5, 0.03, { r: 1.5 });                     // the sentence
+  whoosh(77.3, 0.3); [77.7, 78.2, 78.7].forEach(t => { boom(t, 0.4); noise(t, 0.06, 0.2, "bandpass", 1500, 800); });   // cards
+  for (let s = 80; s < 83; s++) tick(s + 0.3, 0.04, 2500);                                                         // the clock again
+  noise(81.8, 1.4, 0.1, "lowpass", 600, 400, { brown: true, a: 0.5, r: 0.6 });                                     // street hush, like the opening
+  boom(83.35, 0.7); tone(83.35, 2.6, "sine", 110, 110, 0.12, { r: 2.4 }); tone(83.35, 2.6, "sine", 220, 220, 0.05, { r: 2.4 });
 }
 
 // ---------------------------------------------------------- live player
@@ -2275,7 +2634,7 @@ window.FC = {
   playBtn.addEventListener("click", e => { e.stopPropagation(); go(startAt); });
   canvas.addEventListener("click", () => go(0));
   document.querySelectorAll("#jump button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); go(parseFloat(b.dataset.t)); }));
-  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === "5") go(35); if (e.key === "6") go(49); if (e.key === " ") go(0); });
+  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === "5") go(35); if (e.key === "6") go(49); if (e.key === "7") go(65); if (e.key === " ") go(0); });
   function loop(now) {
     let t = frozen !== null ? frozen : (playing ? startAt + (now - t0) / 1000 : startAt);
     if (playing && t >= DUR) { playing = false; startAt = 0; playBtn.style.display = ""; t = DUR - 0.001; }

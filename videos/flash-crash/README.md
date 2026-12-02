@@ -1,9 +1,9 @@
-# How I Made $879,000 From My Bedroom: Scenes 1–6 (0:00–1:05)
+# How I Made $879,000 From My Bedroom: complete story, Scenes 1–7 (0:00–1:26)
 
 Vertical 1080×1920, 30 fps. Open `index.html` to play (tap for sound), or render an MP4:
 
 ```bash
-node tools/render-video.js renders/flash-crash-scenes-1-6.mp4   # needs Playwright + ffmpeg
+node tools/render-video.js renders/flash-crash-full.mp4   # needs Playwright + ffmpeg
 ```
 URL options: `?start=15` start at a time · `?t=12.5` freeze a frame · `?clean` hide UI.
 
@@ -42,6 +42,16 @@ generate the VO to match these timings, or tell me the real timings and I'll re-
 | 59.4–60.9 | The same house from Scene 1, police car and blue lights, "21 APRIL 2015" | "On April 21st, 2015, the police came to my door." (59.6–62.3) |
 | 60.9–62.6 | His face: screen-blue turns to police-blue, knocks, shock | |
 | 62.6–65.0 | Empty chair; monitors switch off one by one; black; newspaper spins in and slams: "'FLASH CRASH' TRADER ARRESTED"; white flash | "And everything changed." (62.7–64.0) |
+| **Scene 7 (final)** | | |
+| 65.0–68.3 | London court, "LONDON · APRIL 2015": him in the glass dock, **BAIL £5,050,000** counts up, "COULDN'T PAY" | "Bail was set at over five million pounds. I couldn't pay it." (65.3–68.0) |
+| 68.3–71.4 | "WANDSWORTH PRISON, LONDON": cell, tally marks, light moving, "4 MONTHS BEHIND BARS", "FIGHTING EXTRADITION TO THE U.S." | "I spent four months in a London prison… and over a year fighting extradition." (68.4–71.3) |
+| 71.4–72.6 | Map: plane London → Chicago, "EXTRADITED TO THE U.S. · 2016" | "I lost. In 2016, in Chicago, I pleaded guilty." (71.6–74.2) |
+| 72.6–74.4 | "CHICAGO · NOVEMBER 2016": federal court, him at the podium, **GUILTY · WIRE FRAUD · SPOOFING** | |
+| 74.4–77.5 | "CHICAGO · JANUARY 2020": him from behind before the judge, gavel: **NO MORE PRISON · 1 YEAR HOME CONFINEMENT**, "The judge cited his cooperation with prosecutors" | "In 2020, the judge spared me more prison: one year of home confinement." (74.6–77.3) |
+| 77.5–80.3 | Dark bedroom, monitors off; cards: GUILTY · $12.8 MILLION FORFEITED · BANNED FROM TRADING FOR LIFE | "Banned from trading for life. Millions forfeited." (77.6–80.1) |
+| 80.3–81.8 | Home confinement: he stands at his bedroom window, monitors dark | "It all started in this bedroom. And that's where it ended." (80.4–83.0) |
+| 81.8–83.3 | Pull back out through the window to the house at night: the opening shot in reverse, his silhouette in the warm window | |
+| 83.3–86.0 | End card: **SPOOFING IS ILLEGAL.** "Market manipulation can cost you your freedom, your money and your career." · "Dramatized retelling based on public court records." | |
 
 ## Fact notes
 - Navinder Singh Sarao traded E-mini S&P 500 futures from his parents' home in Hounslow, west London.
@@ -49,6 +59,7 @@ generate the VO to match these timings, or tell me the real timings and I'll re-
 - He reportedly made about $879,000 that day. He later pleaded guilty (2016) to spoofing and wire fraud, i.e. **illegal market manipulation**. Later scenes must say this clearly.
 - Scene 4 sources: CFTC and DOJ filings (2015) describe a modified, commercially available trading platform running a "layering" algorithm that placed large sell orders in E-mini S&P futures and kept modifying them so they were unlikely to be filled. On 6 May 2010 it was active for over two hours, was modified more than 19,000 times, and was switched off at about 1:40 pm New York time. Orders on the book were reported at roughly $170–200 million.
 - Scene 6: the US cases say the spoofing ran from 2009 to 2014. The exchange (CME) did question some of his orders early on, but no one stopped the trading, hence "NO ONE STOPPED HIM" rather than "undetected". He was arrested at his parents' home in Hounslow on 21 April 2015 by UK police at the request of US authorities; the criminal case was filed in federal court in Chicago. UK press called him "the Hound of Hounslow". The newspaper is fictional ("The City Post").
+- Scene 7: bail of £5.05 million (April 2015) that he couldn't pay; about four months in HMP Wandsworth until bail was reduced (August 2015); fought extradition, lost, extradited in 2016; pleaded guilty in Chicago federal court in November 2016 to one count of wire fraud and one count of spoofing, agreeing to forfeit about $12.8 million; permanent trading ban under a settlement with the US Commodity Futures Trading Commission (CFTC); sentenced in January 2020 to time served plus one year of home confinement, with no further prison. The judge cited his cooperation with prosecutors (his autism diagnosis was also a factor; not mentioned on screen).
 - Scene 5 is a simplified illustration of how spoofing works in general (prices are illustrative, not his actual trades).
 - Regulators' 2010 report blamed the crash mainly on other factors (notably one very large sell program). Prosecutors said his trading *contributed*. Don't claim he single-handedly caused it.
 - The first-person narration is a dramatization, not his own words. On-screen label: "Dramatized retelling · based on real events".

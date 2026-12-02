@@ -51,10 +51,39 @@ for (const sc of [...new Set(L.map(l => l.scene))]) {
   md += `## Scene ${sc}: ${SCENES[sc]}\n\n| # | Starts | Max length | Say (voice text) | Direction |\n|---|---|---|---|---|\n`;
   for (const l of ls) {
     const cap = l.caption !== l.say && l.caption.replace(/…/g, "").trim() !== l.say.replace(/…/g, "").trim() ? `<br>*Caption:* ${l.caption}` : "";
-    md += `| ${id2(l.id)} | ${mmss(l.start)} | ${(l.end - l.start).toFixed(1)} s | **${l.say}**${cap} | ${l.note} |\n`;
+    md += `| ${id2(l.id)} | ${mmss(l.start)} | ${(Math.floor((l.end - l.start) * 10 + 1e-6) / 10).toFixed(1)} s | **${l.say}**${cap} | ${l.note} |\n`;
   }
   md += "\n";
 }
 md += `## Full read-through\n\n` + L.map(l => `${l.say}`).join("\n") + "\n";
 fs.writeFileSync(path.join(dir, "script.md"), md);
-console.log("wrote script.md, captions.srt, voice-lines.csv, voice-lines.txt to", dir);
+
+// recording-sheet.md: one block per clip, for generating the voice by hand in any TTS tool
+const total = L.reduce((n, l) => n + l.say.length, 0);
+let rs = `# Voice recording sheet: "How I Made $879,000 From My Bedroom"
+
+${L.length} clips · about ${total.toLocaleString("en-US")} characters in total · runtime 1:26
+
+## Before you start
+- **One voice, same settings for every clip.** Don't change the voice or sliders between lines.
+- **File names must match exactly:** \`01.mp3\` … \`${id2(L.length)}.mp3\` (\`.wav\` or \`.m4a\` are fine too). Two digits, no other text.
+- **Voice only:** no music, no effects, no long silence at the start or end (a short natural tail is fine).
+- **Stay under the max length.** If a clip is a little long, regenerate it a touch faster rather than editing it.
+- Paste the **Text** exactly as written: numbers are already spelled out, and "…" means a short dramatic pause.
+- *Hounslow* is pronounced **HOWNZ-loh**. If the tool says it wrong, try spelling it "Hownzlo" for that clip only.
+- **Voice:** man in his late 20s to 30s, natural London/British accent, calm, close, documentary narrator, telling his own story looking back. Never boastful.
+- When done, zip the files together and send them back.
+
+| File | Scene | Max length | Text |
+|---|---|---|---|
+${L.map(l => `| \`${id2(l.id)}.mp3\` | ${l.scene} | ${(Math.floor((l.end - l.start) * 10 + 1e-6) / 10).toFixed(1)} s | ${l.say} |`).join("\n")}
+
+## Line by line, with direction
+`;
+let lastScene = 0;
+for (const l of L) {
+  if (l.scene !== lastScene) { rs += `\n### Scene ${l.scene}: ${SCENES[l.scene]}\n`; lastScene = l.scene; }
+  rs += `\n**\`${id2(l.id)}.mp3\`** · max **${(Math.floor((l.end - l.start) * 10 + 1e-6) / 10).toFixed(1)} s** · plays at ${mmss(l.start)}\n\n> ${l.say}\n\n*Direction:* ${l.note}\n`;
+}
+fs.writeFileSync(path.join(dir, "recording-sheet.md"), rs);
+console.log("wrote recording-sheet.md, script.md, captions.srt, voice-lines.csv, voice-lines.txt to", dir);

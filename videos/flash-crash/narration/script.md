@@ -23,7 +23,7 @@ Captions in the video are already timed to these lines (`captions.srt` has the s
 
 | # | Starts | Max length | Say (voice text) | Direction |
 |---|---|---|---|---|
-| 01 | 0:00.35 | 5.2 s | **How did I make eight hundred and seventy-nine thousand dollars… from my bedroom?**<br>*Caption:* How did I make $879,000… from my bedroom? | Hook. Quiet, intimate, almost a confession. Slow down and lean on "from my bedroom". |
+| 01 | 0:00.35 | 5.1 s | **How did I make eight hundred and seventy-nine thousand dollars… from my bedroom?**<br>*Caption:* How did I make $879,000… from my bedroom? | Hook. Quiet, intimate, almost a confession. Slow down and lean on "from my bedroom". |
 
 ## Scene 2: The Ordinary Life
 
@@ -38,7 +38,7 @@ Captions in the video are already timed to these lines (`captions.srt` has the s
 |---|---|---|---|---|
 | 04 | 0:15.30 | 3.2 s | **That day, the American stock market suddenly began to plunge.** | Tension rises. Short pause after "That day". Drop the voice on "plunge". |
 | 05 | 0:19.50 | 2.4 s | **And while the world watched in confusion,** | Wide, almost awed. Keep it rising, unfinished. |
-| 06 | 0:22.15 | 2.5 s | **I was right in the middle of it.** | Low and close to the mic. A hint of pride you're not supposed to like. |
+| 06 | 0:22.15 | 2.4 s | **I was right in the middle of it.** | Low and close to the mic. A hint of pride you're not supposed to like. |
 
 ## Scene 4: The Secret Program
 
@@ -46,16 +46,16 @@ Captions in the video are already timed to these lines (`captions.srt` has the s
 |---|---|---|---|---|
 | 07 | 0:25.50 | 3.1 s | **My secret? A trading program I'd had specially modified.** | Conspiratorial. Beat after "My secret?". |
 | 08 | 0:28.90 | 2.7 s | **It flooded the market with huge sell orders…** | Build. Weight on "huge". |
-| 09 | 0:31.75 | 1.9 s | **orders I never meant to keep.**<br>*Caption:* Orders I never meant to keep. | Flat, quiet, a little cold. This is the turn. |
+| 09 | 0:31.75 | 1.8 s | **orders I never meant to keep.**<br>*Caption:* Orders I never meant to keep. | Flat, quiet, a little cold. This is the turn. |
 
 ## Scene 5: How Spoofing Works
 
 | # | Starts | Max length | Say (voice text) | Direction |
 |---|---|---|---|---|
 | 10 | 0:35.30 | 2.0 s | **First, giant sell orders. Fake ones.** | Explainer mode: crisp, clear. Small pause before "Fake ones". |
-| 11 | 0:37.55 | 1.9 s | **Other traders saw them… and panicked.** | Quick. Hit "panicked". |
-| 12 | 0:39.50 | 1.3 s | **The price dropped…** | Falling intonation, leave it hanging. |
-| 13 | 0:40.90 | 1.6 s | **and I bought cheap.** | Calm and precise. |
+| 11 | 0:37.55 | 1.8 s | **Other traders saw them… and panicked.** | Quick. Hit "panicked". |
+| 12 | 0:39.50 | 1.2 s | **The price dropped…** | Falling intonation, leave it hanging. |
+| 13 | 0:40.90 | 1.5 s | **and I bought cheap.** | Calm and precise. |
 | 14 | 0:42.75 | 1.6 s | **Then I cancelled the fakes.** | Clean, almost casual. |
 | 15 | 0:44.50 | 1.8 s | **Price bounced back. I sold. Profit.** | Three short beats. Tiny pause between each. |
 | 16 | 0:46.45 | 2.3 s | **This is spoofing. Illegal market manipulation.**<br>*Caption:* This is spoofing: illegal market manipulation. | Tone drops. Serious, no swagger. Every word clear. |
@@ -65,7 +65,7 @@ Captions in the video are already timed to these lines (`captions.srt` has the s
 | # | Starts | Max length | Say (voice text) | Direction |
 |---|---|---|---|---|
 | 17 | 0:49.35 | 3.0 s | **For years, it worked. And the money kept coming.** | Relaxed, a little hollow. Time passing. |
-| 18 | 0:52.55 | 2.9 s | **But in America, investigators were digging through the records.** | Shift to suspense. Slightly lower and slower. |
+| 18 | 0:52.55 | 2.8 s | **But in America, investigators were digging through the records.** | Shift to suspense. Slightly lower and slower. |
 | 19 | 0:55.65 | 2.4 s | **Years of data. All pointing to one place…** | Tighten. Build towards the next word. |
 | 20 | 0:58.15 | 1.1 s | **Hounslow.** | Single word, dead stop. Pronounced HOWNZ-loh (rhymes with "towns"). |
 | 21 | 0:59.50 | 3.0 s | **April twenty-first, twenty-fifteen. Police at my door.**<br>*Caption:* April 21st, 2015. Police at my door. | Hushed, heart racing. Pause after the date. |
@@ -78,8 +78,8 @@ Captions in the video are already timed to these lines (`captions.srt` has the s
 | 23 | 1:05.25 | 2.8 s | **Bail: over five million pounds. I couldn't pay.** | Reflective, tired. Beat after "Bail". |
 | 24 | 1:08.40 | 2.9 s | **Four months in prison. A long fight against extradition.** | Heavy, slow. |
 | 25 | 1:11.60 | 2.7 s | **I lost. In Chicago, I pleaded guilty.** | "I lost." short and flat. Then plain honesty. |
-| 26 | 1:14.55 | 2.9 s | **No more prison. Just one year of home confinement.** | A small exhale of relief, not celebration. |
-| 27 | 1:17.60 | 2.6 s | **Banned from trading for life. Millions forfeited.** | Plain statement of cost. Firm. |
+| 26 | 1:14.55 | 2.8 s | **No more prison. Just one year of home confinement.** | A small exhale of relief, not celebration. |
+| 27 | 1:17.60 | 2.5 s | **Banned from trading for life. Millions forfeited.** | Plain statement of cost. Firm. |
 | 28 | 1:20.35 | 2.9 s | **It started in this bedroom. And it ended here.** | Quietest line of the film. Bookend to the opening. |
 | 29 | 1:23.60 | 1.8 s | **Spoofing is illegal. Don't try it.** | Out of character: direct to camera, clear and sincere. |
 

@@ -38,7 +38,7 @@
 <body>
 <div id="stage">
   <canvas id="c" width="1080" height="1920"></canvas>
-  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button><button data-t="35">S5</button></div>
+  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button><button data-t="35">S5</button><button data-t="49">S6</button></div>
   <div id="bar"></div>
   <button id="play"><span class="icon">▶</span>PLAY SCENES 1–3<small>Sound on · tap the video to restart</small></button>
 </div>
@@ -50,7 +50,7 @@
    Dramatized retelling of real events (Navinder Singh Sarao, 6 May 2010).
    URL options: ?t=12 freeze · ?start=15 start at · ?clean hide UI · ?render
    ========================================================================== */
-const W = 1080, H = 1920, DUR = 49;
+const W = 1080, H = 1920, DUR = 65;
 const FONT = '"Inter","Helvetica Neue",Arial,sans-serif';
 const MONO = '"JetBrains Mono","SF Mono",Menlo,Consolas,monospace';
 const canvas = document.getElementById("c");
@@ -341,9 +341,15 @@ function drawRoom(c, t, o) {
     c.beginPath(); c.ellipse(s[0], 1058, 70, 14, 0, 0, Math.PI * 2); c.fill();
   }
   const so = { end: o.end, red, t, clock: "" };
-  monitorQuad(c, MON.L, so, "ladder");
-  monitorQuad(c, MON.C, so, "chart");
-  monitorQuad(c, MON.R, so, "watch");
+  const off = o.off || [0, 0, 0];
+  [[MON.L, "ladder"], [MON.C, "chart"], [MON.R, "watch"]].forEach((m, i) => {
+    if (!off[i]) { monitorQuad(c, m[0], so, m[1]); return; }
+    const q = m[0];
+    poly(c, [[q[0][0] - 14, q[0][1] - 14], [q[1][0] + 14, q[1][1] - 14], [q[2][0] + 14, q[2][1] + 16], [q[3][0] - 14, q[3][1] + 16]], "#0c0d12", "#000", 4);
+    poly(c, q, "#05060a");
+    poly(c, [[q[0][0] + 20, q[0][1] + 10], [q[0][0] + 90, q[0][1] + 10], [q[3][0] + 30, q[3][1] - 10], [q[3][0] + 10, q[3][1] - 10]], "rgba(255,255,255,0.04)");
+  });
+  const onFrac = 1 - (off[0] + off[1] + off[2]) / 3;
   // desk props: keyboard, mouse, mug, papers, lamp, phone
   poly(c, [[372, 1062], [708, 1062], [722, 1100], [358, 1100]], "#15161c", "#000", 3);
   rr(c, 760, 1066, 40, 30, 14, "#15161c", "#000", 3);
@@ -361,8 +367,8 @@ function drawRoom(c, t, o) {
   rr(c, 806, 1074, 52, 24, 4, "#0a0a0d");
   // monitor light on wall + desk
   const glowCol = red > 0.5 ? "#ff3a3a" : "#3e86e0";
-  glow(c, 540, 770, 640, glowCol, 0.32 + 0.05 * Math.sin(t * 7) * (red > 0 ? 1 : 0.2), 0.75);
-  glow(c, 540, 1076, 520, glowCol, 0.3, 0.18);
+  glow(c, 540, 770, 640, glowCol, (0.32 + 0.05 * Math.sin(t * 7) * (red > 0 ? 1 : 0.2)) * onFrac, 0.75);
+  glow(c, 540, 1076, 520, glowCol, 0.3 * onFrac, 0.18);
   // bed (right, against the back wall, running toward camera)
   poly(c, [[1072, 1150], [1340, 1150], [1340, 1330], [1072, 1330]], "#3a2a22", "#000", 4);           // headboard
   poly(c, [[1060, 1300], [1340, 1300], [1720, 1960], [1180, 2020]], "#3f5562", "#000", 5);         // duvet top
@@ -413,10 +419,7 @@ function traderInRoom(c, t, red) {
    ========================================================================== */
 
 // A — exterior: suburban London at dusk, push in to the blue-lit window
-function shotExterior(c, lt) {
-  const p = inQuad(lt / 1.55);
-  const z = lerp(1.0, 3.6, p), cx = lerp(540, 325, sm(lt / 1.3)), cy = lerp(1000, 825, sm(lt / 1.3));
-  c.save(); camera(c, cx, cy, z);
+function drawExterior(c, lt, o) {
   const sky = c.createLinearGradient(0, -200, 0, 1500);
   sky.addColorStop(0, "#0a0f2c"); sky.addColorStop(0.45, "#252858"); sky.addColorStop(0.78, "#5e4676"); sky.addColorStop(1, "#b5706a");
   c.fillStyle = sky; c.fillRect(-300, -300, 1680, 1900);
@@ -481,13 +484,36 @@ function shotExterior(c, lt) {
   poly(c, [[950, 990], [990, 990], [984, 1006], [956, 1006]], "#ffcf7a");
   glow(c, 970, 1010, 380, "#ff9a3a", 0.5);
   glow(c, 980, 1700, 260, "#ff9a3a", 0.25, 0.3);
+  if (o.police) drawPoliceCar(c, lt); else {
   poly(c, [[640, 1700], [660, 1640], [740, 1600], [900, 1600], [980, 1650], [1040, 1660], [1050, 1700]], "#191c28", "#05060a", 5);
   poly(c, [[750, 1612], [890, 1612], [940, 1648], [700, 1648]], "#2c3a52");
   c.fillStyle = "#0a0a0e"; c.beginPath(); c.arc(720, 1704, 30, 0, Math.PI * 2); c.arc(980, 1704, 30, 0, Math.PI * 2); c.fill();
   c.fillStyle = "#ff3b3b"; c.fillRect(642, 1660, 10, 16);
+  }
   // ground haze
   const hz = c.createLinearGradient(0, 1300, 0, 1900); hz.addColorStop(0, "rgba(120,110,150,0)"); hz.addColorStop(1, "rgba(120,110,150,0.25)");
   c.fillStyle = hz; c.fillRect(-300, 1300, 1700, 700);
+  if (o.police) {
+    const ph = Math.floor(lt * 6) % 2;
+    glow(c, ph ? 700 : 920, 1560, 700, "#2a5cff", 0.55, 0.9);
+    glow(c, 540, 1000, 900, "#2a5cff", ph ? 0.18 : 0.06, 1.2);
+  }
+}
+function drawPoliceCar(c, lt) {
+  // generic UK-style patrol car (no real force branding)
+  poly(c, [[600, 1720], [620, 1640], [700, 1592], [900, 1592], [990, 1640], [1060, 1660], [1070, 1720]], "#eef0f2", "#05060a", 5);
+  poly(c, [[712, 1604], [886, 1604], [946, 1644], [664, 1644]], "#2c3a52");
+  for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? "#1f4fd1" : "#f5d222"; c.fillRect(612 + i * 50, 1664, 50, 26); }
+  txt(c, "POLICE", 835, 1630, { size: 22, weight: 900, color: "#1f2a5a" });
+  const ph = Math.floor(lt * 6) % 2;
+  rr(c, 760, 1574, 90, 18, 6, "#111"); c.fillStyle = ph ? "#5a8cff" : "#1a2a6a"; c.fillRect(764, 1576, 40, 14); c.fillStyle = ph ? "#1a2a6a" : "#5a8cff"; c.fillRect(806, 1576, 40, 14);
+  c.fillStyle = "#0a0a0e"; c.beginPath(); c.arc(690, 1722, 32, 0, Math.PI * 2); c.arc(990, 1722, 32, 0, Math.PI * 2); c.fill();
+}
+function shotExterior(c, lt) {
+  const p = inQuad(lt / 1.55);
+  const z = lerp(1.0, 3.6, p), cx = lerp(540, 325, sm(lt / 1.3)), cy = lerp(1000, 825, sm(lt / 1.3));
+  c.save(); camera(c, cx, cy, z);
+  drawExterior(c, lt, {});
   c.restore();
   // location tag
   const a = sm(prog(lt, 0.15, 0.45)) * (1 - sm(prog(lt, 1.15, 1.4)));
@@ -1500,6 +1526,301 @@ function overlaySteps(t) {
 }
 
 /* ==========================================================================
+   SCENE 6 (49–65 s): years pass → the US investigation → Hounslow → arrest
+   ========================================================================== */
+// O — time-lapse in the bedroom: days flicker past, 2010 → 2014
+function shotYears(c, lt, t) {
+  const p = inOut(prog(lt, 0, 3.4));
+  const day = 0.5 + 0.5 * Math.sin(lt * Math.PI * 2 * 1.6 - 1.2);
+  const j = Math.floor(lt * 5);
+  c.save(); camera(c, 540, lerp(960, 990, p), lerp(1.2, 1.05, p));
+  drawRoom(c, t, { end: 120 + (lt * 70) % 160, lamp: 0.6, clockMin: lt * 900 });
+  // daylight through the window, cycling
+  c.save(); c.beginPath(); c.rect(90, 266, 160, 468); c.clip();
+  const ds = c.createLinearGradient(0, 266, 0, 734); ds.addColorStop(0, "#8fc0ee"); ds.addColorStop(1, "#d8e6f0");
+  c.globalAlpha = day * 0.95; c.fillStyle = ds; c.fillRect(16, 266, 268, 468); c.restore();
+  c.fillStyle = "#d5d0c4"; c.fillRect(142, 266, 16, 468); c.fillRect(16, 492, 268, 14);
+  glow(c, 170, 520, 700, "#bfdcff", 0.3 * day, 1.2);
+  T.draw(c, {
+    x: 540 + (R(j) - 0.5) * 40, y: 1180, s: 1.12, view: "back", pose: "sit",
+    breathe: Math.sin(t * 2.2), tilt: (R(j + 9) - 0.5) * 0.12, headX: (R(j + 3) - 0.5) * 16,
+    light: { amb: "#2b3656", ambAmt: 0.55 - 0.25 * day, key: "#8ccaff", keyAmt: 0.28, kx: 0, ky: -430, kr: 520, rim: "#8ccaff", rimAmt: 0.9 - 0.5 * day, rimW: 16 }
+  });
+  drawChairBack(c, 540, 1390);
+  c.restore();
+  grade(c, "#3a4a80", 0.25 * (1 - day * 0.6));
+  // motion streaks of the time-lapse
+  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.05;
+  for (let i = 0; i < 6; i++) { c.fillStyle = "#9fc8ff"; c.fillRect(0, ((t * 2400 + i * 340) % H), W, 3); }
+  c.restore();
+  // year timeline
+  const ya = sm(prog(lt, 0.1, 0.4));
+  const yr = lerp(2009.6, 2014.4, sm(prog(lt, 0.25, 3.2)));
+  c.save(); c.globalAlpha = ya;
+  rr(c, 60, 200, 960, 300, 28, "rgba(5,7,12,0.78)");
+  const X = y => lerp(130, 950, (y - 2009) / 6);
+  c.fillStyle = "#2a3346"; c.fillRect(X(2009), 426, X(2015) - X(2009), 8);
+  c.fillStyle = "#ff2d3d"; c.fillRect(X(2009), 426, X(yr) - X(2009), 8);
+  for (let y = 2009; y <= 2015; y++) {
+    const pass = yr >= y;
+    c.fillStyle = pass ? "#ff2d3d" : "#2a3346"; c.beginPath(); c.arc(X(y), 430, 11, 0, Math.PI * 2); c.fill();
+    txt(c, String(y), X(y), 470, { size: 24, weight: 800, font: MONO, color: pass ? "#fff" : "#5a6680" });
+  }
+  const shown = Math.floor(yr);
+  const roll = yr - shown;
+  c.save(); c.beginPath(); c.rect(60, 220, 960, 180); c.clip();
+  txt(c, String(shown), 540, 318 - sm(clamp((roll - 0.85) / 0.15, 0, 1)) * 150, { size: 150, weight: 900, spacing: 6 });
+  txt(c, String(shown + 1), 540, 468 - sm(clamp((roll - 0.85) / 0.15, 0, 1)) * 150, { size: 150, weight: 900, spacing: 6 });
+  c.restore();
+  c.restore();
+  const ca = sm(prog(lt, 1.3, 1.6));
+  if (ca > 0) {
+    c.save(); c.globalAlpha = ca;
+    rr(c, 210, 530, 660, 76, 38, "#ffd23f");
+    txt(c, "NO ONE STOPPED HIM", 540, 570, { size: 40, weight: 900, color: "#111", spacing: 2 });
+    c.restore();
+  }
+}
+
+// P — the US investigation: noir office, pattern on the wall screen, records highlighted
+function shotInvestigation(c, lt, t) {
+  const p = inOut(prog(lt, 0, 3.2));
+  c.save(); camera(c, 540, lerp(880, 1040, p), lerp(1.08, 1.0, p));
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d1322"); bg.addColorStop(1, "#070a12");
+  c.fillStyle = bg; c.fillRect(-200, -200, W + 400, H + 400);
+  // wall screen: cancelled orders, a repeating pattern
+  rr(c, 70, 290, 940, 620, 18, "#05080f", "#1d2a44", 6);
+  c.save(); c.beginPath(); c.rect(90, 310, 900, 580); c.clip();
+  c.fillStyle = "#0a1424"; c.fillRect(90, 310, 900, 580);
+  txt(c, "ORDERS PLACED  vs  CANCELLED", 120, 350, { size: 26, weight: 800, font: MONO, align: "left", color: "#8fa6c8" });
+  const scan = prog(lt, 0.2, 2.6);
+  for (let i = 0; i < 60; i++) {
+    const x = 110 + i * 14.5, spike = (i % 9 === 3 || i % 9 === 4);
+    const hgt = spike ? 300 + R(i) * 120 : 30 + R(i) * 60;
+    c.fillStyle = i / 60 < scan ? (spike ? "#ff2d3d" : "#3a6fd6") : "#1a2640";
+    c.fillRect(x, 860 - hgt, 10, hgt);
+  }
+  // scan line
+  c.fillStyle = "rgba(120,200,255,0.5)"; c.fillRect(110 + scan * 870, 380, 3, 490);
+  c.restore();
+  const pd = outBack(prog(lt, 1.7, 2.0));
+  if (pd > 0) {
+    for (const i of [3, 12, 21, 30, 39, 48]) { c.strokeStyle = "#ffd23f"; c.lineWidth = 5; c.beginPath(); c.ellipse(110 + i * 14.5 + 12, 600, 34 * pd, 220 * pd, 0, 0, Math.PI * 2); c.stroke(); }
+    c.save(); c.translate(540, 440); c.scale(pd, pd);
+    rr(c, -230, -44, 460, 88, 14, "#ffd23f"); txt(c, "PATTERN DETECTED", 0, 3, { size: 44, weight: 900, color: "#111" });
+    c.restore();
+  }
+  glow(c, 540, 600, 700, "#3a70ff", 0.25, 0.8);
+  // investigators (anonymous silhouettes, backlit)
+  glow(c, 540, 900, 600, "#3a70ff", 0.25, 0.5);
+  personSil(c, 300, 1110, 1.45, 1, t, "#03050a");
+  personSil(c, 790, 1140, 1.35, 2, t + 2, "#04060c");
+  // venetian-blind light stripes
+  c.save(); c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 9; i++) { c.fillStyle = "rgba(255,200,140,0.05)"; c.beginPath(); c.moveTo(-200, 200 + i * 120); c.lineTo(1300, 600 + i * 120); c.lineTo(1300, 640 + i * 120); c.lineTo(-200, 240 + i * 120); c.fill(); }
+  c.restore();
+  // desk + trading records being highlighted
+  c.fillStyle = "#1c140f"; c.fillRect(-200, 1330, W + 400, 900);
+  c.save(); c.translate(560, 1640); c.rotate(-0.06);
+  rr(c, -380, -260, 760, 560, 6, "#ece6d8", "#000", 4);
+  txt(c, "TRADING RECORDS · E-MINI S&P 500", -350, -222, { size: 24, weight: 900, font: MONO, align: "left", color: "#222" });
+  c.fillStyle = "#111"; c.fillRect(-350, -196, 700, 3);
+  for (let r = 0; r < 12; r++) {
+    const y = -170 + r * 38, hl = r % 3 === 1;
+    const hp = clamp((lt - 0.6 - r * 0.12) / 0.3, 0, 1);
+    if (hl && hp > 0) { c.fillStyle = "rgba(255,226,60,0.75)"; c.fillRect(-352, y - 14, 704 * hp, 30); }
+    const s = (r % 3 === 1) ? "SELL  ████  CANCELLED" : (r % 3 === 2 ? "SELL  ████  MODIFIED " : "BUY   ██    FILLED   ");
+    txt(c, "2010-05-06 13:" + String(10 + r).padStart(2, "0") + ":" + String(Math.floor(R(r) * 60)).padStart(2, "0") + "   " + s, -350, y, { size: 22, weight: 700, font: MONO, align: "left", color: "#333" });
+  }
+  c.restore();
+  // coffee cup, case folder
+  c.fillStyle = "#e9e4da"; c.beginPath(); c.arc(140, 1420, 60, 0, Math.PI * 2); c.fill(); c.fillStyle = "#3a2214"; c.beginPath(); c.arc(140, 1420, 46, 0, Math.PI * 2); c.fill();
+  c.restore();
+  const la = sm(prog(lt, 0.15, 0.45)) * (1 - sm(prog(lt, 2.9, 3.2)));
+  if (la > 0) {
+    c.save(); c.globalAlpha = la;
+    rr(c, 60, 186, 18, 18, 3, "#ffd23f");
+    txt(c, "MEANWHILE, IN THE UNITED STATES", 92, 196, { size: 32, weight: 800, align: "left", spacing: 2, stroke: "rgba(0,0,0,0.6)", lw: 8 });
+    c.restore();
+  }
+}
+
+// Q — closing in: Chicago → across the Atlantic → London → Hounslow
+let DOTMAP = null;
+const MAP = {
+  polys: [
+    [[0, 60], [420, 40], [520, 120], [470, 220], [560, 260], [640, 180], [720, 230], [700, 330], [760, 360], [700, 420], [640, 470], [600, 560], [560, 650], [500, 720], [430, 800], [380, 900], [300, 960], [240, 1000], [160, 1060], [0, 1100]],
+    [[820, 0], [1080, 0], [1060, 120], [960, 220], [880, 180], [840, 80]],
+    [[1180, 180], [1260, 170], [1280, 210], [1200, 230]],
+    [[1500, 280], [1540, 270], [1560, 330], [1590, 400], [1610, 460], [1560, 480], [1500, 470], [1530, 420], [1490, 380], [1510, 330]],
+    [[1440, 380], [1480, 370], [1490, 420], [1450, 440], [1430, 410]],
+    [[1640, 200], [1760, 120], [1900, 100], [2000, 90], [2000, 1200], [1820, 1200], [1700, 900], [1600, 820], [1560, 700], [1600, 600], [1640, 520], [1700, 500], [1660, 420], [1700, 360], [1650, 300]],
+    [[1500, 900], [1700, 900], [1820, 1200], [1450, 1200], [1440, 1000]]
+  ],
+  chicago: [420, 560], london: [1585, 455]
+};
+function dotMap() {
+  if (DOTMAP) return DOTMAP;
+  DOTMAP = mkCanvas(2000, 1200);
+  const g = DOTMAP.getContext("2d");
+  const paths = MAP.polys.map(pts => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(q => p.lineTo(q[0], q[1])); p.closePath(); return p; });
+  g.fillStyle = "#2e4468";
+  for (let y = 7; y < 1200; y += 15) for (let x = 7; x < 2000; x += 15) if (paths.some(p => g.isPointInPath(p, x, y))) { g.beginPath(); g.arc(x, y, 5.6, 0, Math.PI * 2); g.fill(); }
+  return DOTMAP;
+}
+function streetMap(c, z, t) {
+  c.fillStyle = "#0b1322"; c.fillRect(0, 0, W, H);
+  c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.rotate(-0.12);
+  // parks
+  c.fillStyle = "#12261c";
+  for (let i = 0; i < 10; i++) { c.beginPath(); c.ellipse((R(i) - 0.5) * 1800, (R(i + 40) - 0.5) * 2600, 80 + R(i + 9) * 120, 60 + R(i + 4) * 90, R(i) * 3, 0, Math.PI * 2); c.fill(); }
+  // Heathrow runways to the west
+  c.fillStyle = "#1a2236"; c.fillRect(-1200, -560, 760, 60); c.fillRect(-1200, -300, 760, 60);
+  txt(c, "HEATHROW", -820, -420, { size: 40, weight: 900, color: "#3d4f72", spacing: 6 });
+  // roads
+  for (let i = -20; i <= 20; i++) {
+    const major = i % 5 === 0;
+    c.strokeStyle = major ? "#2a3c5c" : "#17233a"; c.lineWidth = major ? 16 : 6;
+    c.beginPath(); c.moveTo(i * 90 + Math.sin(i) * 30, -1600); c.bezierCurveTo(i * 90 + 60, -400, i * 90 - 60, 400, i * 90 + Math.cos(i) * 30, 1600); c.stroke();
+    c.beginPath(); c.moveTo(-1600, i * 110 + Math.sin(i * 2) * 40); c.bezierCurveTo(-400, i * 110 + 50, 400, i * 110 - 50, 1600, i * 110 + Math.cos(i) * 40); c.stroke();
+  }
+  // the Thames, south-east
+  c.strokeStyle = "#1b3a66"; c.lineWidth = 60; c.lineCap = "round";
+  c.beginPath(); c.moveTo(1600, 300); c.bezierCurveTo(900, 600, 700, 200, 300, 700); c.bezierCurveTo(100, 950, 300, 1300, -200, 1600); c.stroke();
+  txt(c, "RIVER THAMES", 640, 520, { size: 34, weight: 800, color: "#3e6aa8", spacing: 6 });
+  c.restore();
+}
+function shotMap(c, lt, t) {
+  const zp = inOut(prog(lt, 1.35, 2.5));
+  const z = lerp(0.8, 9, Math.pow(zp, 2.2));
+  const cx = lerp(1002, MAP.london[0], sm(prog(lt, 1.2, 2.2))), cy = lerp(520, MAP.london[1], sm(prog(lt, 1.2, 2.2)));
+  const og = c.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, H); og.addColorStop(0, "#0d1830"); og.addColorStop(1, "#050810");
+  c.fillStyle = og; c.fillRect(0, 0, W, H);
+  c.save(); camera(c, cx, cy, z);
+  c.drawImage(dotMap(), 0, 0);
+  // route arc
+  const ar = sm(prog(lt, 0.25, 1.3));
+  const A = MAP.chicago, B = MAP.london, C = [(A[0] + B[0]) / 2, 120];
+  const qp = s => [(1 - s) * (1 - s) * A[0] + 2 * (1 - s) * s * C[0] + s * s * B[0], (1 - s) * (1 - s) * A[1] + 2 * (1 - s) * s * C[1] + s * s * B[1]];
+  c.strokeStyle = "#ffd23f"; c.lineWidth = 6 / Math.max(1, z * 0.6); c.setLineDash([18, 14]);
+  c.beginPath(); for (let i = 0; i <= 60 * ar; i++) { const q = qp(i / 60); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.setLineDash([]);
+  const hd = qp(ar); glow(c, hd[0], hd[1], 60, "#ffd23f", 0.7);
+  for (const [pt, label, col] of [[A, "CHICAGO", "#5aa0ff"], [B, "LONDON", "#ff2d3d"]]) {
+    if (label === "LONDON" && ar < 0.98) continue;
+    const pr = (t * 1.4) % 1;
+    c.strokeStyle = col; c.lineWidth = 4 / Math.max(1, z * 0.5); c.globalAlpha = 1 - pr;
+    c.beginPath(); c.arc(pt[0], pt[1], 16 + pr * 60, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = col; c.beginPath(); c.arc(pt[0], pt[1], 14, 0, Math.PI * 2); c.fill();
+    if (z < 2) txt(c, label, pt[0] + (label === "CHICAGO" ? -20 : 0), pt[1] + 56, { size: 44, weight: 900, spacing: 4, stroke: "#05080f", lw: 8, align: label === "CHICAGO" ? "left" : "center" });
+  }
+  if (z < 1.5) txt(c, "ATLANTIC OCEAN", 1060, 640, { size: 30, weight: 800, spacing: 10, color: "#2a3d5e" });
+  c.restore();
+  if (lt < 1.4) {
+    const a = sm(prog(lt, 0.2, 0.5));
+    c.save(); c.globalAlpha = a;
+    rr(c, 160, 1240, 760, 90, 45, "rgba(5,7,12,0.8)", "#5aa0ff", 4);
+    txt(c, "U.S. CASE FILED IN CHICAGO", 540, 1286, { size: 40, weight: 900, spacing: 2 });
+    c.restore();
+  }
+  // street-level map crossfade + pin on Hounslow
+  const sp = sm(prog(lt, 2.05, 2.45));
+  if (sp > 0) {
+    const bz = lerp(0.9, 1.7, inOut(prog(lt, 2.05, 3.8)));
+    VHS_A || (VHS_A = mkCanvas(W, H), VHS_B = mkCanvas(W, H));
+    const g = VHS_B.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    streetMap(g, bz, t);
+    c.save(); c.globalAlpha = sp; c.drawImage(VHS_B, 0, 0); c.restore();
+    const pk = outBack(prog(lt, 2.55, 2.85));
+    if (pk > 0) {
+      const pr = (t * 1.6) % 1;
+      c.strokeStyle = "#ff2d3d"; c.lineWidth = 5;
+      for (let k = 0; k < 2; k++) { const r = ((pr + k * 0.5) % 1); c.globalAlpha = 1 - r; c.beginPath(); c.arc(540, 960, 40 + r * 260, 0, Math.PI * 2); c.stroke(); }
+      c.globalAlpha = 1;
+      c.strokeStyle = "rgba(255,45,61,0.6)"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(540, 600); c.lineTo(540, 860); c.moveTo(540, 1060); c.lineTo(540, 1320); c.moveTo(180, 960); c.lineTo(440, 960); c.moveTo(640, 960); c.lineTo(900, 960); c.stroke();
+      c.save(); c.translate(540, 960); c.scale(pk, pk);
+      c.fillStyle = "#ff2d3d"; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-60, -70, -50, -130, 0, -130); c.bezierCurveTo(50, -130, 60, -70, 0, 0); c.fill();
+      c.strokeStyle = "#fff"; c.lineWidth = 6; c.stroke();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(0, -86, 18, 0, Math.PI * 2); c.fill();
+      rr(c, -230, 40, 460, 96, 16, "#ff2d3d");
+      txt(c, "HOUNSLOW", 0, 90, { size: 60, weight: 900, spacing: 6 });
+      c.restore();
+    }
+  }
+}
+
+// R1 — the same house from Scene 1, now with police lights
+function shotPolice(c, lt, t) {
+  const p = inOut(prog(lt, 0, 1.6));
+  const [sx, sy] = shake(t, 4, 3);
+  c.save(); camera(c, lerp(560, 430, p) + sx, lerp(1180, 1040, p) + sy, lerp(1.05, 1.5, p));
+  drawExterior(c, lt + 7, { police: true });
+  c.restore();
+  grade(c, "#5060a0", 0.2);
+  const a = sm(prog(lt, 0.15, 0.4));
+  c.save(); c.globalAlpha = a;
+  rr(c, 60, 236, 18, 18, 3, "#ffd23f");
+  txt(c, "HOUNSLOW, WEST LONDON", 92, 246, { size: 34, weight: 800, align: "left", spacing: 3, stroke: "rgba(0,0,0,0.6)", lw: 8 });
+  const q = outBack(prog(lt, 0.35, 0.6));
+  if (q > 0) {
+    c.translate(540, 470); c.rotate(-0.05); c.scale(lerp(2, 1, q), lerp(2, 1, q));
+    rr(c, -300, -66, 600, 132, 14, "rgba(10,10,14,0.75)", "#ffffff", 8);
+    txt(c, "21 APRIL 2015", 0, 4, { size: 78, weight: 900, spacing: 4 });
+  }
+  c.restore();
+}
+// R2 — his face: screen-blue turns to police-blue; the knock
+function shotKnock(c, lt, t) {
+  const sh = sm(prog(lt, 0.35, 0.6));
+  const knocks = [0.3, 0.5, 0.7, 1.15, 1.3];
+  let kk = 0; for (const k of knocks) kk = Math.max(kk, Math.exp(-Math.max(0, lt - k) * 14) * (lt > k ? 1 : 0));
+  const [sx, sy] = shake(t, 1 + 10 * kk, 22);
+  c.save(); camera(c, 540 + sx, lerp(960, 900, sm(lt / 1.7)) + sy, lerp(1.08, 1.2, sm(lt / 1.7)));
+  frontDesk(c, t, { expr: T.blendExpr("focused", "shock", sh), look: { x: lerp(0.1, -0.95, sh), y: lerp(0.1, -0.1, sh) }, turn: -0.28 * sh, blink: blinkAt(lt, [0.28]), typing: 1 - sh });
+  c.restore();
+  const ph = Math.floor(t * 6) % 2;
+  glow(c, ph ? 0 : 200, 700, 900, "#2a5cff", 0.32 * (0.5 + sh), 1.3);
+}
+// S — he's gone. The monitors switch off. Then: the headline.
+function shotEmpty(c, lt, t) {
+  const offs = [0.4, 0.75, 1.1].map(x => lt > x ? 1 : 0);
+  c.save(); camera(c, 540, 960, lerp(1.12, 1.2, lt / 1.4), 0.03);
+  drawRoom(c, t, { end: 300, lamp: 0, off: offs, clockMin: 0 });
+  drawChairBack(c, 600, 1420);
+  c.restore();
+  const lit = 1 - (offs[0] + offs[1] + offs[2]) / 3;
+  grade(c, "#000", 0.35 + 0.45 * (1 - lit));
+  const ph = Math.floor(t * 6) % 2;
+  glow(c, 140, 520, 600, "#2a5cff", (ph ? 0.3 : 0.1) * (1 - sm(prog(lt, 0.8, 1.4))), 1.3);
+  if (lt > 1.4) { c.fillStyle = "#000"; c.fillRect(0, 0, W, H); }
+  // newspaper spins in and slams
+  const q = prog(lt, 1.65, 1.95);
+  if (q > 0) {
+    const e = outExpo(q);
+    c.save(); c.translate(540, 900); c.rotate((1 - e) * Math.PI * 4 - 0.05); c.scale(lerp(0.08, 1, e), lerp(0.08, 1, e));
+    rr(c, -440, -620, 880, 1240, 6, "#efe9dc");
+    c.fillStyle = "#111";
+    c.font = "900 92px Georgia, 'DejaVu Serif', serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("THE CITY POST", 0, -530);
+    c.fillRect(-400, -470, 800, 5); c.fillRect(-400, -420, 800, 2);
+    txt(c, "WEDNESDAY, APRIL 22, 2015", 0, -445, { size: 22, weight: 700, color: "#333", spacing: 3 });
+    c.font = "900 92px Georgia, 'DejaVu Serif', serif";
+    c.fillText("‘FLASH CRASH’", 0, -330); c.fillText("TRADER", 0, -220); c.fillText("ARRESTED", 0, -110);
+    txt(c, "Londoner faces U.S. charges over 2010 market plunge", 0, -20, { size: 30, weight: 700, color: "#333" });
+    // photo: the house
+    c.fillStyle = "#555"; c.fillRect(-400, 30, 470, 340);
+    c.fillStyle = "#777"; c.fillRect(-340, 160, 350, 210); poly(c, [[-370, 170], [-290, 80], [-50, 80], [40, 170]], "#3a3a3a");
+    c.fillStyle = "#bbb"; c.fillRect(-300, 200, 80, 60); c.fillRect(-120, 200, 80, 60);
+    c.fillStyle = "#999"; for (let i = 0; i < 9; i++) c.fillRect(100, 40 + i * 38, 300 - (i === 8 ? 120 : 0), 14);
+    c.fillStyle = "#c0392b"; c.fillRect(-400, 400, 800, 70);
+    txt(c, "‘THE HOUND OF HOUNSLOW’", 0, 436, { size: 40, weight: 900, spacing: 2 });
+    c.fillStyle = "#999"; for (let i = 0; i < 3; i++) c.fillRect(-400, 500 + i * 34, 800 - (i === 2 ? 300 : 0), 14);
+    c.restore();
+    if (q >= 1) { const f = Math.exp(-(lt - 1.95) * 6); c.fillStyle = "rgba(255,255,255," + (0.8 * f) + ")"; c.fillRect(0, 0, W, H); }
+  }
+}
+
+/* ==========================================================================
    TIMELINE
    ========================================================================== */
 const SHOTS = [
@@ -1525,7 +1846,14 @@ const SHOTS = [
   { t0: 41.00, fn: shotBuy,      tr: { type: "flash", d: 0.18 } },
   { t0: 42.70, fn: shotCancel,   tr: { type: "whip",  d: 0.22 } },
   { t0: 44.50, fn: shotRecover,  tr: { type: "flash", d: 0.18 } },
-  { t0: 46.30, fn: shotIllegal,  tr: { type: "fade",  d: 0.25 } }
+  { t0: 46.30, fn: shotIllegal,  tr: { type: "fade",  d: 0.25 } },
+  // Scene 6
+  { t0: 49.00, fn: shotYears,         tr: { type: "cut" } },
+  { t0: 52.40, fn: shotInvestigation, tr: { type: "whip",  d: 0.25 } },
+  { t0: 55.60, fn: shotMap,           tr: { type: "fade",  d: 0.3 } },
+  { t0: 59.40, fn: shotPolice,        tr: { type: "flash", d: 0.18 } },
+  { t0: 60.90, fn: shotKnock,         tr: { type: "cut" } },
+  { t0: 62.60, fn: shotEmpty,         tr: { type: "fade",  d: 0.3 } }
 ];
 const VO = [
   { a: 0.35,  b: 5.5,  text: "How did I make $879,000… from my bedroom?" },
@@ -1543,7 +1871,13 @@ const VO = [
   { a: 40.9,  b: 42.4, text: "…and I bought cheap." },
   { a: 42.8,  b: 44.3, text: "Then I cancelled the fakes." },
   { a: 44.6,  b: 46.2, text: "The price bounced back, and I sold for a profit." },
-  { a: 46.5,  b: 48.7, text: "It's called spoofing. And it's illegal market manipulation." }
+  { a: 46.5,  b: 48.7, text: "It's called spoofing. And it's illegal market manipulation." },
+  { a: 49.4,  b: 52.2, text: "For years, the orders kept coming… and so did the money." },
+  { a: 52.6,  b: 55.3, text: "But in America, investigators were digging through the records." },
+  { a: 55.7,  b: 58.0, text: "Millions of orders. Years of data. All pointing to one place…" },
+  { a: 58.15, b: 59.2, text: "Hounslow." },
+  { a: 59.6,  b: 62.3, text: "On April 21st, 2015, the police came to my door." },
+  { a: 62.7,  b: 64.0, text: "And everything changed." }
 ];
 
 const bufA = mkCanvas(W, H), bufB = mkCanvas(W, H);
@@ -1685,7 +2019,9 @@ function overlayFilm(t) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   ctx.restore();
   // fade in from black / hard out at the end
-  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 48.8, 48.97)));
+  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 48.8, 48.97)) * (1 - sm(prog(t, 49.02, 49.4))));
+  const wht = sm(prog(t, 64.8, 64.98));
+  if (wht > 0) { ctx.fillStyle = "rgba(255,255,255," + wht + ")"; ctx.fillRect(0, 0, W, H); }
   if (blk > 0) { ctx.fillStyle = "rgba(0,0,0," + blk + ")"; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -1864,6 +2200,29 @@ function buildAudio(ac, dest, offset) {
   [55, 58.3, 82.4].forEach((f, i) => tone(46.45, 2.3, "sawtooth", f, f * 0.95, 0.1 - i * 0.02, { a: 0.05, r: 1.5, lp: 1500, lp1: 200 }));
   heart(47.4, 0.7); heart(48.1, 0.75);
   boom(48.75, 0.9);
+  // --- scene 6: years pass, the investigation, Hounslow, the arrest
+  for (let i = 0; i < 40; i++) tick(49.1 + i * 0.08, 0.05, 3500 + (i % 2) * 800);                              // time-lapse clock
+  tone(49.0, 3.4, "sawtooth", 73.4, 73.4, 0.06, { a: 0.6, r: 0.3, lp: 300, lp1: 600 });
+  [49.9, 50.6, 51.3, 52.0].forEach((t, i) => { tone(t, 0.4, "triangle", 587 + i * 74, 587 + i * 74, 0.05, { r: 0.35 }); noise(t, 0.2, 0.08, "bandpass", 2000, 4000); });   // year flips
+  noise(50.3, 0.1, 0.2, "lowpass", 2000, 500);
+  whoosh(52.2, 0.3);
+  tone(52.4, 3.2, "sawtooth", 73.4, 73.4, 0.07, { a: 0.4, r: 0.4, lp: 200, lp1: 400 });
+  tone(52.4, 3.2, "sawtooth", 77.8, 77.8, 0.04, { a: 1.2, r: 0.4, lp: 200, lp1: 400 });                         // noir dissonance
+  for (let i = 0; i < 12; i++) noise(53.0 + i * 0.12, 0.08, 0.06, "bandpass", 3500, 2500, { q: 3 });           // highlighter squeaks
+  noise(52.6, 0.5, 0.08, "highpass", 1500, 3000, { a: 0.1 });                                                  // paper
+  tone(54.1, 0.12, "square", 1320, 1320, 0.05, { lp: 3000 }); tone(54.25, 0.2, "square", 1320, 1320, 0.05, { lp: 3000 });   // pattern alert
+  [55.85, 56.6, 57.35].forEach(t => tone(t, 1.2, "sine", 1180, 1180, 0.06, { r: 1.1 }));                     // sonar pings
+  noise(56.9, 1.25, 0.25, "highpass", 300, 6000, { a: 1.2, r: 0.05 }); tone(56.9, 1.25, "sawtooth", 110, 440, 0.05, { a: 1.2, r: 0.05, lp: 600, lp1: 3000 });   // zoom riser
+  heart(57.0, 0.6); heart(57.6, 0.7);
+  boom(58.15, 1.0); tone(58.15, 0.9, "sine", 880, 880, 0.05, { r: 0.8 });                                     // the pin: Hounslow
+  for (let i = 0; i < 6; i++) tone(59.4 + i * 0.45, 0.42, "square", i % 2 ? 700 : 940, i % 2 ? 700 : 940, 0.018, { lp: 1200, a: 0.03 });   // distant two-tone siren
+  noise(59.95, 0.12, 0.35, "lowpass", 900, 200); boom(59.95, 0.4);                                             // car door
+  [61.2, 61.4, 61.6, 62.05, 62.2].forEach(t => { tone(t, 0.12, "sine", 90, 50, 0.7, { dry: true }); noise(t, 0.06, 0.3, "lowpass", 1200, 300, { dry: true }); });   // knocks
+  heart(61.0, 0.6);
+  [63.0, 63.35, 63.7].forEach(t => { tone(t, 0.25, "sine", 600, 60, 0.08); noise(t, 0.02, 0.3, "highpass", 3000, 3000, { dry: true }); });   // monitors off
+  whoosh(64.0, 0.55);
+  boom(64.55, 1.1); noise(64.55, 0.35, 0.35, "highpass", 2500, 8000, { r: 0.3 });                              // headline slam + camera flash
+  [55, 58.3, 82.4, 110].forEach((f, i) => tone(64.55, 0.45, "sawtooth", f, f * 0.95, 0.1 - i * 0.02, { a: 0.02, r: 0.3, lp: 2400, lp1: 300 }));
 }
 
 // ---------------------------------------------------------- live player
@@ -1916,7 +2275,7 @@ window.FC = {
   playBtn.addEventListener("click", e => { e.stopPropagation(); go(startAt); });
   canvas.addEventListener("click", () => go(0));
   document.querySelectorAll("#jump button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); go(parseFloat(b.dataset.t)); }));
-  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === "5") go(35); if (e.key === " ") go(0); });
+  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === "5") go(35); if (e.key === "6") go(49); if (e.key === " ") go(0); });
   function loop(now) {
     let t = frozen !== null ? frozen : (playing ? startAt + (now - t0) / 1000 : startAt);
     if (playing && t >= DUR) { playing = false; startAt = 0; playBtn.style.display = ""; t = DUR - 0.001; }

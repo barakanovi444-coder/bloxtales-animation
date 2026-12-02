@@ -1,9 +1,9 @@
-# How I Made $879,000 From My Bedroom: Scenes 1–3 (0:00–0:25)
+# How I Made $879,000 From My Bedroom: Scenes 1–4 (0:00–0:35)
 
 Vertical 1080×1920, 30 fps. Open `index.html` to play (tap for sound), or render an MP4:
 
 ```bash
-node tools/render-video.js renders/flash-crash-scenes-1-3.mp4   # needs Playwright + ffmpeg
+node tools/render-video.js renders/flash-crash-scenes-1-4.mp4   # needs Playwright + ffmpeg
 ```
 URL options: `?start=15` start at a time · `?t=12.5` freeze a frame · `?clean` hide UI.
 
@@ -22,10 +22,17 @@ generate the VO to match these timings, or tell me the real timings and I'll re-
 | 19.45–21.75 | Montage: news / trading floor / street ticker | "And while the world watched in confusion," (19.5–21.9) |
 | 21.75–23.25 | His hands over keyboard and mouse, then a click | "I was right in the middle of it." (22.2–24.5) |
 | 23.25–25.0 | His face lit red, push in, heartbeat, cut to black | |
+| **Scene 4** | | |
+| 25.0–27.15 | Tape rewind in the same room: screens red → blue, clock 7:41 → 6:05 pm, "◀◀ EARLIER THAT DAY", 2:41 → 1:05 PM New York | "My secret? A trading program I'd had specially modified." (25.5–28.6) |
+| 27.15–30.0 | Over his shoulder: the program window, cursor flips it ON, log fills with placed / modified / cancelled orders | |
+| 30.0–33.0 | Explainer: the order book. His 4 giant sell orders slam onto the sellers' side, real buyers shrink, price slips. "≈ $200 MILLION IN SELL ORDERS". Then the orders blink out ("CANCELLED") and come back a tick away. "CHANGED 19,000+ TIMES THAT DAY" | "It flooded the market with huge sell orders…" (28.9–31.6) · "…orders I never meant to keep." (31.8–33.3) |
+| 33.0–35.0 | His face, screens flickering red; stamp: **SPOOFING · ILLEGAL MARKET MANIPULATION** | |
 
 ## Fact notes
 - Navinder Singh Sarao traded E-mini S&P 500 futures from his parents' home in Hounslow, west London.
 - 6 May 2010 "Flash Crash": the Dow fell almost 1,000 points (≈998.5 intraday, ~9%) within minutes, around 2:42–2:47 pm New York time (7:42–7:47 pm London).
 - He reportedly made about $879,000 that day. He later pleaded guilty (2016) to spoofing and wire fraud, i.e. **illegal market manipulation**. Later scenes must say this clearly.
+- Scene 4 sources: CFTC and DOJ filings (2015) describe a modified, commercially available trading platform running a "layering" algorithm that placed large sell orders in E-mini S&P futures and kept modifying them so they were unlikely to be filled. On 6 May 2010 it was active for over two hours, was modified more than 19,000 times, and was switched off at about 1:40 pm New York time. Orders on the book were reported at roughly $170–200 million.
+- Regulators' 2010 report blamed the crash mainly on other factors (notably one very large sell program). Prosecutors said his trading *contributed*. Don't claim he single-handedly caused it.
 - The first-person narration is a dramatization, not his own words. On-screen label: "Dramatized retelling · based on real events".
 - On-screen chart prices are illustrative, not real tick data.

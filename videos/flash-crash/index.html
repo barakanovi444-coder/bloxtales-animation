@@ -38,7 +38,7 @@
 <body>
 <div id="stage">
   <canvas id="c" width="1080" height="1920"></canvas>
-  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button></div>
+  <div id="jump"><button data-t="0">S1</button><button data-t="6">S2</button><button data-t="15">S3</button><button data-t="25">S4</button></div>
   <div id="bar"></div>
   <button id="play"><span class="icon">▶</span>PLAY SCENES 1–3<small>Sound on · tap the video to restart</small></button>
 </div>
@@ -50,7 +50,7 @@
    Dramatized retelling of real events (Navinder Singh Sarao, 6 May 2010).
    URL options: ?t=12 freeze · ?start=15 start at · ?clean hide UI · ?render
    ========================================================================== */
-const W = 1080, H = 1920, DUR = 25;
+const W = 1080, H = 1920, DUR = 35;
 const FONT = '"Inter","Helvetica Neue",Arial,sans-serif';
 const MONO = '"JetBrains Mono","SF Mono",Menlo,Consolas,monospace';
 const canvas = document.getElementById("c");
@@ -955,6 +955,248 @@ function shotFinal(c, lt, t) {
 }
 
 /* ==========================================================================
+   SCENE 4 (25–35 s): "the secret program": rewind to earlier that day,
+   the custom order program, the order book, the stamp: SPOOFING (illegal)
+   ========================================================================== */
+let VHS_A = null, VHS_B = null;
+function vhs(c, amt, t) {
+  if (!VHS_A) { VHS_A = mkCanvas(W, H); VHS_B = mkCanvas(W, H); }
+  const a = VHS_A.getContext("2d"), b = VHS_B.getContext("2d");
+  for (const [x, col] of [[a, "#ff2030"], [b, "#2060ff"]]) {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+    x.drawImage(c.canvas, 0, 0);
+    x.globalCompositeOperation = "multiply"; x.fillStyle = col; x.fillRect(0, 0, W, H);
+  }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = "screen"; c.globalAlpha = 0.55 * amt;
+  c.drawImage(VHS_A, 12 * amt, 0); c.drawImage(VHS_B, -12 * amt, 0);
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  // tracking bands: displaced slices + noise
+  for (let i = 0; i < 3; i++) {
+    const y = ((t * 1100 + i * 730) % (H + 300)) - 150, hh = 26 + 30 * R(i + Math.floor(t * 8));
+    c.globalAlpha = amt;
+    c.drawImage(VHS_A, 0, y, W, hh, 40 * amt * (R(Math.floor(t * 20) + i) - 0.3), y, W, hh);
+    c.fillStyle = "rgba(255,255,255," + (0.18 * amt) + ")"; c.fillRect(0, y + hh * 0.4, W, 4);
+  }
+  c.globalAlpha = 0.18 * amt; c.fillStyle = "#000";
+  for (let y = 0; y < H; y += 5) c.fillRect(0, y, W, 2);
+  c.restore();
+}
+
+// K — tape rewind: same room, monitors go from red back to calm blue, clock runs backwards
+function shotRewind(c, lt, t) {
+  const p = inOut(prog(lt, 0.05, 1.9));
+  const red = 1 - sm(prog(lt, 0.3, 1.6));
+  const [sx, sy] = shake(t, 6 * (1 - p), 30);
+  c.save(); camera(c, 540 + sx, lerp(940, 900, p) + sy, lerp(1.36, 1.12, p), Math.sin(t * 0.4) * 0.006);
+  drawRoom(c, t, { end: lerp(332, 150, p), red, lamp: 0.6, clockMin: -96 * p });   // 7:41 pm -> 6:05 pm London
+  traderInRoom(c, t, red);
+  c.restore();
+  grade(c, red > 0.5 ? "#80304a" : "#3a4a80", 0.25);
+  const amt = 1 - sm(prog(lt, 1.85, 2.15));
+  if (amt > 0) vhs(c, amt, t);
+  const a = sm(prog(lt, 0.1, 0.3));
+  c.save(); c.globalAlpha = a;
+  const blinkOn = lt > 1.9 || Math.floor(lt * 3) % 2 === 0;
+  txt(c, (lt < 1.9 ? "◀◀ " : "▶ ") + "EARLIER THAT DAY", 70, 250, { size: 58, weight: 800, font: MONO, align: "left", color: blinkOn ? "#fff" : "rgba(255,255,255,0.4)", stroke: "rgba(0,0,0,0.6)", lw: 10 });
+  const mins = Math.round(lerp(162, 65, p));   // 2:42 pm -> 1:05 pm New York
+  const hh = 12 + Math.floor(mins / 60) - 12 || 12;
+  txt(c, (Math.floor(mins / 60) + 12 - 12 || 12) + ":" + String(mins % 60).padStart(2, "0") + " PM NEW YORK", 72, 326, { size: 36, weight: 700, font: MONO, align: "left", color: "#ffd23f", stroke: "rgba(0,0,0,0.6)", lw: 8 });
+  c.restore();
+}
+
+// L — close on the centre monitor: the custom program switches ON
+function drawProgramUI(c, w, h, lt, t) {
+  const on = lt > 0.9;
+  c.fillStyle = "#08101c"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "rgba(255,255,255,0.025)"; for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 1);
+  const ox = 560; c.save(); c.translate(ox, 0); w -= ox;
+  rr(c, 40, 40, w - 80, h - 80, 16, "#0f1828", "#2a3a5a", 4);
+  c.fillStyle = "#1b2842"; c.fillRect(42, 42, w - 84, 70);
+  txt(c, "AUTO-ORDER PROGRAM", 74, 77, { size: 30, weight: 800, font: MONO, align: "left", color: "#cfe0f8" });
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(w - 160 + i * 40, 77, 11, 0, Math.PI * 2); c.fill(); });
+  const rows = [["MARKET", "ES JUN10", "#cfe0f8"], ["SIDE", "SELL", "#ff4a5a"], ["ORDERS", "LARGE", "#cfe0f8"], ["MODE", "AUTO", "#cfe0f8"]];
+  rows.forEach((r, i) => {
+    txt(c, r[0], 90, 180 + i * 62, { size: 32, weight: 700, font: MONO, align: "left", color: "#6f86ab" });
+    txt(c, r[1], 330, 180 + i * 62, { size: 32, weight: 800, font: MONO, align: "left", color: r[2] });
+  });
+  // toggle
+  const k = on ? outBack(prog(lt, 0.9, 1.1)) : 0;
+  const sx = w - 420, sy = 150;
+  rr(c, sx, sy, 300, 130, 65, on ? "#1fbf6a" : "#3a4660", "#0a0f18", 6);
+  c.fillStyle = "#f4f6fa"; c.beginPath(); c.arc(sx + 65 + 170 * clamp(k, 0, 1.1), sy + 65, 52, 0, Math.PI * 2); c.fill();
+  txt(c, on ? "ON" : "OFF", on ? sx + 90 : sx + 210, sy + 66, { size: 40, weight: 900, color: on ? "#06331b" : "#c9d2e4" });
+  const st = on ? (Math.floor(t * 3) % 2 ? "● RUNNING" : "○ RUNNING") : "○ IDLE";
+  txt(c, "STATUS  " + st, sx + 150, sy + 180, { size: 30, weight: 800, font: MONO, color: on ? "#2fe08a" : "#8a97b0" });
+  // log
+  rr(c, 80, 440, w - 160, h - 520, 10, "#060b14", "#1d2a44", 3);
+  if (on) {
+    const msgs = ["sell order placed", "order modified", "order modified", "sell order placed", "order cancelled", "order modified", "sell order placed", "order modified"];
+    const n = Math.floor((lt - 1.0) * 14);
+    const vis = 7;
+    for (let i = 0; i < vis; i++) {
+      const idx = n - vis + 1 + i;
+      if (idx < 0) continue;
+      const m = msgs[idx % msgs.length];
+      const col = m.includes("placed") ? "#ff6a74" : m.includes("cancel") ? "#ffd23f" : "#8fb2e6";
+      const secs = 5 * 60 + 2 + idx * 0.4;
+      txt(c, "13:0" + Math.floor(secs / 60) % 10 + ":" + String(Math.floor(secs % 60)).padStart(2, "0") + "  > " + m, 110, 490 + i * 56, { size: 30, weight: 600, font: MONO, align: "left", color: col });
+    }
+  } else {
+    txt(c, "> ready_", 110, 490, { size: 30, weight: 600, font: MONO, align: "left", color: Math.floor(t * 3) % 2 ? "#8fb2e6" : "rgba(143,178,230,0.3)" });
+  }
+  c.restore();
+}
+function shotProgram(c, lt, t) {
+  const p = inOut(prog(lt, 0, 2.8));
+  const click = Math.exp(-Math.max(0, lt - 0.9) * 9) * (lt > 0.9 ? 1 : 0);
+  const [sx, sy] = shake(t, 1.5 + 6 * click, 16);
+  c.fillStyle = "#07080c"; c.fillRect(0, 0, W, H);
+  c.save();
+  camera(c, 1060 + sx, lerp(380, 560, p) + sy, lerp(1.16, 1.04, p) + click * 0.04, 0.03);
+  rr(c, -40, -40, 1680, 1080, 26, "#0c0d12", "#000", 6);
+  drawProgramUI(c, 1600, 1000, lt, t);
+  // mouse cursor travels to the switch and clicks
+  const cx = lerp(900, 1310, sm(prog(lt, 0.1, 0.8))), cy = lerp(760, 225, sm(prog(lt, 0.1, 0.8)));
+  const ps = lt > 0.85 && lt < 1.0 ? 0.85 : 1;
+  c.save(); c.translate(cx, cy); c.scale(1.6 * ps, 1.6 * ps);
+  poly(c, [[0, 0], [0, 38], [10, 29], [17, 44], [24, 41], [17, 26], [30, 26]], "#ffffff", "#000", 3);
+  c.restore();
+  c.save(); c.globalCompositeOperation = "screen"; c.globalAlpha = 0.07;
+  poly(c, [[200, -40], [520, -40], [140, 1040], [-180, 1040]], "#ffffff"); c.restore();
+  c.restore();
+  glow(c, 540, 900, 900, "#2a6aff", 0.14, 1.2);
+  if (click > 0.02) glow(c, 540, 700, 800, "#2fe08a", 0.25 * click, 1.2);
+  // over-the-shoulder: the back of his head, out of focus in the foreground
+  c.save();
+  c.filter = "blur(10px)";
+  T.draw(c, {
+    x: 110, y: 2200, s: 2.7, view: "back", pose: "sit", breathe: Math.sin(t * 2.2), tilt: 0.06,
+    light: { amb: "#1a2240", ambAmt: 0.7, key: "#8ccaff", keyAmt: 0.15, kx: 120, ky: -400, kr: 400, rim: "#8ccaff", rimAmt: 0.8, rimW: 16 }
+  });
+  c.filter = "none";
+  c.restore();
+}
+
+// M — explainer: the order book, his giant sell orders, then cancel & replace
+function shotBook(c, lt, t) {
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0b1324"); bg.addColorStop(1, "#05080f");
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.strokeStyle = "rgba(80,120,190,0.08)"; c.lineWidth = 2;
+  for (let x = 0; x < W; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = 0; y < H; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  const [sx, sy] = shake(t, 2, 6);
+  c.save(); c.translate(sx, sy);
+  const ta = sm(prog(lt, 0.05, 0.35));
+  c.globalAlpha = ta;
+  txt(c, "THE ORDER BOOK", 540, 190, { size: 76, weight: 900, spacing: 4 });
+  txt(c, "E-MINI S&P 500 FUTURES · MAY 6, 2010", 540, 262, { size: 30, weight: 700, spacing: 3, color: "#8fa6c8" });
+  txt(c, "BUYERS", 220, 350, { size: 34, weight: 900, spacing: 4, color: "#5aa0ff" });
+  txt(c, "PRICE", 540, 350, { size: 34, weight: 900, spacing: 4, color: "#8fa6c8" });
+  txt(c, "SELLERS", 860, 350, { size: 34, weight: 900, spacing: 4, color: "#ff5a66" });
+  c.globalAlpha = 1;
+  // market drifts down a couple of ticks once his orders sit on the book
+  const drift = 2 * sm(prog(lt, 1.0, 2.8));
+  const rows = 15, rh = 60, y0 = 390, mid = 7;
+  const midPrice = 1128.0 - Math.floor(drift) * 0.25;
+  const frac = drift - Math.floor(drift);
+  c.save(); c.beginPath(); c.rect(0, y0, W, rows * rh); c.clip();
+  const appear = [0.3, 0.55, 0.8, 1.05];
+  const fear = sm(prog(lt, 1.0, 1.8));          // genuine buyers step back
+  // cancel & replace cycles: blocks vanish, come back one tick away
+  const cyc = lt > 1.8 ? Math.floor((lt - 1.8) / 0.3) : -1, cph = lt > 1.8 ? ((lt - 1.8) % 0.3) / 0.3 : 1;
+  const hidden = cyc >= 0 && cph < 0.4;
+  const shiftRows = cyc >= 0 ? (cyc % 2 ? 1 : 0) : 0;
+  for (let r = -1; r <= rows; r++) {
+    const y = y0 + (r - frac) * rh;
+    const lvl = mid - r;
+    const price = midPrice + lvl * 0.25;
+    const ask = lvl > 0, bid = lvl < 0, cur = lvl === 0;
+    c.fillStyle = cur ? "#22355a" : (r % 2 ? "#0c1526" : "#0f1a2e");
+    c.fillRect(30, y + 2, W - 60, rh - 4);
+    txt(c, fmt(price, 2), 540, y + rh / 2, { size: 30, weight: 800, font: MONO, color: cur ? "#ffffff" : "#b9c8e0" });
+    const key = Math.round(price * 4);
+    const base = 60 + R(key * 0.71) * 220;
+    if (bid) { const bw = base * (1 - 0.55 * fear); c.fillStyle = "rgba(70,150,255,0.75)"; c.fillRect(420 - bw, y + 10, bw, rh - 20); }
+    if (ask) {
+      const his = lvl >= 3 + shiftRows && lvl <= 6 + shiftRows;
+      let bw = base;
+      c.fillStyle = "rgba(255,80,90,0.7)";
+      c.fillRect(660, y + 10, Math.min(bw, 380), rh - 20);
+      if (his) {
+        const i = lvl - 3 - shiftRows, q = outExpo(prog(lt, appear[i], appear[i] + 0.3));
+        if (q > 0 && !hidden) {
+          const hw = 380 * q;
+          c.fillStyle = "#ff2a3a"; c.fillRect(660, y + 6, hw, rh - 12);
+          c.strokeStyle = "#ffd23f"; c.lineWidth = 5; c.strokeRect(660, y + 6, hw, rh - 12);
+          c.fillStyle = "rgba(255,255,255,0.25)"; c.fillRect(660, y + 8, hw, 6);
+          glow(c, 660 + hw, y + rh / 2, 90, "#ff3040", 0.5 * q);
+        }
+        if (hidden && cyc >= 0) {
+          c.strokeStyle = "rgba(255,210,63," + (1 - cph / 0.4) + ")"; c.setLineDash([12, 10]); c.lineWidth = 4;
+          c.strokeRect(660, y + 6, 380, rh - 12); c.setLineDash([]);
+        }
+      }
+    }
+  }
+  c.restore();
+  // labels
+  const la = outBack(prog(lt, 1.25, 1.55));
+  if (la > 0 && lt < 1.8) {
+    const ly = y0 + 2.5 * rh;
+    c.save(); c.translate(230, ly); c.scale(la, la);
+    rr(c, -170, -44, 340, 88, 14, "#ffd23f");
+    txt(c, "HIS ORDERS", 0, 3, { size: 50, weight: 900, color: "#111" });
+    c.restore();
+    c.save(); c.globalAlpha = clamp(la, 0, 1);
+    c.strokeStyle = "#ffd23f"; c.lineWidth = 6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(410, ly); c.lineTo(640, ly); c.moveTo(615, ly - 18); c.lineTo(642, ly); c.lineTo(615, ly + 18); c.stroke();
+    c.restore();
+  }
+  if (hidden) {
+    const k = 1 - cph / 0.4;
+    c.save(); c.globalAlpha = k; c.translate(850, y0 + 2.4 * rh); c.rotate(-0.1);
+    rr(c, -170, -40, 340, 80, 10, "rgba(10,10,14,0.7)", "#ffd23f", 6);
+    txt(c, "CANCELLED", 0, 3, { size: 46, weight: 900, color: "#ffd23f" });
+    c.restore();
+  }
+  // fact chip
+  const chip = lt < 1.85 ? "≈ $200 MILLION IN SELL ORDERS" : "CHANGED 19,000+ TIMES THAT DAY";
+  const ca = sm(prog(lt, 0.9, 1.2));
+  if (ca > 0) {
+    c.save(); c.globalAlpha = ca;
+    c.font = "900 40px " + FONT; const cw = c.measureText(chip).width + 70;
+    rr(c, 540 - cw / 2, 1316, cw, 80, 40, lt < 1.85 ? "#e8233a" : "#ffd23f");
+    txt(c, chip, 540, 1358, { size: 40, weight: 900, color: lt < 1.85 ? "#fff" : "#111" });
+    c.restore();
+  }
+  c.restore();
+}
+
+// N — back on his face; the screens flicker red/blue; stamp: SPOOFING
+function shotSpoof(c, lt, t) {
+  const p = inOut(prog(lt, 0, 2.0));
+  const hit = Math.exp(-Math.max(0, lt - 0.42) * 7) * (lt > 0.42 ? 1 : 0);
+  const [sx, sy] = shake(t, 1 + 14 * hit, 18);
+  c.save(); camera(c, 540 + sx, lerp(1000, 930, p) + sy, lerp(1.0, 1.14, p));
+  frontDesk(c, t, { expr: T.blendExpr("focused", "tense", sm(prog(lt, 0.5, 1.0)) * 0.6), look: { x: Math.sin(t * 1.1) * 0.25, y: 0.05 }, turn: Math.sin(t * 1.1) * 0.03, blink: blinkAt(lt, [0.25, 1.6]), typing: 0.4 });
+  c.restore();
+  const fl = Math.max(0, Math.sin(t * 14)) * (R(Math.floor(t * 7)) > 0.5 ? 1 : 0.3);
+  glow(c, 540, 800, 560, "#ff3040", 0.16 * fl, 1.3);
+  const q = prog(lt, 0.4, 0.62);
+  if (q > 0) {
+    const s = lerp(2.4, 1, outBack(q));
+    c.save(); c.translate(540, 1400); c.rotate(-0.07); c.scale(s, s); c.globalAlpha = clamp(q * 2, 0, 1);
+    rr(c, -380, -110, 760, 220, 18, "rgba(10,10,14,0.72)", "#ff2d3d", 14);
+    txt(c, "SPOOFING", 0, -18, { size: 128, weight: 900, color: "#ff2d3d", spacing: 8 });
+    c.fillStyle = "#ff2d3d"; c.fillRect(-380, 52, 760, 58);
+    txt(c, "ILLEGAL MARKET MANIPULATION", 0, 82, { size: 38, weight: 900, spacing: 3 });
+    c.restore();
+  }
+  if (hit > 0.02) { c.save(); c.globalAlpha = 0.35 * hit; c.fillStyle = "#ff1a2a"; c.globalCompositeOperation = "lighter"; c.fillRect(0, 0, W, H); c.restore(); }
+}
+
+/* ==========================================================================
    TIMELINE
    ========================================================================== */
 const SHOTS = [
@@ -967,7 +1209,12 @@ const SHOTS = [
   { t0: 18.00, fn: shotEyes,     tr: { type: "cut" } },
   { t0: 19.45, fn: shotWorld,    tr: { type: "whip",  d: 0.22 } },
   { t0: 21.75, fn: shotHands,    tr: { type: "cut" } },
-  { t0: 23.25, fn: shotFinal,    tr: { type: "fade",  d: 0.2 } }
+  { t0: 23.25, fn: shotFinal,    tr: { type: "fade",  d: 0.2 } },
+  // Scene 4
+  { t0: 25.00, fn: shotRewind,   tr: { type: "cut" } },
+  { t0: 27.15, fn: shotProgram,  tr: { type: "flash", d: 0.2 } },
+  { t0: 30.00, fn: shotBook,     tr: { type: "whip",  d: 0.25 } },
+  { t0: 33.00, fn: shotSpoof,    tr: { type: "fade",  d: 0.22 } }
 ];
 const VO = [
   { a: 0.35,  b: 5.5,  text: "How did I make $879,000… from my bedroom?" },
@@ -975,7 +1222,10 @@ const VO = [
   { a: 9.0,   b: 12.0, text: "I was trading from my parents' home in London." },
   { a: 15.3,  b: 18.5, text: "That day, the American stock market suddenly began to plunge." },
   { a: 19.5,  b: 21.9, text: "And while the world watched in confusion," },
-  { a: 22.2,  b: 24.5, text: "I was right in the middle of it." }
+  { a: 22.2,  b: 24.5, text: "I was right in the middle of it." },
+  { a: 25.5,  b: 28.6, text: "My secret? A trading program I'd had specially modified." },
+  { a: 28.9,  b: 31.6, text: "It flooded the market with huge sell orders…" },
+  { a: 31.8,  b: 33.3, text: "orders I never meant to keep." }
 ];
 
 const bufA = mkCanvas(W, H), bufB = mkCanvas(W, H);
@@ -1117,7 +1367,7 @@ function overlayFilm(t) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   ctx.restore();
   // fade in from black / hard out at the end
-  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)));
+  const blk = Math.max(1 - sm(prog(t, 0, 0.35)), sm(prog(t, 24.78, 24.92)) * (1 - sm(prog(t, 25.02, 25.35))), sm(prog(t, 34.75, 34.95)));
   if (blk > 0) { ctx.fillStyle = "rgba(0,0,0," + blk + ")"; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -1254,6 +1504,25 @@ function buildAudio(ac, dest, offset) {
   whoosh(23.1, 0.3);
   noise(23.4, 1.4, 0.18, "highpass", 600, 6000, { a: 1.35, r: 0.05 });
   boom(24.8, 1.1);
+  // --- scene 4: rewind, the program, the order book, the stamp
+  noise(25.05, 1.9, 0.18, "bandpass", 3000, 600, { a: 0.1, r: 0.2, q: 3 });                       // tape rewind hiss
+  for (let i = 0; i < 26; i++) tone(25.05 + i * 0.072, 0.05, "square", 1500 - i * 30, 1900 - i * 30, 0.025, { lp: 4000 });
+  tone(25.05, 1.9, "sawtooth", 220, 70, 0.05, { a: 0.1, r: 0.3, lp: 1200, lp1: 300 });
+  boom(27.1, 0.55); noise(27.1, 0.08, 0.35, "lowpass", 1800, 300);                                // tape "play" clunk
+  tone(27.15, 7.7, "sawtooth", 55, 55, 0.07, { a: 0.6, r: 0.4, lp: 220, lp1: 700 });
+  tone(27.15, 7.7, "triangle", 110, 110, 0.04, { a: 1.0, r: 0.4 });
+  for (let i = 0; i < 15; i++) tone(27.2 + i * 0.5, 0.22, "sine", 55, 45, 0.24, { dry: true });     // pulse, same tempo as scene 2
+  noise(28.05, 0.03, 0.6, "highpass", 3000, 3000, { dry: true, r: 0.03 }); tone(28.05, 0.02, "square", 2400, 2400, 0.08, { dry: true });   // click
+  tone(28.1, 0.1, "sine", 660, 660, 0.12, { dry: true }); tone(28.2, 0.18, "sine", 990, 990, 0.12, { dry: true });                         // switch ON
+  for (let i = 0; i < 26; i++) tone(28.25 + i * 0.07, 0.03, "square", 1800 + (i % 3) * 300, 1800 + (i % 3) * 300, 0.018, { lp: 5000 });  // log ticks
+  whoosh(29.8, 0.3);
+  [30.3, 30.55, 30.8, 31.05].forEach((t, i) => { boom(t, 0.45 + i * 0.08); tone(t, 0.3, "sawtooth", 82 + i * 8, 70 + i * 8, 0.06, { lp: 900 }); });  // blocks slam in
+  tone(30.3, 1.5, "sine", 220, 440, 0.03, { a: 1.2, r: 0.2 });
+  [31.8, 32.1, 32.4, 32.7].forEach(t => { tone(t, 0.09, "square", 1200, 300, 0.05, { lp: 3000 }); noise(t, 0.06, 0.2, "highpass", 2000, 6000); tone(t + 0.12, 0.06, "square", 400, 900, 0.04, { lp: 3000 }); });  // cancel / replace
+  whoosh(32.8, 0.3);
+  boom(33.42, 1.0); noise(33.42, 0.4, 0.25, "bandpass", 1800, 900, { q: 4 }); tone(33.42, 1.4, "sine", 1318.5, 1318.5, 0.03, { r: 1.2 });  // stamp
+  [55, 58.3, 82.4].forEach((f, i) => tone(33.42, 1.5, "sawtooth", f, f * 0.95, 0.1 - i * 0.02, { a: 0.02, r: 1.2, lp: 1800, lp1: 200 }));
+  heart(34.3, 0.7);
 }
 
 // ---------------------------------------------------------- live player
@@ -1306,7 +1575,7 @@ window.FC = {
   playBtn.addEventListener("click", e => { e.stopPropagation(); go(startAt); });
   canvas.addEventListener("click", () => go(0));
   document.querySelectorAll("#jump button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); go(parseFloat(b.dataset.t)); }));
-  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === " ") go(0); });
+  window.addEventListener("keydown", e => { if (e.key === "1") go(0); if (e.key === "2") go(6); if (e.key === "3") go(15); if (e.key === "4") go(25); if (e.key === " ") go(0); });
   function loop(now) {
     let t = frozen !== null ? frozen : (playing ? startAt + (now - t0) / 1000 : startAt);
     if (playing && t >= DUR) { playing = false; startAt = 0; playBtn.style.display = ""; t = DUR - 0.001; }

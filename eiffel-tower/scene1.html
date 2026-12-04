@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Man Who Sold the Eiffel Tower Twice — Scene 1: The Hook</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: #000;
+  overflow: hidden;
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, "Times New Roman", serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+#stage { position: relative; }
+canvas { display: block; }
+#sound {
+  position: absolute; top: 12px; right: 12px;
+  width: 44px; height: 44px; border: none; border-radius: 50%;
+  background: rgba(0,0,0,0.5); color: #fff; font-size: 22px; line-height: 44px;
+  cursor: pointer; z-index: 2; -webkit-appearance: none; appearance: none;
+}
+#hint {
+  position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%);
+  padding: 10px 20px; border-radius: 999px; background: rgba(0,0,0,0.65);
+  color: #f3e6c8; font: 15px Georgia, serif; letter-spacing: 1px; white-space: nowrap;
+  pointer-events: none; z-index: 2; animation: pulse 1.6s ease-in-out infinite;
+}
+#hint.hidden, #sound.hidden { display: none; }
+@keyframes pulse { 0%,100% { opacity: .7 } 50% { opacity: 1 } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="film"></canvas>
+  <button id="sound" type="button" aria-label="Turn sound on">🔇</button>
+  <div id="hint">▶ Tap to play with sound &amp; narration</div>
+</div>
+
+<script>
+// =====================================================================
+//  THE MAN WHO SOLD THE EIFFEL TOWER TWICE — Scene 1: The Hook (25 s)
+//  Pure canvas + Web Audio. 16:9, 1280x720.
+//
+//  URL options:
+//    ?t=14       freeze on second 14 (thumbnails / checking a shot)
+//    ?start=13   start playing from second 13
+//    ?clean=1    hide the sound button and hint (screen recording)
+//    ?subs=0     hide the narration subtitles
+//    ?voice=0    no browser text-to-speech narrator (music + sfx only)
+//  Tap / click restarts from the start point.
+// =====================================================================
+
+const canvas = document.getElementById("film");
+const ctx = canvas.getContext("2d");
+const W = 1280, H = 720;
+canvas.width = W; canvas.height = H;
+
+const LOOP = 25;
+// Shot timeline (seconds)
+const S1 = 0, S2 = 6, S3 = 13.5, S4 = 16.5, BLACK = 20.5, TITLE = 21;
+
+const NARRATION = [
+  { t: 0.5,  end: 5.8,  text: "Could an ordinary man really sell the Eiffel Tower… not once, but TWICE?" },
+  { t: 6.4,  end: 13.2, text: "It sounds impossible. But in the 1920s, one man pulled off one of the most unbelievable scams in history." },
+  { t: 13.9, end: 16.3, text: "His name was Victor Lustig." },
+  { t: 16.9, end: 20.4, text: "And this is the incredible true story of the man who sold it." }
+];
+
+// ---------- Fit 16:9 to any screen ----------
+function fitCanvas() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let w = vw, h = vw * 9 / 16;
+  if (h > vh) { h = vh; w = vh * 16 / 9; }
+  canvas.style.width = Math.floor(w) + "px";
+  canvas.style.height = Math.floor(h) + "px";
+}
+fitCanvas();
+window.addEventListener("resize", fitCanvas);
+window.addEventListener("orientationchange", function () { setTimeout(fitCanvas, 200); });
+
+// ---------- Params ----------
+const params = new URLSearchParams(location.search);
+const startOffset = parseFloat(params.get("start")) || 0;
+const frozenTime = params.has("t") ? parseFloat(params.get("t")) : null;
+const cleanUI = params.has("clean");
+const showSubs = params.get("subs") !== "0";
+const useVoice = params.get("voice") !== "0";
+
+// ---------- Math helpers ----------
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, p) { return a + (b - a) * p; }
+function smooth(p) { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); }
+function ease(p) { p = clamp(p, 0, 1); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+function rand(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function noise1(x) { const i = Math.floor(x), f = x - i; return lerp(rand(i), rand(i + 1), f * f * (3 - 2 * f)); }
+
+// ---------- Film grain textures (made once) ----------
+const GRAIN = [];
+for (let g = 0; g < 4; g++) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const gx = c.getContext("2d");
+  const img = gx.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  gx.putImageData(img, 0, 0);
+  GRAIN.push(ctx.createPattern(c, "repeat"));
+}
+function grain(c, t, amount) {
+  const frame = Math.floor(t * 24);
+  c.save();
+  c.globalAlpha = amount;
+  c.globalCompositeOperation = "overlay";
+  c.fillStyle = GRAIN[frame % 4];
+  c.translate(-Math.floor(rand(frame) * 256), -Math.floor(rand(frame + 99) * 256));
+  c.fillRect(0, 0, W + 256, H + 256);
+  c.restore();
+}
+function vignette(c, strength, color) {
+  const g = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.75);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, color || ("rgba(0,0,0," + strength + ")"));
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+}
+function glow(c, x, y, r, color, alpha) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  c.save();
+  c.globalAlpha = alpha;
+  c.globalCompositeOperation = "lighter";
+  c.fillStyle = g;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.restore();
+}
+
+// =====================================================================
+//  THE EIFFEL TOWER  (proportions from the real structure: 1st level at
+//  19 % of the height, 2nd at 38 %, top deck at 93 %)
+// =====================================================================
+const PROFILE = [
+  [0, 0.205], [0.03, 0.184], [0.06, 0.166], [0.09, 0.150], [0.12, 0.137], [0.155, 0.125],
+  [0.19, 0.115], [0.25, 0.098], [0.31, 0.083], [0.38, 0.067], [0.46, 0.055], [0.55, 0.045],
+  [0.65, 0.036], [0.75, 0.028], [0.85, 0.021], [0.90, 0.018], [0.93, 0.015]
+];
+function halfW(f) {
+  if (f <= 0) return PROFILE[0][1];
+  for (let i = 0; i < PROFILE.length - 1; i++) {
+    const a = PROFILE[i], b = PROFILE[i + 1];
+    if (f <= b[0]) return lerp(a[1], b[1], (f - a[0]) / (b[0] - a[0]));
+  }
+  return PROFILE[PROFILE.length - 1][1];
+}
+function innerW(f) {         // inner edge of the legs (they merge near the 2nd level)
+  if (f < 0.19) return halfW(f) - lerp(0.068, 0.05, f / 0.19);
+  if (f < 0.38) return lerp(halfW(0.19) - 0.05, 0.008, (f - 0.19) / 0.19);
+  return 0;
+}
+
+// style: { body, line, alpha, lit, bulbs, t }
+function drawTower(c, cx, baseY, h, st) {
+  const O = st.opacity == null ? 1 : st.opacity;
+  const X = function (xn) { return cx + xn * h; };
+  const Y = function (f) { return baseY - f * h; };
+  const lw = clamp(h * 0.0011, 0.5, 2.4);
+
+  c.save();
+  c.lineJoin = "round";
+
+  // ---- solid-ish body (evenodd so the gaps between the legs stay open)
+  c.beginPath();
+  c.moveTo(X(-halfW(0)), Y(0));
+  for (let f = 0; f <= 0.93; f += 0.01) c.lineTo(X(-halfW(f)), Y(f));
+  c.lineTo(X(-0.012), Y(0.965));
+  c.lineTo(X(0.012), Y(0.965));
+  for (let f = 0.93; f >= 0; f -= 0.01) c.lineTo(X(halfW(f)), Y(f));
+  c.closePath();
+  // opening under the 1st level
+  c.moveTo(X(-innerW(0)), Y(0));
+  for (let f = 0; f <= 0.172; f += 0.01) c.lineTo(X(-innerW(f)), Y(f));
+  for (let f = 0.172; f >= 0; f -= 0.01) c.lineTo(X(innerW(f)), Y(f));
+  c.closePath();
+  // opening between 1st and 2nd level
+  c.moveTo(X(-innerW(0.205)), Y(0.205));
+  for (let f = 0.205; f <= 0.365; f += 0.01) c.lineTo(X(-innerW(f)), Y(f));
+  for (let f = 0.365; f >= 0.205; f -= 0.01) c.lineTo(X(innerW(f)), Y(f));
+  c.closePath();
+  c.globalAlpha = (st.bodyAlpha) * O;
+  c.fillStyle = st.body;
+  c.fill("evenodd");
+  c.globalAlpha = (1) * O;
+
+  // ---- lattice: every panel is an X-braced quad; big panels are split again
+  // (lattice inside lattice, like the real ironwork)
+  c.strokeStyle = st.line;
+  c.globalAlpha = (st.alpha) * O;
+  const lwBase = clamp(h * 0.0011, 0.5, 2.4);
+  const LV = [[], [], [], []];           // line segments per level, stroked in batches
+  function P(xn, f) { return [X(xn), Y(f)]; }
+  function mix(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
+  function panel(a, b, cc, d, lvl) {     // a,b bottom-left/right; cc,d top-right/left
+    const L = LV[Math.min(lvl, 3)];
+    L.push(a, cc, b, d);                  // the X
+    const size = Math.max(Math.abs(b[0] - a[0]), Math.abs(d[1] - a[1]));
+    if (lvl < 3 && size > 46) {
+      const ab = mix(a, b, 0.5), dc = mix(d, cc, 0.5), ad = mix(a, d, 0.5), bc = mix(b, cc, 0.5);
+      const m = mix(ab, dc, 0.5);
+      L.push(ab, dc, ad, bc);
+      panel(a, ab, m, ad, lvl + 1); panel(ab, b, bc, m, lvl + 1);
+      panel(ad, m, dc, d, lvl + 1); panel(m, bc, cc, dc, lvl + 1);
+    }
+  }
+  function chord(fn, f0, f1, side) {
+    c.beginPath();
+    for (let k = 0; k <= 30; k++) {
+      const f = lerp(f0, f1, k / 30);
+      if (k === 0) c.moveTo(X(side * fn(f)), Y(f)); else c.lineTo(X(side * fn(f)), Y(f));
+    }
+    c.stroke();
+  }
+  const steps = function (f0, f1, size) { return Math.max(3, Math.round((f1 - f0) / size)); };
+  [-1, 1].forEach(function (side) {
+    [[0, 0.19], [0.19, 0.38]].forEach(function (seg) {
+      const n = steps(seg[0], seg[1], seg[0] === 0 ? 0.03 : 0.028);
+      for (let k = 0; k < n; k++) {
+        const fa = lerp(seg[0], seg[1], k / n), fb = lerp(seg[0], seg[1], (k + 1) / n);
+        const oa = P(side * halfW(fa), fa), ia = P(side * innerW(fa), fa);
+        const ob = P(side * halfW(fb), fb), ib = P(side * innerW(fb), fb);
+        LV[0].push(oa, ia);
+        panel(oa, ia, ib, ob, 1);
+      }
+    });
+  });
+  let f = 0.38;
+  while (f < 0.925) {
+    const f2 = Math.min(0.93, f + Math.max(0.006, halfW(f) * 1.5));
+    const a = P(-halfW(f), f), b = P(halfW(f), f), cc = P(halfW(f2), f2), d = P(-halfW(f2), f2);
+    LV[0].push(a, b);
+    panel(a, b, cc, d, 1);
+    f = f2;
+  }
+  [2.2, 1.0, 0.6, 0.4].forEach(function (k, i) {
+    c.lineWidth = lwBase * k;
+    c.beginPath();
+    const L = LV[i];
+    for (let j = 0; j < L.length; j += 2) { c.moveTo(L[j][0], L[j][1]); c.lineTo(L[j + 1][0], L[j + 1][1]); }
+    c.stroke();
+  });
+  // heavy corner columns
+  c.lineWidth = lwBase * 3;
+  [-1, 1].forEach(function (side) {
+    chord(halfW, 0, 0.93, side);
+    chord(innerW, 0, 0.375, side);
+  });
+
+
+  // the decorative arch under the 1st level
+  c.lineWidth = lw * 2.2;
+  c.beginPath();
+  c.ellipse(X(0), Y(0.025), innerW(0.025) * h, 0.118 * h, 0, Math.PI, 2 * Math.PI);
+  c.stroke();
+  c.lineWidth = lw;
+  c.beginPath();
+  c.ellipse(X(0), Y(0.025), innerW(0.025) * h * 0.97, 0.110 * h, 0, Math.PI, 2 * Math.PI);
+  c.stroke();
+  if (h > 300) {
+    c.lineWidth = lw * 0.6;
+    c.beginPath();
+    for (let k = 1; k < 14; k++) {
+      const a = Math.PI + Math.PI * k / 14;
+      const x1 = Math.cos(a) * innerW(0.025) * h, y1 = Math.sin(a) * 0.118 * h;
+      c.moveTo(X(0) + x1, Y(0.025) + y1);
+      c.lineTo(X(0) + x1 * 0.97, Y(0.025) + y1 * 0.93);
+    }
+    c.stroke();
+  }
+
+  // platforms
+  c.globalAlpha = (Math.min(1, st.alpha + 0.15)) * O;
+  c.fillStyle = st.deck || st.line;
+  function deck(fc, thick, over) {
+    const hw = (halfW(fc) + over) * h;
+    c.fillStyle = st.deck || st.line;
+    c.fillRect(X(0) - hw, Y(fc + thick * 0.6), hw * 2, thick * h);
+    c.lineWidth = Math.max(1, lw * 1.6);
+    c.strokeStyle = st.trim || st.line;
+    c.beginPath();
+    c.moveTo(X(0) - hw, Y(fc + thick * 0.6)); c.lineTo(X(0) + hw, Y(fc + thick * 0.6));
+    c.moveTo(X(0) - hw, Y(fc - thick * 0.4)); c.lineTo(X(0) + hw, Y(fc - thick * 0.4));
+    c.stroke();
+    if (st.windows && thick * h > 10) {           // lit windows / railing posts
+      const n = Math.floor(hw * 2 / (thick * h * 0.9));
+      c.fillStyle = st.windows;
+      for (let i = 0; i < n; i++) {
+        const wx = X(0) - hw + (i + 0.25) * hw * 2 / n;
+        c.fillRect(wx, Y(fc + thick * 0.35), hw * 2 / n * 0.5, thick * h * 0.45);
+      }
+    }
+  }
+  deck(0.19, 0.016, 0.012);
+  deck(0.38, 0.011, 0.008);
+  // top: cabin, small dome, mast
+  c.fillStyle = st.deck || st.line;
+  c.fillRect(X(-0.02), Y(0.965), 0.04 * h, 0.035 * h);
+  if (st.windows && h > 600) {
+    c.fillStyle = st.windows;
+    for (let i = 0; i < 5; i++) c.fillRect(X(-0.017 + i * 0.0072), Y(0.958), 0.0042 * h, 0.012 * h);
+    c.fillStyle = st.deck;
+  }
+  c.beginPath();
+  c.ellipse(X(0), Y(0.965), 0.014 * h, 0.012 * h, 0, Math.PI, 2 * Math.PI);
+  c.fill();
+  c.lineWidth = Math.max(1, lw * 1.5);
+  c.beginPath(); c.moveTo(X(0), Y(0.975)); c.lineTo(X(0), Y(1.0)); c.stroke();
+  c.globalAlpha = (1) * O;
+
+  // ---- light: glow pass + twinkling bulbs
+  if (st.lit) {
+    c.globalCompositeOperation = "lighter";
+    c.strokeStyle = st.glowLine || "rgba(255,190,90,1)";
+    c.globalAlpha = (st.lit * 0.18) * O;
+    c.lineWidth = clamp(lw * 5, 2, 14);
+    c.beginPath();
+    [-1, 1].forEach(function (side) {
+      for (let k = 0; k <= 40; k++) {
+        const ff = k / 40 * 0.93;
+        if (k === 0) c.moveTo(X(side * halfW(ff)), Y(ff)); else c.lineTo(X(side * halfW(ff)), Y(ff));
+      }
+    });
+    c.stroke();
+    if (st.bulbs) {
+      for (let i = 0; i < 260; i++) {
+        const side = rand(i * 3.1) < 0.5 ? -1 : 1;
+        const ff = Math.pow(rand(i * 7.7), 1.3) * 0.93;
+        const xn = side * halfW(ff) * lerp(0.15, 1, rand(i * 5.3));
+        const tw = 0.5 + 0.5 * Math.sin(st.t * (3 + rand(i) * 5) + i);
+        const r = clamp(h * 0.0018, 0.8, 2.2) * (0.6 + tw);
+        c.globalAlpha = (st.bulbs * (0.25 + 0.75 * tw * tw)) * O;
+        c.fillStyle = "#ffe2a8";
+        c.fillRect(X(xn) - r / 2, Y(ff) - r / 2, r, r);
+      }
+    }
+    c.globalCompositeOperation = "source-over";
+    c.globalAlpha = (1) * O;
+  }
+  c.restore();
+}
+
+// =====================================================================
+//  SHOT 1 — aerial Paris at night, slow dolly toward the tower
+// =====================================================================
+const CITY = [];
+(function buildCity() {
+  const ang = 0.55, ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let i = 0; i < 11000; i++) {
+    let x, z;
+    const kind = rand(i * 1.31);
+    if (kind < 0.55) {            // lights along a street grid (boulevards)
+      const alongU = rand(i * 2.7) < 0.5;
+      const lane = Math.floor(rand(i * 4.1) * 70) - 35;
+      const s = rand(i * 6.3) * 22 - 4;
+      let u = alongU ? lane * 0.34 : s, v = alongU ? s : lane * 0.34;
+      u += (rand(i * 8.9) - 0.5) * 0.03;
+      x = u * ca - v * sa; z = u * sa + v * ca;
+    } else {                     // scattered windows
+      z = 0.3 + Math.pow(rand(i * 2.3), 1.25) * 16;
+      x = (rand(i * 3.9) * 2 - 1) * z * 1.4;
+    }
+    if (z < 0.25 || z > 17) continue;
+    const rx = riverX(z);
+    if (Math.abs(x - rx) < 0.17) continue;           // no lights on the Seine
+    if (Math.hypot(x - 0.55, z - 4.2) < 0.25) continue; // Champ de Mars, around the tower
+    const tone = rand(i * 9.7);
+    CITY.push({
+      x: x, z: z,
+      col: tone < 0.72 ? [255, 190, 110] : tone < 0.9 ? [255, 228, 180] : [170, 200, 255],
+      b: 0.35 + rand(i * 5.5) * 0.65,
+      tw: rand(i * 11.1)
+    });
+  }
+})();
+function riverX(z) { return 1.05 + 0.75 * Math.sin(z * 0.42 + 0.6) - z * 0.08; }
+
+function project(cam, x, y, z) {
+  const dz = z - cam.z;
+  if (dz < 0.08) return null;
+  return { x: W / 2 + (x - cam.x) / dz * cam.f, y: cam.hor + (cam.h - y) / dz * cam.f, s: 1 / dz };
+}
+
+function nightSky(c, t, hor, drift) {
+  const g = c.createLinearGradient(0, 0, 0, hor + 40);
+  g.addColorStop(0, "#03050c");
+  g.addColorStop(0.55, "#0a1228");
+  g.addColorStop(0.85, "#1b1d33");
+  g.addColorStop(1, "#4a3428");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  // stars
+  for (let i = 0; i < 140; i++) {
+    const sx = rand(i * 1.7) * W, sy = rand(i * 2.9) * hor * 0.85 - drift * 0.2;
+    const a = (0.25 + 0.6 * rand(i * 4.4)) * (0.6 + 0.4 * Math.sin(t * 2 + i));
+    c.fillStyle = "rgba(220,225,255," + (a * (1 - sy / hor)).toFixed(3) + ")";
+    c.fillRect(sx, ((sy % H) + H) % H, 1.2, 1.2);
+  }
+  // moon with halo
+  const mx = W * 0.18, my = hor * 0.28 - drift * 0.15;
+  glow(c, mx, my, 160, "rgba(140,160,210,0.5)", 0.6);
+  c.fillStyle = "#dfe3ee";
+  c.beginPath(); c.arc(mx, my, 17, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(150,160,185,0.35)";
+  c.beginPath(); c.arc(mx - 5, my - 3, 5, 0, Math.PI * 2); c.arc(mx + 6, my + 5, 3.5, 0, Math.PI * 2); c.fill();
+}
+
+function clouds(c, t, hor, speed, alpha, warm) {
+  for (let i = 0; i < 9; i++) {
+    const w = 380 + rand(i * 3.3) * 520;
+    const x = ((rand(i * 1.9) * (W + w) + t * speed * (0.5 + rand(i))) % (W + w)) - w / 2;
+    const y = hor * (0.12 + rand(i * 5.1) * 0.7);
+    const g = c.createRadialGradient(x, y, 0, x, y, w / 2);
+    g.addColorStop(0, warm ? "rgba(70,55,60," + alpha + ")" : "rgba(30,36,58," + alpha + ")");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.save();
+    c.translate(x, y); c.scale(1, 0.22); c.translate(-x, -y);
+    c.fillStyle = g;
+    c.fillRect(x - w / 2, y - w / 2, w, w);
+    c.restore();
+  }
+}
+
+function shot1(c, lt) {
+  const p = clamp(lt / 6.6, 0, 1);
+  const move = 0.8 * p + 0.2 * ease(p);
+  const cam = { x: lerp(0.1, 0.42, move), z: lerp(0, 2.15, move), h: lerp(0.62, 0.5, move), f: 760, hor: lerp(250, 270, move) };
+  const hor = cam.hor;
+
+  nightSky(c, lt, hor, 0);
+  clouds(c, lt, hor, 9, 0.55, true);
+
+  // distant skyline haze + Montmartre hill with the Sacré-Cœur dome
+  c.fillStyle = "rgba(60,46,48,0.55)";
+  c.fillRect(0, hor - 6, W, 30);
+  const mxp = W * 0.86 - move * 60;
+  c.fillStyle = "#120f17";
+  c.beginPath();
+  c.moveTo(mxp - 170, hor + 2);
+  c.quadraticCurveTo(mxp, hor - 26, mxp + 170, hor + 2);
+  c.fill();
+  c.beginPath();
+  c.ellipse(mxp, hor - 30, 9, 9, 0, Math.PI, 0); c.rect(mxp - 9, hor - 30, 18, 14);
+  c.ellipse(mxp - 14, hor - 22, 4, 5, 0, Math.PI, 0); c.ellipse(mxp + 14, hor - 22, 4, 5, 0, Math.PI, 0);
+  c.fill();
+  c.fillRect(mxp - 0.8, hor - 46, 1.6, 8);
+
+  // ground
+  const gg = c.createLinearGradient(0, hor, 0, H);
+  gg.addColorStop(0, "#151218"); gg.addColorStop(1, "#06070b");
+  c.fillStyle = gg;
+  c.fillRect(0, hor, W, H - hor);
+
+  // the Seine
+  const L = [], R = [];
+  for (let z = 17; z > cam.z + 0.12; z -= 0.12) {
+    const rx = riverX(z);
+    const a = project(cam, rx - 0.15, 0, z), b = project(cam, rx + 0.15, 0, z);
+    if (a && b) { L.push(a); R.push(b); }
+  }
+  if (L.length > 2) {
+    c.beginPath();
+    c.moveTo(L[0].x, L[0].y);
+    for (let i = 1; i < L.length; i++) c.lineTo(L[i].x, L[i].y);
+    for (let i = R.length - 1; i >= 0; i--) c.lineTo(R[i].x, R[i].y);
+    c.closePath();
+    const rg = c.createLinearGradient(0, hor, 0, H);
+    rg.addColorStop(0, "#1c1c28"); rg.addColorStop(1, "#070a14");
+    c.fillStyle = rg;
+    c.fill();
+    // bridges: rows of lamps across the river
+    for (let k = 0; k < 7; k++) {
+      const z = 1.2 + k * 2.1;
+      for (let j = 0; j < 8; j++) {
+        const pr = project(cam, riverX(z) - 0.15 + j * 0.043, 0.01, z);
+        if (pr) { c.fillStyle = "rgba(255,215,150," + clamp(pr.s * 1.2, 0.25, 1) + ")"; const r = clamp(pr.s * 2.2, 0.8, 4); c.fillRect(pr.x, pr.y, r, r); }
+      }
+    }
+    // shimmering reflections
+    c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 90; i++) {
+      const z = cam.z + 0.4 + rand(i * 2.2) * 12;
+      const side = rand(i * 3.3) < 0.5 ? -1 : 1;
+      const pr = project(cam, riverX(z) + side * (0.09 + rand(i) * 0.05), 0, z);
+      if (!pr) continue;
+      const len = clamp(pr.s * 22, 3, 50), shimmer = 0.5 + 0.5 * Math.sin(lt * 6 + i * 1.7);
+      c.fillStyle = "rgba(255,190,110," + (0.12 + 0.18 * shimmer) * clamp(pr.s, 0.3, 1) + ")";
+      c.fillRect(pr.x - 0.8, pr.y, 1.6 + pr.s, len);
+    }
+    c.globalCompositeOperation = "source-over";
+  }
+
+  // city lights (far to near), with distance haze
+  c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < CITY.length; i++) {
+    const L0 = CITY[i];
+    const pr = project(cam, L0.x, 0, L0.z);
+    if (!pr || pr.x < -10 || pr.x > W + 10 || pr.y > H + 10) continue;
+    const dz = L0.z - cam.z;
+    const haze = clamp(1.25 - dz / 14, 0.12, 1);
+    const tw = 0.75 + 0.25 * Math.sin(lt * (2 + L0.tw * 4) + i);
+    const a = Math.min(1, L0.b * haze * tw * 1.35);
+    const r = clamp(pr.s * 2.6, 1.15, 5);
+    const col = L0.col;
+    c.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(3) + ")";
+    c.fillRect(pr.x - r / 2, pr.y - r / 2, r, r);
+    if (r > 2.2 || (i % 6 === 0)) {
+      c.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (a * 0.12).toFixed(3) + ")";
+      c.fillRect(pr.x - r * 2, pr.y - r * 2, r * 4, r * 4);
+    }
+  }
+  c.globalCompositeOperation = "source-over";
+
+  // warm city glow on the horizon
+  const hg = c.createLinearGradient(0, hor - 120, 0, hor + 60);
+  hg.addColorStop(0, "rgba(255,140,60,0)");
+  hg.addColorStop(0.7, "rgba(255,140,60,0.10)");
+  hg.addColorStop(1, "rgba(255,140,60,0)");
+  c.fillStyle = hg;
+  c.fillRect(0, hor - 120, W, 180);
+
+  // the Eiffel Tower (world height 0.72, at x=0.55, z=4.2)
+  const base = project(cam, 0.55, 0, 4.2);
+  if (base) {
+    const hp = 0.72 * base.s * cam.f;
+    glow(c, base.x, base.y - hp * 0.45, hp * 0.9, "rgba(255,170,80,0.55)", 0.55);
+    glow(c, base.x, base.y - hp * 0.05, hp * 0.6, "rgba(255,150,60,0.6)", 0.45);
+    drawTower(c, base.x, base.y, hp, {
+      body: "#5a3a18", bodyAlpha: 0.75, line: "#ffc978", deck: "#ffd690", alpha: 0.9,
+      lit: 1, bulbs: 0.9, t: lt
+    });
+    // beacon on top
+    const ty = base.y - hp;
+    glow(c, base.x, ty, 30 + 6 * Math.sin(lt * 3), "rgba(255,230,190,0.9)", 0.8);
+    // slow rotating searchlight beam
+    const ang = -Math.PI / 2 + Math.sin(lt * 0.45) * 1.1;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    c.translate(base.x, ty);
+    c.rotate(ang);
+    const bg = c.createLinearGradient(0, 0, 900, 0);
+    bg.addColorStop(0, "rgba(255,230,180,0.22)"); bg.addColorStop(1, "rgba(255,230,180,0)");
+    c.fillStyle = bg;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(900, -60); c.lineTo(900, 60); c.closePath(); c.fill();
+    c.restore();
+  }
+
+  // near Haussmann rooftops sliding out of frame as we fly forward
+  const ry = H - 120 + move * 260, rs = 1 + move * 0.35;
+  c.save();
+  c.translate(W / 2, ry); c.scale(rs, rs); c.translate(-W / 2, 0);
+  c.fillStyle = "#050509";
+  c.beginPath();
+  c.moveTo(-200, 400);
+  let x = -200;
+  let k = 0;
+  while (x < W + 200) {
+    const bw = 90 + rand(k * 3.1) * 120, top = -20 - rand(k * 5.7) * 60;
+    c.lineTo(x, top + 30); c.lineTo(x + 18, top); c.lineTo(x + bw - 18, top); c.lineTo(x + bw, top + 30);
+    // chimneys
+    for (let j = 0; j < 3; j++) {
+      const cx2 = x + 25 + rand(k * 7 + j) * (bw - 50);
+      c.lineTo(cx2, top); c.lineTo(cx2, top - 14 - rand(k + j) * 10); c.lineTo(cx2 + 9, top - 14 - rand(k + j) * 10); c.lineTo(cx2 + 9, top);
+    }
+    x += bw; k++;
+  }
+  c.lineTo(W + 200, 400);
+  c.closePath();
+  c.fill();
+  // lit dormer windows
+  x = -200; k = 0;
+  while (x < W + 200) {
+    const bw = 90 + rand(k * 3.1) * 120, top = -20 - rand(k * 5.7) * 60;
+    for (let j = 0; j < 4; j++) {
+      if (rand(k * 13 + j) < 0.45) {
+        c.fillStyle = "rgba(255,190,110," + (0.5 + 0.4 * rand(k + j * 9)) + ")";
+        c.fillRect(x + 14 + j * (bw - 28) / 4, top + 12, 7, 10);
+      }
+    }
+    x += bw; k++;
+  }
+  c.restore();
+
+  // low mist over the city
+  const mg = c.createLinearGradient(0, hor - 30, 0, hor + 140);
+  mg.addColorStop(0, "rgba(90,80,100,0)");
+  mg.addColorStop(0.5, "rgba(90,80,100,0.16)");
+  mg.addColorStop(1, "rgba(90,80,100,0)");
+  c.fillStyle = mg;
+  c.fillRect(0, hor - 30, W, 170);
+}
+
+// =====================================================================
+//  SHOT 2 — dramatic close-up, camera tilts up the tower to its top
+// =====================================================================
+function shot2(c, lt) {
+  const p = clamp(lt / 7.5, 0, 1);
+  const e = ease(p);
+  const h = 2900;
+  const fc = lerp(0.28, 0.955, e);               // which height is centred
+  const zoom = lerp(1.0, 1.12, e);
+  const cx = W * 0.5 + Math.sin(lt * 0.6) * 10;
+  const baseY = H * 0.55 + fc * h;
+
+  // sky — clouds stream downward as the camera climbs
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#04060f"); g.addColorStop(1, "#151a33");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) {
+    const sy = ((rand(i * 2.1) * H * 2 + fc * 900) % (H * 1.2)) - 60;
+    c.fillStyle = "rgba(220,225,255," + (0.15 + 0.4 * rand(i * 3.7)) + ")";
+    c.fillRect(rand(i * 1.3) * W, sy, 1.2, 1.2);
+  }
+  for (let i = 0; i < 6; i++) {
+    const w = 600 + rand(i * 4.1) * 500;
+    const y = ((rand(i * 6.6) * H * 2 + fc * 2600 + lt * 12) % (H + 600)) - 300;
+    const x = rand(i * 2.2) * W + Math.sin(lt * 0.2 + i) * 40;
+    c.save();
+    c.translate(x, y); c.scale(1, 0.25);
+    const cg = c.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    cg.addColorStop(0, "rgba(60,62,90,0.5)"); cg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = cg;
+    c.fillRect(-w / 2, -w / 2, w, w);
+    c.restore();
+  }
+
+  // crossing searchlights behind the tower
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  [[-0.35, 0.7, 0.0], [0.4, 0.55, 1.7]].forEach(function (b) {
+    c.save();
+    c.translate(W * (0.5 + b[0]), H + 40);
+    c.rotate(-Math.PI / 2 + Math.sin(lt * b[1] + b[2]) * 0.45 - b[0] * 0.6);
+    const bg = c.createLinearGradient(0, 0, 1300, 0);
+    bg.addColorStop(0, "rgba(200,210,255,0.16)"); bg.addColorStop(1, "rgba(200,210,255,0)");
+    c.fillStyle = bg;
+    c.beginPath(); c.moveTo(0, -6); c.lineTo(1300, -70); c.lineTo(1300, 70); c.lineTo(0, 6); c.closePath(); c.fill();
+    c.restore();
+  });
+  c.restore();
+
+  c.save();
+  c.translate(W / 2, H / 2);
+  c.scale(zoom, zoom);
+  c.rotate(Math.sin(lt * 0.35) * 0.012 - 0.01);
+  c.translate(-W / 2, -H / 2);
+
+  glow(c, cx, H * 0.6, 700, "rgba(255,150,60,0.35)", 0.6);
+  drawTower(c, cx, baseY, h, {
+    body: "#2a1a0b", bodyAlpha: 0.72, line: "#f0b35c", deck: "#24160a", trim: "#ffcf86", windows: "rgba(255,214,140,0.9)", alpha: 0.9,
+    lit: 0.8, bulbs: 0.75, t: lt, glowLine: "rgba(255,170,70,1)"
+  });
+  // light pooling up from the floodlights (warm at bottom, fading as we climb)
+  const ug = c.createLinearGradient(0, H, 0, 0);
+  ug.addColorStop(0, "rgba(255,150,60," + (0.25 * (1 - e)) + ")");
+  ug.addColorStop(1, "rgba(255,150,60,0)");
+  c.fillStyle = ug;
+  c.fillRect(-100, 0, W + 200, H);
+
+  // beacon flare when the top arrives
+  const topY = baseY - h;
+  const flare = smooth((p - 0.7) / 0.25);
+  if (flare > 0) {
+    glow(c, cx, topY + 20, 260, "rgba(255,235,200,0.9)", 0.7 * flare);
+    glow(c, cx, topY + 20, 60, "rgba(255,255,240,1)", 0.9 * flare);
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = 0.35 * flare;
+    const fl = c.createLinearGradient(cx - 600, 0, cx + 600, 0);
+    fl.addColorStop(0, "rgba(255,200,140,0)"); fl.addColorStop(0.5, "rgba(255,220,170,1)"); fl.addColorStop(1, "rgba(255,200,140,0)");
+    c.fillStyle = fl;
+    c.fillRect(cx - 600, topY + 18, 1200, 3);
+    c.restore();
+  }
+  c.restore();
+
+  // drifting mist in front
+  for (let i = 0; i < 4; i++) {
+    const y = ((rand(i * 9.1) * H + fc * 1800 * (0.6 + rand(i) * 0.6)) % (H + 400)) - 200;
+    const mg = c.createLinearGradient(0, y - 120, 0, y + 120);
+    mg.addColorStop(0, "rgba(120,110,130,0)"); mg.addColorStop(0.5, "rgba(120,110,130,0.10)"); mg.addColorStop(1, "rgba(120,110,130,0)");
+    c.fillStyle = mg;
+    c.fillRect(0, y - 120, W, 240);
+  }
+}
+
+// =====================================================================
+//  SHOT 3 — silhouette of a well-dressed man in a 1920s suit and hat
+// =====================================================================
+function manPath(c) {
+  // local coords: head centre near (0,0); coat extends down to y=640.
+  // Head is turned three-quarters to the right; the face stays in shadow.
+  c.beginPath();
+  // overcoat with turned-up collar and a V opening at the throat
+  c.moveTo(-52, 58);
+  c.bezierCurveTo(-70, 96, -150, 112, -228, 160);
+  c.bezierCurveTo(-268, 200, -280, 300, -292, 640);
+  c.lineTo(292, 640);
+  c.bezierCurveTo(280, 300, 268, 200, 228, 160);
+  c.bezierCurveTo(150, 112, 80, 98, 58, 60);
+  c.lineTo(30, 104); c.lineTo(0, 120); c.lineTo(-26, 104);
+  c.closePath();
+  // head + neck in one outline
+  c.moveTo(-28, 112);
+  c.bezierCurveTo(-34, 80, -50, 56, -50, 20);
+  c.bezierCurveTo(-52, -10, -46, -36, -38, -46);
+  c.lineTo(40, -46);
+  c.bezierCurveTo(46, -32, 47, -18, 50, -8);   // forehead + brow
+  c.lineTo(62, 12);                            // nose
+  c.lineTo(51, 19);
+  c.lineTo(54, 27); c.lineTo(50, 33);          // lips
+  c.bezierCurveTo(53, 42, 52, 50, 44, 58);     // chin
+  c.bezierCurveTo(36, 66, 28, 72, 26, 90);     // jaw → throat
+  c.lineTo(28, 112);
+  c.closePath();
+  // fedora: brim + pinched crown, tipped forward
+  c.save(); c.rotate(-0.07);
+  c.ellipse(6, -40, 120, 18, 0, 0, Math.PI * 2);
+  c.moveTo(-64, -44);
+  c.bezierCurveTo(-68, -82, -58, -114, -30, -120);
+  c.quadraticCurveTo(0, -106, 30, -120);
+  c.bezierCurveTo(60, -114, 72, -82, 68, -44);
+  c.closePath();
+  c.restore();
+}
+
+const RIM = document.createElement("canvas"), ERO = document.createElement("canvas");
+RIM.width = ERO.width = W; RIM.height = ERO.height = H;
+const rctx = RIM.getContext("2d"), ectx = ERO.getContext("2d");
+function rimLight(c, flick) {
+  // Rim = silhouette minus its own erosion, so only the true outer edge glows.
+  const m = c.getTransform();
+  c.save();
+  manPath(c);
+  c.fillStyle = "#020203";
+  c.fill();
+  c.restore();
+  [[9, 0.22], [2.6, 1]].forEach(function (pass) {
+    const r = pass[0];
+    ectx.setTransform(1, 0, 0, 1, 0, 0);
+    ectx.globalCompositeOperation = "source-over";
+    ectx.clearRect(0, 0, W, H);
+    ectx.setTransform(m);
+    manPath(ectx); ectx.fillStyle = "#000"; ectx.fill();
+    ectx.globalCompositeOperation = "destination-in";
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      ectx.setTransform(1, 0, 0, 1, Math.cos(a) * r, Math.sin(a) * r);
+      ectx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+      manPath(ectx); ectx.fill();
+    }
+    rctx.setTransform(1, 0, 0, 1, 0, 0);
+    rctx.globalCompositeOperation = "source-over";
+    rctx.clearRect(0, 0, W, H);
+    rctx.setTransform(m);
+    const g = rctx.createLinearGradient(-280, 0, 160, 0);
+    g.addColorStop(0, "rgba(120,150,215,0.85)");
+    g.addColorStop(0.45, "rgba(120,150,215,0)");
+    g.addColorStop(0.62, "rgba(255,185,110,0)");
+    g.addColorStop(0.82, "rgba(255,185,110,1)");
+    g.addColorStop(1, "rgba(255,200,130,1)");
+    manPath(rctx); rctx.fillStyle = g; rctx.fill();
+    rctx.setTransform(1, 0, 0, 1, 0, 0);
+    rctx.globalCompositeOperation = "destination-out";
+    rctx.drawImage(ERO, 0, 0);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = pass[1] * flick;
+    c.globalCompositeOperation = "lighter";
+    c.drawImage(RIM, 0, 0);
+    c.restore();
+  });
+}
+
+function shot3(c, lt) {
+  const p = clamp(lt / 3.4, 0, 1);
+  const zoom = lerp(1.0, 1.1, p) + Math.pow(smooth((lt - 2.75) / 0.25), 2) * 0.35; // whip-in at the end
+  const flick = 0.85 + 0.15 * noise1(lt * 9) + 0.05 * Math.sin(lt * 31);
+
+  // foggy night street, cool blue
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#070a12"); g.addColorStop(1, "#141a26");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+
+  c.save();
+  c.translate(W / 2, H / 2); c.scale(zoom, zoom); c.translate(-W / 2, -H / 2);
+
+  // faraway tower ghosting through the fog
+  drawTower(c, W * 0.2, H * 0.98, 640, { body: "#4b5468", bodyAlpha: 0.6, line: "#6c7690", alpha: 0.7, lit: 0, opacity: 0.13 });
+
+  // bokeh street lamps in the distance
+  for (let i = 0; i < 14; i++) {
+    const bx = rand(i * 3.3) * W, by = H * (0.45 + rand(i * 4.7) * 0.25);
+    const r = 10 + rand(i * 6.1) * 26;
+    glow(c, bx + Math.sin(lt * 0.4 + i) * 6, by, r, i % 3 ? "rgba(255,180,100,0.35)" : "rgba(150,180,255,0.3)", 0.6);
+  }
+
+  // gas lamp, upper right — the key back-light
+  const lx = W * 0.79, ly = H * 0.2;
+  c.fillStyle = "#06070a";
+  c.fillRect(lx - 4, ly + 30, 8, H);
+  c.beginPath(); c.moveTo(lx - 22, ly - 10); c.lineTo(lx + 22, ly - 10); c.lineTo(lx + 14, ly + 32); c.lineTo(lx - 14, ly + 32); c.closePath(); c.fill();
+  c.fillStyle = "rgba(255,206,130," + (0.85 * flick) + ")";
+  c.fillRect(lx - 12, ly - 4, 24, 30);
+  glow(c, lx, ly + 10, 380, "rgba(255,170,90,0.55)", 0.75 * flick);
+  glow(c, lx, ly + 10, 90, "rgba(255,220,160,0.9)", 0.8 * flick);
+  // halo of light behind the man's head
+  glow(c, W * 0.52, H * 0.33, 330, "rgba(160,170,200,0.32)", 0.7);
+
+  // ----- the man
+  const mx = W * 0.47 + lerp(10, -10, p), my = H * 0.34, ms = 0.95;
+  c.save();
+  c.translate(mx, my); c.scale(ms, ms);
+
+  rimLight(c, flick);
+
+  // suit details catching a whisper of light: lapels, shirt, tie, hat band
+  c.strokeStyle = "rgba(255,190,120," + (0.22 * flick) + ")";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(30, 106); c.lineTo(84, 220); c.lineTo(26, 340);
+  c.moveTo(-26, 106); c.lineTo(-80, 220); c.lineTo(-22, 340);
+  c.stroke();
+  c.fillStyle = "rgba(90,95,110,0.35)";               // shirt front in deep shadow
+  c.beginPath(); c.moveTo(-24, 108); c.lineTo(28, 108); c.lineTo(0, 124); c.closePath(); c.fill();
+  c.fillStyle = "#050506";                            // tie
+  c.beginPath(); c.moveTo(-6, 108); c.lineTo(8, 108); c.lineTo(6, 121); c.lineTo(-4, 121); c.closePath(); c.fill();
+  c.fillStyle = "rgba(255,200,140,0.5)";              // pocket square
+  c.beginPath(); c.moveTo(118, 236); c.lineTo(150, 230); c.lineTo(146, 244); c.lineTo(122, 246); c.closePath(); c.fill();
+  c.save(); c.rotate(-0.08);
+  c.strokeStyle = "rgba(255,190,120," + (0.35 * flick) + ")";
+  c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(-64, -54); c.lineTo(68, -54); c.stroke();
+  c.restore();
+
+  // cigarette with a breathing ember (it flares on "Victor Lustig")
+  const drag = smooth((lt - 0.6) / 0.5) * (1 - smooth((lt - 1.6) / 0.8));
+  const ember = 0.45 + 0.55 * drag + 0.08 * Math.sin(lt * 12);
+  c.strokeStyle = "rgba(230,225,215,0.85)";
+  c.lineWidth = 4;
+  c.beginPath(); c.moveTo(52, 30); c.lineTo(98, 42); c.stroke();
+  glow(c, 100, 43, 26 + 40 * drag, "rgba(255,110,40,0.95)", ember);
+  c.fillStyle = "rgba(255," + Math.floor(120 + 100 * drag) + ",60,1)";
+  c.beginPath(); c.arc(100, 43, 3.2, 0, Math.PI * 2); c.fill();
+  // ember light kissing the jaw / chin (face stays mostly hidden)
+  c.save();
+  manPath(c); c.clip();
+  const fg = c.createRadialGradient(96, 42, 0, 96, 42, 80);
+  fg.addColorStop(0, "rgba(255,120,50," + (0.45 * ember) + ")");
+  fg.addColorStop(1, "rgba(255,120,50,0)");
+  c.fillStyle = fg;
+  c.fillRect(-10, -10, 140, 140);
+  c.restore();
+  c.restore();
+
+  // smoke curling up from the ember
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 70; i++) {
+    const age = ((lt * 0.35 + i / 70) % 1);
+    const sx = mx + (100 + Math.sin(age * 9 + i * 0.3 + lt) * 30 * age + age * 60) * ms;
+    const sy = my + (43 - age * 330) * ms;
+    const r = 6 + age * 38;
+    const a = 0.07 * (1 - age) * smooth(age * 6);
+    const sg = c.createRadialGradient(sx, sy, 0, sx, sy, r);
+    sg.addColorStop(0, "rgba(200,205,220," + a + ")"); sg.addColorStop(1, "rgba(200,205,220,0)");
+    c.fillStyle = sg;
+    c.fillRect(sx - r, sy - r, r * 2, r * 2);
+  }
+  c.restore();
+  c.restore();
+
+  // rolling fog in front
+  for (let i = 0; i < 5; i++) {
+    const fx = ((lt * (18 + i * 9) + rand(i) * W) % (W + 800)) - 400;
+    const fy = H * (0.6 + rand(i * 2.7) * 0.4);
+    c.save();
+    c.translate(fx, fy); c.scale(1, 0.3);
+    const fgc = c.createRadialGradient(0, 0, 0, 0, 0, 420);
+    fgc.addColorStop(0, "rgba(120,130,150,0.18)"); fgc.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = fgc;
+    c.fillRect(-420, -420, 840, 840);
+    c.restore();
+  }
+
+  // documentary lower third
+  const lt3 = smooth((lt - 0.75) / 0.5) * (1 - smooth((lt - 2.7) / 0.3));
+  if (lt3 > 0) {
+    c.save();
+    c.globalAlpha = lt3;
+    const x0 = 90 - (1 - lt3) * 20, y0 = H - 168;
+    c.fillStyle = "#c9a45c";
+    c.fillRect(x0, y0 - 34, 3, 64);
+    c.textAlign = "left";
+    c.fillStyle = "#f4ead2";
+    c.font = "600 30px Georgia, serif";
+    if ("letterSpacing" in c) c.letterSpacing = "4px";
+    c.fillText("VICTOR LUSTIG", x0 + 18, y0);
+    c.fillStyle = "rgba(230,215,185,0.8)";
+    c.font = "italic 17px Georgia, serif";
+    if ("letterSpacing" in c) c.letterSpacing = "1px";
+    c.fillText("Con artist  ·  1890 – 1947", x0 + 19, y0 + 26);
+    c.restore();
+  }
+}
+
+// =====================================================================
+//  SHOT 4 — an old photograph of the tower (sepia print, grain, dust)
+// =====================================================================
+const PHOTO = document.createElement("canvas");
+PHOTO.width = 1100; PHOTO.height = 720;
+(function paintPhoto() {
+  const c = PHOTO.getContext("2d"), w = PHOTO.width, h = PHOTO.height;
+  // sky, uneven exposure
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#b49a74"); g.addColorStop(0.55, "#dcc8a2"); g.addColorStop(1, "#c8b088");
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6; i++) {
+    const cx = rand(i * 2.4) * w, cy = rand(i * 3.1) * h * 0.5;
+    const cg = c.createRadialGradient(cx, cy, 0, cx, cy, 260);
+    cg.addColorStop(0, "rgba(240,228,200,0.35)"); cg.addColorStop(1, "rgba(240,228,200,0)");
+    c.fillStyle = cg; c.fillRect(0, 0, w, h);
+  }
+  // distant haze line of buildings
+  c.fillStyle = "rgba(120,98,70,0.55)";
+  for (let x = 0; x < w; x += 18) {
+    const bh = 18 + rand(x * 0.37) * 26;
+    c.fillRect(x, h * 0.8 - bh, 19, bh + 10);
+  }
+  // the tower
+  drawTower(c, w * 0.5, h * 0.86, h * 0.8, {
+    body: "#4a3824", bodyAlpha: 0.72, line: "#2e2216", deck: "#2e2216", alpha: 0.85, lit: 0
+  });
+  // Champ de Mars: lawns, paths, trees, strollers, an old car
+  c.fillStyle = "#7d6646"; c.fillRect(0, h * 0.84, w, h * 0.16);
+  c.fillStyle = "#a48a62";
+  c.beginPath(); c.moveTo(w * 0.42, h * 0.86); c.lineTo(w * 0.58, h * 0.86); c.lineTo(w * 0.78, h); c.lineTo(w * 0.22, h); c.closePath(); c.fill();
+  for (let i = 0; i < 46; i++) {
+    const side = i % 2 ? 1 : -1;
+    const tx = w * 0.5 + side * (w * 0.2 + rand(i * 2.9) * w * 0.32);
+    const ty = h * (0.84 + rand(i * 4.3) * 0.05);
+    const r = 14 + rand(i * 6.7) * 22;
+    c.fillStyle = "rgba(58,44,30," + (0.75 + rand(i) * 0.25) + ")";
+    c.beginPath(); c.arc(tx, ty - r * 0.6, r, 0, Math.PI * 2); c.arc(tx + r * 0.6, ty - r * 0.3, r * 0.8, 0, Math.PI * 2); c.fill();
+    c.fillRect(tx - 1.5, ty - r * 0.2, 3, r * 0.6);
+  }
+  for (let i = 0; i < 22; i++) {
+    const px = w * (0.32 + rand(i * 5.1) * 0.36), py = h * (0.9 + rand(i * 7.3) * 0.08);
+    const s = 0.7 + (py / h - 0.9) * 6;
+    c.fillStyle = "#2a1f14";
+    c.fillRect(px - 2 * s, py - 14 * s, 4 * s, 14 * s);     // body
+    c.beginPath(); c.arc(px, py - 16 * s, 2.4 * s, 0, Math.PI * 2); c.fill();
+    if (rand(i * 3) < 0.6) c.fillRect(px - 3.5 * s, py - 18.5 * s, 7 * s, 1.6 * s); // hat brim
+    else { c.beginPath(); c.moveTo(px - 4 * s, py); c.lineTo(px + 4 * s, py); c.lineTo(px, py - 12 * s); c.fill(); } // dress
+  }
+  c.fillStyle = "#231a11";
+  const carX = w * 0.68, carY = h * 0.955;
+  c.fillRect(carX, carY - 16, 54, 12); c.fillRect(carX + 8, carY - 28, 26, 13);
+  c.beginPath(); c.arc(carX + 10, carY - 3, 5, 0, Math.PI * 2); c.arc(carX + 44, carY - 3, 5, 0, Math.PI * 2); c.fill();
+  // lens softness + vignette baked into the print
+  const v = c.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, w * 0.7);
+  v.addColorStop(0, "rgba(60,40,20,0)"); v.addColorStop(1, "rgba(60,40,20,0.65)");
+  c.fillStyle = v; c.fillRect(0, 0, w, h);
+  // age stains + creases
+  for (let i = 0; i < 9; i++) {
+    const sx = rand(i * 8.8) * w, sy = rand(i * 9.9) * h, r = 30 + rand(i * 4.4) * 90;
+    const sg = c.createRadialGradient(sx, sy, r * 0.6, sx, sy, r);
+    sg.addColorStop(0, "rgba(140,110,70,0.05)"); sg.addColorStop(0.9, "rgba(110,80,40,0.16)"); sg.addColorStop(1, "rgba(110,80,40,0)");
+    c.fillStyle = sg; c.fillRect(sx - r, sy - r, r * 2, r * 2);
+  }
+  c.strokeStyle = "rgba(250,240,220,0.35)"; c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(0, h * 0.37); c.bezierCurveTo(w * 0.3, h * 0.35, w * 0.6, h * 0.41, w, h * 0.38); c.stroke();
+  c.beginPath(); c.moveTo(w * 0.83, 0); c.lineTo(w * 0.86, h); c.stroke();
+})();
+
+function shot4(c, lt) {
+  const p = clamp(lt / 4, 0, 1);
+  // dark desk / archive background
+  c.fillStyle = "#0b0805";
+  c.fillRect(0, 0, W, H);
+  glow(c, W / 2, H / 2, 800, "rgba(120,90,50,0.35)", 0.6);
+
+  const zoom = lerp(0.84, 1.16, ease(p) * 0.6 + p * 0.4);
+  const weaveX = (rand(Math.floor(lt * 24)) - 0.5) * 1.6, weaveY = (rand(Math.floor(lt * 24) + 7) - 0.5) * 1.6;
+  c.save();
+  c.translate(W / 2 + weaveX, H / 2 + weaveY);
+  c.rotate(lerp(-0.035, -0.008, p));
+  c.scale(zoom, zoom);
+  // print with a cream border and soft shadow
+  const pw = PHOTO.width * 0.92, ph = PHOTO.height * 0.92, b = 26;
+  c.fillStyle = "rgba(0,0,0,0.6)";
+  c.fillRect(-pw / 2 - b + 14, -ph / 2 - b + 18, pw + b * 2, ph + b * 2);
+  c.fillStyle = "#e6dac0";
+  c.fillRect(-pw / 2 - b, -ph / 2 - b, pw + b * 2, ph + b * 2 + 34);
+  c.drawImage(PHOTO, -pw / 2, -ph / 2, pw, ph);
+  c.fillStyle = "rgba(70,50,30,0.75)";
+  c.font = "italic 22px Georgia, serif";
+  c.textAlign = "left";
+  c.fillText("Paris — 1925", -pw / 2 + 4, ph / 2 + 30);
+  c.restore();
+
+  // projector / film damage
+  const fr = Math.floor(lt * 24);
+  c.save();
+  for (let i = 0; i < 3; i++) {
+    if (rand(fr * 3 + i) < 0.5) continue;
+    const sx = rand(fr * 7 + i) * W;
+    c.strokeStyle = "rgba(255,245,225," + (0.12 + rand(fr + i) * 0.2) + ")";
+    c.lineWidth = 0.8 + rand(fr * 5 + i);
+    c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx + (rand(fr + i * 3) - 0.5) * 20, H); c.stroke();
+  }
+  for (let i = 0; i < 14; i++) {
+    const dx = rand(fr * 11 + i) * W, dy = rand(fr * 13 + i) * H;
+    c.fillStyle = rand(fr + i * 17) < 0.5 ? "rgba(20,14,8,0.55)" : "rgba(255,245,220,0.35)";
+    c.beginPath(); c.arc(dx, dy, 0.6 + rand(fr * 3 + i) * 2.2, 0, Math.PI * 2); c.fill();
+  }
+  // exposure flicker
+  c.fillStyle = "rgba(0,0,0," + (0.05 + 0.08 * rand(fr * 19)) + ")";
+  c.fillRect(0, 0, W, H);
+  c.restore();
+  // sepia wash over everything
+  c.save();
+  c.globalCompositeOperation = "multiply";
+  c.fillStyle = "rgba(255,226,180,0.55)";
+  c.fillRect(0, 0, W, H);
+  c.restore();
+}
+
+// =====================================================================
+//  TITLE CARD
+// =====================================================================
+function spaced(c, txt, x, y, spacing) {
+  if ("letterSpacing" in c) {
+    c.letterSpacing = spacing + "px";
+    c.textAlign = "center";
+    c.fillText(txt, x + spacing / 2, y);
+    c.letterSpacing = "0px";
+    return;
+  }
+  // fallback: place letters manually
+  let total = 0;
+  for (const ch of txt) total += c.measureText(ch).width + spacing;
+  total -= spacing;
+  let cx = x - total / 2;
+  c.textAlign = "left";
+  for (const ch of txt) { c.fillText(ch, cx, y); cx += c.measureText(ch).width + spacing; }
+}
+
+function titleCard(c, lt) {
+  c.fillStyle = "#000";
+  c.fillRect(0, 0, W, H);
+  if (lt < 0) return;
+  const a = smooth(lt / 1.2);
+  const track = lerp(10, 16, clamp(lt / 4, 0, 1));
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = "#e9dfc8";
+  c.font = "400 30px Georgia, 'Times New Roman', serif";
+  spaced(c, "THE MAN WHO SOLD", W / 2, H / 2 - 62, track * 0.9);
+  c.font = "700 62px Georgia, 'Times New Roman', serif";
+  spaced(c, "THE EIFFEL TOWER", W / 2, H / 2 + 16, track * 0.75);
+  // TWICE in gold, arriving a beat later
+  const b = smooth((lt - 0.7) / 0.9);
+  c.globalAlpha = b;
+  const gg = c.createLinearGradient(0, H / 2 + 40, 0, H / 2 + 100);
+  gg.addColorStop(0, "#f3d48c"); gg.addColorStop(1, "#b98a3a");
+  c.fillStyle = gg;
+  c.font = "700 54px Georgia, 'Times New Roman', serif";
+  spaced(c, "TWICE", W / 2, H / 2 + 96, track * 1.6);
+  // thin gold rules
+  c.fillStyle = "rgba(201,164,92," + (0.8 * a) + ")";
+  const rw = lerp(0, 300, smooth((lt - 0.3) / 1.4));
+  c.fillRect(W / 2 - rw, H / 2 - 112, rw * 2, 1.5);
+  c.fillRect(W / 2 - rw, H / 2 + 128, rw * 2, 1.5);
+  c.restore();
+  // gentle glint across TWICE
+  const gx = lerp(-200, W + 200, clamp((lt - 1.8) / 1.4, 0, 1));
+  if (lt > 1.8 && lt < 3.2) glow(c, gx, H / 2 + 78, 90, "rgba(255,235,180,0.5)", 0.5);
+}
+
+// =====================================================================
+//  SUBTITLES
+// =====================================================================
+function wrap(c, txt, maxW) {
+  const words = txt.split(" "), lines = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? line + " " + w : w;
+    if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function subtitles(c, t) {
+  if (!showSubs) return;
+  for (const n of NARRATION) {
+    if (t < n.t || t > n.end) continue;
+    const a = smooth((t - n.t) / 0.25) * (1 - smooth((t - n.end + 0.25) / 0.25));
+    c.save();
+    c.globalAlpha = a;
+    c.font = "26px Georgia, 'Times New Roman', serif";
+    c.textAlign = "center";
+    const lines = wrap(c, n.text, 980);
+    lines.forEach(function (ln, i) {
+      const y = H - 62 - (lines.length - 1 - i) * 34;
+      c.lineWidth = 5; c.lineJoin = "round";
+      c.strokeStyle = "rgba(0,0,0,0.75)";
+      c.strokeText(ln, W / 2, y);
+      c.fillStyle = "#f6efe0";
+      c.fillText(ln, W / 2, y);
+    });
+    c.restore();
+  }
+}
+
+// =====================================================================
+//  COMPOSITING / EDIT
+// =====================================================================
+const BUF = document.createElement("canvas");
+BUF.width = W; BUF.height = H;
+const bctx = BUF.getContext("2d");
+
+function render(t) {
+  ctx.save();
+  if (t < BLACK) {
+    if (t < S2) {
+      shot1(ctx, t - S1);
+    } else if (t < S2 + 0.9) {                 // slow dissolve into the close-up
+      shot1(ctx, t - S1);
+      bctx.clearRect(0, 0, W, H);
+      shot2(bctx, t - S2);
+      ctx.globalAlpha = smooth((t - S2) / 0.9);
+      ctx.drawImage(BUF, 0, 0);
+      ctx.globalAlpha = 1;
+    } else if (t < S3) {
+      shot2(ctx, t - S2);
+    } else if (t < S4) {
+      shot3(ctx, t - S3);
+    } else {
+      shot4(ctx, t - S4);
+    }
+
+    // dip to black between shot 2 and shot 3
+    const dip = Math.max(
+      smooth((t - (S3 - 0.5)) / 0.5) * (t < S3 ? 1 : 0),
+      t >= S3 ? 1 - smooth((t - S3) / 0.6) : 0
+    );
+    if (dip > 0) { ctx.fillStyle = "rgba(0,0,0," + dip + ")"; ctx.fillRect(0, 0, W, H); }
+
+    // magnesium-flash white pop into the photograph
+    if (t >= S4 - 0.06 && t < S4 + 0.6) {
+      const f = t < S4 ? (t - (S4 - 0.06)) / 0.06 : 1 - smooth((t - S4) / 0.6);
+      ctx.fillStyle = "rgba(255,250,240," + clamp(f, 0, 1) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // fade in from black at the very start
+    if (t < 0.8) { ctx.fillStyle = "rgba(0,0,0," + (1 - smooth(t / 0.8)) + ")"; ctx.fillRect(0, 0, W, H); }
+
+    vignette(ctx, t >= S4 ? 0.8 : 0.6);
+    grain(ctx, t, t >= S4 ? 0.22 : 0.09);
+    subtitles(ctx, t);
+  } else {
+    titleCard(ctx, t - TITLE);                 // hard cut to black, then the title
+    grain(ctx, t, 0.07);
+  }
+  ctx.restore();
+}
+
+// =====================================================================
+//  SOUND — score + sound design (Web Audio), narrator (speech synthesis)
+// =====================================================================
+const AudioCtor = window.AudioContext || window.webkitAudioContext;
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function makeNoise(ac, seconds, brown) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+  }
+  return buf;
+}
+function makeImpulse(ac, seconds, decay) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  return buf;
+}
+
+// Builds the full 25-second soundtrack on any AudioContext (live or offline).
+// t0 = context time that corresponds to story second 0.
+function scoreRun(ac, out, t0) {
+  const white = makeNoise(ac, 2, false), brown = makeNoise(ac, 4, true);
+  const verb = ac.createConvolver();
+  verb.buffer = makeImpulse(ac, 4.5, 2.6);
+  const verbIn = ac.createGain(); verbIn.gain.value = 1;
+  verbIn.connect(verb); verb.connect(out);
+
+  // two buses: everything before the hard cut, and the title hit after it
+  const main = ac.createGain(); main.connect(out);
+  const mainSend = ac.createGain(); mainSend.gain.value = 0.35; main.connect(mainSend); mainSend.connect(verbIn);
+  main.gain.setValueAtTime(1, t0);
+  main.gain.setValueAtTime(1, t0 + BLACK - 0.02);
+  main.gain.linearRampToValueAtTime(0, t0 + BLACK);       // CUT TO BLACK = cut the sound
+  const title = ac.createGain(); title.connect(out);
+  const titleSend = ac.createGain(); titleSend.gain.value = 0.7; title.connect(titleSend); titleSend.connect(verbIn);
+
+  const T = function (s) { return t0 + s; };
+
+  function osc(type, f, start, stop, gainNode) {
+    const o = ac.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(f, start);
+    o.connect(gainNode); o.start(start); o.stop(stop);
+    return o;
+  }
+  function env(g, start, a, peak, hold, rel) {
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(peak, start + a);
+    g.gain.setValueAtTime(peak, start + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + a + hold + rel);
+  }
+  function noiseSrc(buf, start, stop, filterType, f, q, gain, dest) {
+    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+    const fl = ac.createBiquadFilter(); fl.type = filterType; fl.frequency.setValueAtTime(f, start); if (q) fl.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(gain, start);
+    s.connect(fl); fl.connect(g); g.connect(dest);
+    s.start(start, Math.random()); s.stop(stop);
+    return { f: fl, g: g };
+  }
+
+  // ---- low cello-like drone (D) under shots 1–2, swelling
+  const droneF = ac.createBiquadFilter(); droneF.type = "lowpass"; droneF.Q.value = 2;
+  droneF.frequency.setValueAtTime(140, T(0));
+  droneF.frequency.linearRampToValueAtTime(260, T(S2));
+  droneF.frequency.linearRampToValueAtTime(900, T(S3 - 0.1));
+  const droneG = ac.createGain();
+  droneG.gain.setValueAtTime(0.0001, T(0));
+  droneG.gain.linearRampToValueAtTime(0.16, T(2.5));
+  droneG.gain.linearRampToValueAtTime(0.26, T(S3 - 0.2));
+  droneG.gain.linearRampToValueAtTime(0.0001, T(S3));
+  droneF.connect(droneG); droneG.connect(main);
+  [38, 38.08, 45, 50.03].forEach(function (m) { osc("sawtooth", mtof(m), T(0), T(S3 + 0.1), droneF); });
+
+  // ---- night city ambience + distant wind
+  const amb = noiseSrc(brown, T(0), T(S3), "lowpass", 380, 0, 0.0001, main);
+  amb.g.gain.linearRampToValueAtTime(0.10, T(1.5));
+  amb.g.gain.linearRampToValueAtTime(0.06, T(S2 + 1));
+  amb.g.gain.linearRampToValueAtTime(0.0001, T(S3));
+  const wind = noiseSrc(white, T(0), T(S3), "bandpass", 500, 0.8, 0.0001, main);
+  wind.g.gain.linearRampToValueAtTime(0.035, T(3));
+  wind.g.gain.linearRampToValueAtTime(0.06, T(S3 - 1));
+  wind.g.gain.linearRampToValueAtTime(0.0001, T(S3));
+  wind.f.frequency.linearRampToValueAtTime(1400, T(S3));
+
+  // ---- distant church bell over Paris
+  [1.2, 3.7].forEach(function (s, i) {
+    const g = ac.createGain(); g.connect(main);
+    env(g, T(s), 0.005, 0.05 - i * 0.015, 0, 3.5);
+    [1, 2.0, 2.76, 5.4].forEach(function (r, k) { osc("sine", mtof(57) * r, T(s), T(s + 4), g); });
+  });
+
+  // ---- shot 2: pulsing low strings accelerate, high tremolo builds
+  let s = S2 + 0.2, step = 0.5;
+  while (s < S3 - 0.15) {
+    const g = ac.createGain();
+    const f = ac.createBiquadFilter(); f.type = "lowpass";
+    const prog = (s - S2) / (S3 - S2);
+    f.frequency.value = 300 + 1400 * prog;
+    f.connect(g); g.connect(main);
+    env(g, T(s), 0.01, 0.10 + 0.12 * prog, 0.05, 0.22);
+    osc("sawtooth", mtof(38), T(s), T(s + 0.4), f);
+    osc("sawtooth", mtof(50), T(s), T(s + 0.4), f);
+    s += step;
+    if (s > S2 + 3.5) step = 0.25;
+  }
+  const trem = ac.createGain(); trem.connect(main);
+  trem.gain.setValueAtTime(0.0001, T(S2 + 1));
+  trem.gain.linearRampToValueAtTime(0.05, T(S3 - 0.3));
+  trem.gain.linearRampToValueAtTime(0.0001, T(S3));
+  const tremLfo = ac.createGain(); tremLfo.gain.value = 0.5;
+  const tremAmp = ac.createGain(); tremAmp.gain.value = 0.5;
+  osc("sine", 9, T(S2 + 1), T(S3), tremLfo); tremLfo.connect(tremAmp.gain);
+  tremAmp.connect(trem);
+  const tremF = ac.createBiquadFilter(); tremF.type = "lowpass"; tremF.frequency.value = 3000; tremF.connect(tremAmp);
+  [62, 65, 69, 74].forEach(function (m) { osc("sawtooth", mtof(m), T(S2 + 1), T(S3), tremF); });
+
+  // ---- riser into the reveal
+  const rise = noiseSrc(white, T(S3 - 3), T(S3), "highpass", 400, 0, 0.0001, main);
+  rise.f.frequency.exponentialRampToValueAtTime(6000, T(S3 - 0.05));
+  rise.g.gain.exponentialRampToValueAtTime(0.12, T(S3 - 0.05));
+  const rg = ac.createGain(); rg.connect(main);
+  rg.gain.setValueAtTime(0.0001, T(S3 - 3)); rg.gain.exponentialRampToValueAtTime(0.06, T(S3 - 0.05)); rg.gain.linearRampToValueAtTime(0.0001, T(S3));
+  const ro = osc("sine", 180, T(S3 - 3), T(S3), rg); ro.frequency.exponentialRampToValueAtTime(900, T(S3));
+
+  // ---- shot 3: BRAAM + sub boom, then a ticking clock
+  const braF = ac.createBiquadFilter(); braF.type = "lowpass"; braF.Q.value = 3;
+  braF.frequency.setValueAtTime(1400, T(S3)); braF.frequency.exponentialRampToValueAtTime(180, T(S3 + 2.6));
+  const braG = ac.createGain(); braF.connect(braG); braG.connect(main);
+  env(braG, T(S3), 0.03, 0.32, 0.25, 2.6);
+  [26, 26.1, 38, 38.12, 45, 50].forEach(function (m) { osc("sawtooth", mtof(m), T(S3), T(S3 + 3.2), braF); });
+  const boomG = ac.createGain(); boomG.connect(main);
+  env(boomG, T(S3), 0.005, 0.7, 0, 1.8);
+  const boom = osc("sine", 70, T(S3), T(S3 + 2), boomG); boom.frequency.exponentialRampToValueAtTime(30, T(S3 + 1.5));
+  for (let k = 0; k < 6; k++) {
+    const ts = S3 + 0.5 + k * 0.5;
+    const g = ac.createGain(); g.connect(main);
+    env(g, T(ts), 0.001, k % 2 ? 0.05 : 0.07, 0, 0.05);
+    const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = k % 2 ? 2400 : 3200; bp.Q.value = 6;
+    bp.connect(g);
+    const src = ac.createBufferSource(); src.buffer = white; src.connect(bp); src.start(T(ts)); src.stop(T(ts + 0.08));
+  }
+  // heartbeat-low pulse under the name
+  [S3 + 0.4, S3 + 0.68, S3 + 1.5, S3 + 1.78].forEach(function (ts, i) {
+    const g = ac.createGain(); g.connect(main);
+    env(g, T(ts), 0.004, i % 2 ? 0.25 : 0.35, 0, 0.25);
+    const o = osc("sine", 62, T(ts), T(ts + 0.3), g); o.frequency.exponentialRampToValueAtTime(38, T(ts + 0.25));
+  });
+  // cigarette crackle on the drag
+  const crack = noiseSrc(white, T(S3 + 0.6), T(S3 + 1.4), "highpass", 3000, 0, 0.0001, main);
+  crack.g.gain.linearRampToValueAtTime(0.03, T(S3 + 0.9)); crack.g.gain.linearRampToValueAtTime(0.0001, T(S3 + 1.4));
+
+  // ---- whoosh into the flash, then the magnesium flash "poof"
+  const wh = noiseSrc(white, T(S4 - 0.5), T(S4 + 0.1), "bandpass", 300, 1.5, 0.0001, main);
+  wh.f.frequency.exponentialRampToValueAtTime(4000, T(S4));
+  wh.g.gain.exponentialRampToValueAtTime(0.25, T(S4 - 0.02));
+  wh.g.gain.linearRampToValueAtTime(0.0001, T(S4 + 0.1));
+  const pop = noiseSrc(white, T(S4), T(S4 + 0.8), "lowpass", 2500, 0, 0.0001, main);
+  pop.g.gain.setValueAtTime(0.0001, T(S4)); pop.g.gain.linearRampToValueAtTime(0.45, T(S4 + 0.01)); pop.g.gain.exponentialRampToValueAtTime(0.0001, T(S4 + 0.7));
+  pop.f.frequency.exponentialRampToValueAtTime(300, T(S4 + 0.6));
+  const ping = ac.createGain(); ping.connect(main); env(ping, T(S4), 0.002, 0.05, 0, 0.5);
+  osc("sine", 3400, T(S4), T(S4 + 0.6), ping);
+
+  // ---- shot 4: projector clatter + a lonely, mysterious piano
+  const projG = ac.createGain(); projG.connect(main);
+  projG.gain.setValueAtTime(0.0001, T(S4 + 0.2)); projG.gain.linearRampToValueAtTime(0.05, T(S4 + 0.8));
+  const projF = ac.createBiquadFilter(); projF.type = "bandpass"; projF.frequency.value = 1800; projF.Q.value = 1.2; projF.connect(projG);
+  const projAm = ac.createGain(); projAm.gain.value = 0; projAm.connect(projF);
+  const projSrc = ac.createBufferSource(); projSrc.buffer = white; projSrc.loop = true; projSrc.connect(projAm);
+  projSrc.start(T(S4 + 0.2)); projSrc.stop(T(BLACK));
+  const lfo = osc("square", 24, T(S4 + 0.2), T(BLACK), projAm.gain);
+  void lfo;
+  const hum = ac.createGain(); hum.connect(main); hum.gain.setValueAtTime(0.0001, T(S4)); hum.gain.linearRampToValueAtTime(0.025, T(S4 + 1));
+  osc("sine", 60, T(S4), T(BLACK), hum);
+  [[0.3, 62], [1.1, 65], [1.9, 69], [2.7, 73], [3.3, 74]].forEach(function (n) {
+    const g = ac.createGain(); g.connect(main);
+    env(g, T(S4 + n[0]), 0.004, 0.11, 0, 2.6);
+    osc("sine", mtof(n[1]), T(S4 + n[0]), T(S4 + n[0] + 3), g);
+    const g2 = ac.createGain(); g2.connect(main);
+    env(g2, T(S4 + n[0]), 0.002, 0.035, 0, 0.6);
+    osc("triangle", mtof(n[1] + 12), T(S4 + n[0]), T(S4 + n[0] + 1), g2);
+  });
+  const padF = ac.createBiquadFilter(); padF.type = "lowpass"; padF.frequency.value = 700; padF.connect(main);
+  const padG = ac.createGain(); padG.connect(padF);
+  padG.gain.setValueAtTime(0.0001, T(S4)); padG.gain.linearRampToValueAtTime(0.06, T(S4 + 2));
+  [38, 50, 53, 57].forEach(function (m) { osc("sawtooth", mtof(m), T(S4), T(BLACK), padG); });
+
+  // ---- TITLE: deep boom + timpani + a shimmering bell, long tail
+  const tb = ac.createGain(); tb.connect(title); env(tb, T(TITLE), 0.004, 0.8, 0, 2.6);
+  const tbo = osc("sine", 80, T(TITLE), T(TITLE + 3), tb); tbo.frequency.exponentialRampToValueAtTime(32, T(TITLE + 2));
+  const ti = noiseSrc(brown, T(TITLE), T(TITLE + 1.2), "lowpass", 200, 0, 0.0001, title);
+  ti.g.gain.setValueAtTime(0.6, T(TITLE)); ti.g.gain.exponentialRampToValueAtTime(0.0001, T(TITLE + 1.1));
+  const chF = ac.createBiquadFilter(); chF.type = "lowpass"; chF.frequency.setValueAtTime(1600, T(TITLE)); chF.frequency.exponentialRampToValueAtTime(300, T(LOOP));
+  chF.connect(title);
+  const chG = ac.createGain(); chG.connect(chF);
+  chG.gain.setValueAtTime(0.0001, T(TITLE)); chG.gain.linearRampToValueAtTime(0.11, T(TITLE + 0.08)); chG.gain.exponentialRampToValueAtTime(0.0001, T(LOOP - 0.05));
+  [26, 38, 45, 50, 53].forEach(function (m) { osc("sawtooth", mtof(m), T(TITLE), T(LOOP), chG); });
+  const bell = ac.createGain(); bell.connect(title); env(bell, T(TITLE + 0.75), 0.003, 0.06, 0, 3.2);
+  [1, 2.01, 3.0, 4.2].forEach(function (r) { osc("sine", mtof(81) * r, T(TITLE + 0.75), T(LOOP), bell); });
+}
+
+// ---------- live playback ----------
+const A = { ctx: null, master: null, on: false, run: null, timers: [] };
+const soundBtn = document.getElementById("sound");
+const hint = document.getElementById("hint");
+if (cleanUI) { soundBtn.classList.add("hidden"); hint.classList.add("hidden"); }
+
+function initAudio() {
+  if (A.ctx || !AudioCtor) return;
+  A.ctx = new AudioCtor();
+  const comp = A.ctx.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.ratio.value = 3;
+  A.master = A.ctx.createGain(); A.master.gain.value = 0.9;
+  A.master.connect(comp); comp.connect(A.ctx.destination);
+}
+function stopRun() {
+  if (A.run) {
+    const r = A.run, now = A.ctx.currentTime;
+    r.gain.cancelScheduledValues(now);
+    r.gain.setValueAtTime(r.gain.value, now);
+    r.gain.linearRampToValueAtTime(0, now + 0.08);
+    setTimeout(function () { r.disconnect(); }, 300);
+    A.run = null;
+  }
+  A.timers.forEach(clearTimeout); A.timers = [];
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function pickVoice() {
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  const en = vs.filter(function (v) { return /^en/i.test(v.lang); });
+  const pref = ["Daniel", "Google UK English Male", "Arthur", "Oliver", "Microsoft Guy", "Microsoft Ryan", "Alex", "Fred"];
+  for (const name of pref) { const v = en.find(function (x) { return x.name.indexOf(name) >= 0; }); if (v) return v; }
+  return en.find(function (v) { return /male/i.test(v.name); }) || en[0] || null;
+}
+function startRun(fromT) {
+  stopRun();
+  if (!A.on || !A.ctx) return;
+  const run = A.ctx.createGain(); run.connect(A.master);
+  A.run = run;
+  // story second fromT happens now
+  const t0 = A.ctx.currentTime + 0.05 - fromT;
+  if (fromT > 0) { run.gain.setValueAtTime(0, A.ctx.currentTime); run.gain.linearRampToValueAtTime(1, A.ctx.currentTime + 0.3); }
+  scoreRun(A.ctx, run, t0);
+  if (useVoice && window.speechSynthesis) {
+    NARRATION.forEach(function (n) {
+      if (n.t < fromT - 0.3) return;
+      A.timers.push(setTimeout(function () {
+        const u = new SpeechSynthesisUtterance(n.text.replace("TWICE", "twice"));
+        const v = pickVoice(); if (v) u.voice = v;
+        u.rate = 0.9; u.pitch = 0.78; u.volume = 1;
+        speechSynthesis.speak(u);
+      }, Math.max(0, (n.t - fromT) * 1000 + 50)));
+    });
+  }
+}
+function updateSoundButton() {
+  soundBtn.textContent = A.on ? "🔊" : "🔇";
+  soundBtn.setAttribute("aria-label", A.on ? "Turn sound off" : "Turn sound on");
+}
+soundBtn.addEventListener("click", function (e) {
+  e.stopPropagation();
+  initAudio();
+  if (!A.ctx) return;
+  A.on = !A.on;
+  if (A.on) { A.ctx.resume(); hint.classList.add("hidden"); restart(); }
+  else stopRun();
+  updateSoundButton();
+});
+function restart() {
+  start = performance.now() - startOffset * 1000;
+  lastLoop = -1;
+}
+canvas.addEventListener("click", function () {
+  initAudio();
+  if (A.ctx) { A.on = true; A.ctx.resume(); updateSoundButton(); }
+  hint.classList.add("hidden");
+  restart();
+});
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
+
+// ---------- main loop ----------
+let start = performance.now() - startOffset * 1000;
+let lastLoop = -1;
+function frame(now) {
+  let t;
+  if (frozenTime !== null) t = frozenTime;
+  else {
+    const el = (now - start) / 1000;
+    const loopN = Math.floor(el / LOOP);
+    t = el - loopN * LOOP;
+    if (loopN !== lastLoop) {           // a new pass of the story begins → (re)start the sound
+      startRun(lastLoop === -1 ? t : 0);
+      lastLoop = loopN;
+    }
+  }
+  render(t);
+  requestAnimationFrame(frame);
+}
+window.renderAt = render;             // used for offline frame export
+window.scoreRun = scoreRun;
+window.LOOP = LOOP;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1073,6 +1073,107 @@ function banknotes(x, y, s, rot) {
 // SHOTS — each scene is split into shots timed to the narration
 // =====================================================================
 
+// ----- THE HOOK (0-2.7 s): "He tried to sell the Eiffel Tower... TWICE!" -----
+function hookWord(txt, x, y, size, color, at, lt, o) {
+  const k = lt - at;
+  if (k <= 0) return;
+  const s = 1 + 1.4*(1 - pop(k/0.18));
+  ctx.save();
+  ctx.globalAlpha = smooth(k/0.06);
+  ctx.translate(x, y); ctx.scale(s, s);
+  text(txt, 0, 0, size, color, Object.assign({ font: SERIF, outlineWidth: size*0.18, outlineColor: "rgba(0,0,0,0.85)" }, o || {}));
+  ctx.restore();
+}
+
+function shotHook(lt, t) {
+  // lightning: one strike on the first frame, two more on "TWICE!"
+  const strike = Math.max(
+    lt < 0.25 ? 1 - lt/0.25 : 0,
+    lt > 1.45 && lt < 1.62 ? 1 - (lt - 1.45)/0.17 : 0,
+    lt > 1.75 && lt < 1.92 ? 1 - (lt - 1.75)/0.17 : 0
+  );
+  const slam = (lt > 1.45 && lt < 1.65) || (lt > 1.75 && lt < 1.95);
+  const words = [0.12, 0.3, 0.45, 0.6, 0.8];
+  let hit = 0;
+  words.forEach(function(w) { if (lt > w && lt < w + 0.12) hit = 1 - (lt - w)/0.12; });
+
+  ctx.save();
+  shake(slam ? 14 : hit*4, 9);
+  camera(1.18 - 0.14*(1 - Math.pow(1 - clamp(lt/2.6, 0, 1), 3)), 360, 620);
+  // storm sky
+  rect(-100, -100, W + 200, H + 200, vgrad(0, H, [[0,"#020309"],[0.55,"#0f1424"],[1,"#04050a"]]));
+  ctx.fillStyle = "rgba(60,70,100,0.25)";
+  for (let i=0;i<5;i++) ell(((i*230 + t*30) % 1100) - 200, 140 + i*70, 260, 60, "rgba(40,48,72,0.45)");
+  // lightning bolt
+  if (strike > 0.05) {
+    ctx.strokeStyle = "rgba(220,230,255," + strike + ")"; ctx.lineWidth = 4;
+    ctx.beginPath();
+    let bx = lt < 1 ? 120 : 600, by = -20;
+    ctx.moveTo(bx, by);
+    for (let i=0;i<9;i++) { bx += (rand(i + (lt < 1 ? 0 : lt < 1.7 ? 20 : 40)) - 0.5)*90; by += 70; ctx.lineTo(bx, by); }
+    ctx.stroke();
+    glow(bx, 300, 500, "200,215,255", 0.35*strike);
+  }
+  // the tower, lit, flickering like a warning
+  const flick = 0.55 + 0.45*Math.abs(Math.sin(t*23)) * (lt < 1.4 ? 1 : 0.4) + strike*0.5;
+  tower(360, 1180, 1080, { fill: strike > 0.2 ? "#2b3048" : "#121522", lattice:"rgba(170,170,210,0.35)", lights: clamp(flick,0,1), glowBehind:"255,170,90" });
+  // "FOR SALE" tag swinging from the first platform
+  const tagIn = seg(lt, 0.5, 0.75);
+  if (tagIn > 0) {
+    const sw = Math.sin(lt*5)*0.14*(1 - seg(lt, 1.2, 2.2)) + 0.06;
+    ctx.save();
+    ctx.translate(140, 964);
+    ctx.rotate(sw);
+    ctx.globalAlpha = tagIn;
+    line(0, 0, 0, lerp(-60, 90, tagIn), "#cfc6ad", 3);
+    ctx.translate(0, lerp(-60, 90, tagIn));
+    poly([[-70,0],[70,0],[90,40],[90,150],[-90,150],[-90,40]], "#efe3c2");
+    ell(0, 22, 9, 9, "#121522");
+    text("FOR", 0, 82, 36, "#a11b1b", { font: SERIF, outline:false });
+    text("SALE", 0, 128, 44, "#a11b1b", { font: SERIF, outline:false });
+    ctx.restore();
+  }
+  fog(1120, 220, 0.25, t, 30, "120,130,170");
+  // the mystery man, back to us, sizing up the tower
+  person(360, 1480, 1.9, SILHOUETTE, { view:"back", coat:true, shadow:false });
+  if (strike > 0.2) rect(-100, -100, W + 200, H + 200, "rgba(210,220,255," + (0.35*strike) + ")");
+  ctx.restore();
+
+  // the question
+  rect(0, 0, W, H, "rgba(0,0,0," + (0.25*seg(lt, 1.4, 1.6)) + ")");
+  ctx.font = "bold 58px " + SERIF;
+  const hw = ["HE", "TRIED", "TO", "SELL"].map(function(w) { return ctx.measureText(w).width; });
+  const gap = 26, tot = hw.reduce(function(a,b) { return a+b; }, 0) + gap*3;
+  let hx = 360 - tot/2;
+  ["HE", "TRIED", "TO", "SELL"].forEach(function(w, i) { hookWord(w, hx + hw[i]/2, 330, 58, "#ffffff", words[i], lt); hx += hw[i] + gap; });
+  hookWord("THE EIFFEL TOWER…", 360, 412, 60, "#f0c968", words[4], lt);
+  if (lt > 1.45) {
+    const k = lt - 1.45;
+    const s = (1 + 2.2*(1 - pop(k/0.2))) * (1 + (lt > 1.75 ? 0.12*(1 - smooth((lt - 1.75)/0.25)) : 0));
+    ctx.save();
+    ctx.translate(360, 640);
+    ctx.rotate(-0.05);
+    // ghost echo: "twice" seen twice
+    if (lt > 1.75 && lt < 2.2) { ctx.save(); ctx.globalAlpha = 0.45*(1 - (lt - 1.75)/0.45); ctx.translate(14, 10); ctx.scale(s*1.12, s*1.12); text("TWICE!", 0, 50, 150, "#ff3b30", { font: SERIF, outline:false }); ctx.restore(); }
+    ctx.scale(s, s);
+    ctx.globalAlpha = smooth(k/0.05);
+    glow(0, 0, 300, "255,40,30", 0.25);
+    text("TWICE!", 0, 50, 150, "#ff3b30", { font: SERIF, outlineWidth: 16, outlineColor: "rgba(0,0,0,0.9)" });
+    ctx.restore();
+  }
+  if (lt > 2.0) {
+    const full = "HOW DID HE DO IT?";
+    const n = Math.floor(clamp((lt - 2.0) / 0.025, 0, full.length));
+    text(full.slice(0, n), 360, 790, 36, "#f3e6c8", { font: "'Courier New', Courier, monospace", outlineWidth: 7 });
+  }
+  // whip back in time: streaks + film burn
+  const whip = seg(lt, 2.3, 2.7);
+  if (whip > 0) {
+    for (let i=0;i<26;i++) rect(0, rand(i + Math.floor(t*30))*H, W, 2 + rand(i+5)*10, "rgba(255,220,170," + (0.25*whip) + ")");
+    rect(0, 0, W, H, "rgba(240,170,90," + (0.55*whip) + ")");
+  }
+}
+
 // ----- SCENE 1: THE IMPOSSIBLE CRIME (0-15 s) -----
 function streetFacade(side, t) {
   const nearX = side < 0 ? -20 : 740, farX = side < 0 ? 288 : 432;
@@ -1105,7 +1206,7 @@ function streetFacade(side, t) {
 }
 
 function shotStreet(lt, t) {
-  const p = lt / 5;
+  const p = lt / 4.9;
   camera(1 + 0.07*smooth(p), 360, 700);
   rect(0, 0, W, H, vgrad(0, 760, [[0,"#10172a"],[0.55,"#3b3851"],[0.85,"#94675a"],[1,"#c08661"]]));
   ctx.save(); ctx.globalAlpha = 0.6;
@@ -1124,7 +1225,7 @@ function shotStreet(lt, t) {
 }
 
 function shotTilt(lt, t) {
-  const p = smooth(lt / 5.5);
+  const p = smooth(lt / 4.2);
   const camY = lerp(1000, 0, p);
   ctx.save();
   ctx.translate(0, -camY);
@@ -1139,7 +1240,7 @@ function shotTilt(lt, t) {
   cobbles(1985, 2400, { far:"#25262e", near:"#101115" });
   gasLamp(90, 2120, 0.75); gasLamp(630, 2120, 0.75);
   ctx.restore();
-  const q = smooth((lt - 1.2) / 4);
+  const q = smooth((lt - 0.8) / 3.2);
   person(360, lerp(1950, 1545, q), 1.5, SILHOUETTE, { view:"back", coat:true, shadow:false });
 }
 
@@ -1149,13 +1250,13 @@ function shotShadowFace(lt, t) {
   tower(600, 1000, 640, { fill:"#151826", lattice:"rgba(120,130,170,0.3)", lights:0.6 });
   ctx.restore();
   fog(900, 260, 0.14, t, 10, "120,130,170");
-  const punch = lt > 2.8 ? 0.05 * (1 - smooth((lt - 2.8) / 1.4)) : 0;
+  const punch = lt > 2.0 ? 0.05 * (1 - smooth((lt - 2.0) / 1.2)) : 0;
   ctx.save();
-  camera(1 + 0.07*(lt/4.5) + punch, 360, 560);
+  camera(1 + 0.07*(lt/3.2) + punch, 360, 560);
   person(360, 1190, 3.0, LUSTIG, { coat:true, face:"smirk", eyeShadow:0.93, rim:0.22, shadow:false });
   ctx.restore();
   glow(620, 520, 280, "255,170,100", 0.12);
-  const a1 = lt - 0.35, a2 = lt - 2.8;
+  const a1 = lt - 0.65, a2 = lt - 2.0;
   if (a1 > 0) soldIcon(115, 760, 0.9 * (1.6 - 0.6*pop(a1/0.35)), smooth(a1/0.15));
   if (a2 > 0) soldIcon(605, 760, 0.9 * (1.6 - 0.6*pop(a2/0.35)), smooth(a2/0.15));
 }
@@ -1607,9 +1708,10 @@ function shotFinale(lt, t) {
 
 const SHOTS = [
   // Scene 1 — THE IMPOSSIBLE CRIME
-  { t0:0,    t1:5.0,  inT:{type:"fade",d:0.8},      grade:"dusk",  draw:shotStreet },
-  { t0:5.0,  t1:10.5, inT:{type:"dissolve",d:0.6},  grade:"dusk",  draw:shotTilt },
-  { t0:10.5, t1:15,   inT:{type:"dissolve",d:0.45}, grade:"night", draw:shotShadowFace },
+  { t0:0,    t1:2.7,  inT:{type:"cut"},             grade:"night", draw:shotHook },
+  { t0:2.7,  t1:7.6,  inT:{type:"dissolve",d:0.35}, grade:"dusk",  draw:shotStreet },
+  { t0:7.6,  t1:11.8, inT:{type:"dissolve",d:0.5},  grade:"dusk",  draw:shotTilt },
+  { t0:11.8, t1:15,   inT:{type:"dissolve",d:0.4},  grade:"night", draw:shotShadowFace },
   // Scene 2 — MEET THE CON ARTIST
   { t0:15,   t1:17.6, inT:{type:"fade",d:0.45},     grade:"warm",  draw:shotLobbyReveal },
   { t0:17.6, t1:20.9, inT:{type:"cut"},             grade:"warm",  draw:shotCafeCharm },
@@ -1656,9 +1758,9 @@ const SCENES = [
   "THE TRAP", "THE FIRST SALE", "THE SECOND ATTEMPT"
 ];
 const NARRATION = [
-  [0.3,  5.0,  "In 1925, a man came up with one of the most unbelievable scams in history."],
-  [5.2,  10.4, "He planned to sell one of the world’s most famous landmarks."],
-  [10.8, 14.6, "Not once, but twice."],
+  [2.8,  7.7,  "In 1925, a man came up with one of the most unbelievable scams in history."],
+  [7.8,  11.7, "He planned to sell one of the world’s most famous landmarks."],
+  [12.0, 14.7, "Not once, but twice."],
   [15.2, 17.5, "His name was Victor Lustig."],
   [17.6, 20.8, "He was charming, intelligent, and incredibly convincing."],
   [20.9, 25.8, "He dressed like a wealthy businessman and knew exactly how to gain people’s trust."],
@@ -1801,7 +1903,7 @@ function post(t) {
 function overlays(t) {
   // chapter tag at the start of every scene
   const si = Math.floor(t / SCENE_LEN);
-  const sl = t - si*SCENE_LEN;
+  const sl = t - si*SCENE_LEN - (si === 0 ? 2.8 : 0);
   const ca = seg(sl, 0.25, 0.6) * (1 - seg(sl, 2.4, 2.9));
   if (ca > 0 && si < 6) {
     ctx.save(); ctx.globalAlpha = ca;
@@ -1811,10 +1913,10 @@ function overlays(t) {
     ctx.restore();
   }
   // PARIS, 1925 typewriter
-  if (t > 1.0 && t < 4.8) {
+  if (t > 3.6 && t < 7.4) {
     const full = "PARIS, 1925";
-    const n = Math.floor(clamp((t - 1.0) / 0.08, 0, full.length));
-    ctx.save(); ctx.globalAlpha = 1 - seg(t, 4.3, 4.8);
+    const n = Math.floor(clamp((t - 3.6) / 0.08, 0, full.length));
+    ctx.save(); ctx.globalAlpha = 1 - seg(t, 6.9, 7.4);
     text(full.slice(0, n) + (n < full.length || Math.floor(t*3) % 2 ? "" : "▍"), 360, 300, 44, "#f3e6c8", { font: "'Courier New', Courier, monospace", outlineWidth: 6 });
     ctx.restore();
   }
@@ -1921,8 +2023,7 @@ function buildSoundtrack(ac, dest) {
   comp.threshold.value = -14; comp.ratio.value = 3.5;
   comp.connect(dest);
   const master = ac.createGain();
-  master.gain.setValueAtTime(0, 0);
-  master.gain.linearRampToValueAtTime(0.95, 0.8);
+  master.gain.setValueAtTime(0.95, 0);
   master.gain.setValueAtTime(0.95, 88.8);
   master.gain.linearRampToValueAtTime(0, 89.95);
   master.connect(comp);
@@ -2074,6 +2175,7 @@ function buildSoundtrack(ac, dest) {
       const ch = PROG[b];
       // scene 2 turns dark on its last bars, scene 6 ends on the final hit
       if (sc === 5 && b >= 4) continue;
+      if (sc === 0 && b === 0) continue;   // the hook has its own sound
       pad(t0, CH[ch], BAR - 0.1, A[0], MUS, sc === 3 ? 600 + b*180 : 900);
       for (let k=0;k<4;k++) {
         const tb = t0 + k*BEAT;
@@ -2102,7 +2204,7 @@ function buildSoundtrack(ac, dest) {
   dr.connect(drf); drf.connect(drg); drg.connect(MUS); dr.start(45); dr.stop(60.5);
 
   // ---- AMBIENCE ----
-  loopNoise(0, 10.6, 0.5, AMB, "lowpass", 500, 0, true, 0.6, 0.6);            // night street wind
+  loopNoise(2.5, 12.0, 0.5, AMB, "lowpass", 500, 0, true, 0.6, 0.6);            // night street wind
   loopNoise(15, 25.9, 0.18, AMB, "bandpass", 600, 0.8, false, 0.4, 0.5);      // lobby & cafe murmur
   loopNoise(30, 34.8, 0.14, AMB, "bandpass", 700, 0.8, false, 0.3, 0.3);      // cafe
   loopNoise(45, 60, 0.12, AMB, "lowpass", 300, 0, true, 0.4, 0.4);            // salon room tone
@@ -2112,14 +2214,28 @@ function buildSoundtrack(ac, dest) {
   loopNoise(86, 90, 0.35, AMB, "lowpass", 450, 0, true, 0.6, 0.8);            // night fog
 
   // ---- SCENE 1 ----
-  bell(0.9, 196, 0.1);
-  for (let tt=0.5; tt<4.9; tt+=0.52) step(tt, 0.18);
-  whooshUp(5.0, 3.0);
-  tone(5.4, "sine", mtof(38), 5, 0.25, MUS, 0, 1.0);
-  piano(7.6, 62, 0.14); piano(8.2, 65, 0.12); piano(8.8, 69, 0.12);
-  stampHit(10.88);
-  stampHit(13.33);
-  boom(13.33, 0.7);
+  // ---- THE HOOK (0-2.7 s) ----
+  boom(0, 0.9); braam(0);
+  noise(0, 1.2, 0.35, SFX, "lowpass", 4000, 200);            // thunder crack
+  loopNoise(0, 2.7, 0.35, AMB, "lowpass", 300, 0, true, 0.05, 0.3);   // storm rumble
+  [0.12, 0.3, 0.45, 0.6, 0.8].forEach(function(w) { tone(w, "sine", 110, 0.18, 0.45, SFX, 55); noise(w, 0.06, 0.2, SFX, "lowpass", 2000); });
+  heartbeat(0.35, 0.45); heartbeat(1.0, 0.5);
+  noise(1.05, 0.4, 0.25, SFX, "bandpass", 300, 3000, 1.5, 0.38);       // reverse swell into "TWICE!"
+  stampHit(1.45); boom(1.45, 0.9); noise(1.45, 0.9, 0.3, SFX, "lowpass", 3500, 150);
+  stampHit(1.75); boom(1.75, 0.8);
+  dissonance(2.0);
+  [2.0, 2.1, 2.2].forEach(function(w) { noise(w, 0.03, 0.12, SFX, "bandpass", 2600, 0, 4); });   // typewriter
+  noise(2.25, 0.45, 0.35, SFX, "bandpass", 600, 4000, 1.2, 0.35);       // whip back in time
+  tone(2.25, "sawtooth", 200, 0.45, 0.05, SFX, 1600);
+  // ---- SCENE 1 story ----
+  bell(2.75, 196, 0.1);
+  for (let tt=3.0; tt<7.5; tt+=0.52) step(tt, 0.18);
+  whooshUp(7.6, 2.6);
+  tone(7.9, "sine", mtof(38), 4, 0.25, MUS, 0, 1.0);
+  piano(9.8, 62, 0.14); piano(10.4, 65, 0.12); piano(11.0, 69, 0.12);
+  stampHit(12.45);
+  stampHit(13.8);
+  boom(13.8, 0.7);
   // ---- SCENE 2 ----
   whoosh(15.55, 0.3, 0.2);
   piano(16.0, 74, 0.16); piano(16.0, 69, 0.12); piano(16.0, 62, 0.12);

@@ -3,14 +3,17 @@
 90 seconds in total: 6 scenes of exactly 15 seconds each. Each line is timed to the on-screen captions and to the shot it plays over.
 Read each line so that it **starts at the "In" time** and **finishes by the "Out" time**. Times are from the start of the video.
 
-Pace: about 2.5 words per second. Scene 4, line 1 is the tightest (18 words in 5.4 s), so read it briskly.
+Pace: about 2.5 words per second. Two lines are tight, so read them briskly: Scene 1, line 1 (17 spoken words in 4.9 s, because the hook takes the first 2.7 s) and Scene 4, line 1 (18 words in 5.4 s).
 
 ## Scene 1 — The Impossible Crime (0:00–0:15)
+**The hook (0:00–0:02.7)** comes before the story: a storm, lightning, the lit tower with a "FOR SALE" tag and a mystery man in silhouette. The text slams in: "HE TRIED TO SELL THE EIFFEL TOWER…" then "TWICE!" (1.45 s), then "HOW DID HE DO IT?" (2.0 s). The frame then whips back in time to Paris, 1925.
+
 | In | Out | Line | On screen |
 |---|---|---|---|
-| 0:00.3 | 0:05.0 | In 1925, a man came up with one of the most unbelievable scams in history. | Foggy Paris street at dusk, a man in a fedora walks away; "PARIS, 1925" types on |
-| 0:05.2 | 0:10.4 | He planned to sell one of the world's most famous landmarks. | Camera tilts up from the street to the Eiffel Tower; his silhouette rises into frame |
-| 0:10.8 | 0:14.6 | Not once, but twice. | His face in hat shadow, a sly smile. "SOLD" tower stamp on *once* (0:10.9), second stamp on *twice* (0:13.3) |
+| 0:00.1 | 0:02.2 | *(Optional hook line, not in your script)* "He tried to sell the Eiffel Tower… **twice!**" (hit *twice* at 1.45 s) | The hook described above. It also works without any voice. |
+| 0:02.8 | 0:07.7 | In 1925, a man came up with one of the most unbelievable scams in history. | Foggy Paris street at dusk, a man in a fedora walks away; "PARIS, 1925" types on |
+| 0:07.8 | 0:11.7 | He planned to sell one of the world's most famous landmarks. | Camera tilts up from the street to the Eiffel Tower; his silhouette rises into frame |
+| 0:12.0 | 0:14.7 | Not once, but twice. | His face in hat shadow, a sly smile. "SOLD" stamp on *once* (0:12.45), second stamp on *twice* (0:13.8) |
 
 ## Scene 2 — Meet the Con Artist (0:15–0:30)
 | In | Out | Line | On screen |

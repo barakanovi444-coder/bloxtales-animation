@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BloxTales – 10 Minutes (Part 1)</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: #05070d;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+#stage { position: relative; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#sound {
+  position: absolute; top: 12px; right: 12px;
+  width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%;
+  background: rgba(0,0,0,0.45); color: #fff; font-size: 22px; line-height: 44px;
+  text-align: center; cursor: pointer; -webkit-appearance: none; appearance: none; z-index: 2;
+}
+#hint {
+  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px; background: rgba(0,0,0,0.6);
+  color: #fff; font: bold 15px Arial, sans-serif; white-space: nowrap;
+  pointer-events: none; z-index: 2; animation: hintPulse 1.6s ease-in-out infinite;
+}
+#hint.hidden, #sound.hidden { display: none; }
+@keyframes hintPulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <button id="sound" type="button" aria-label="Mute">🔊</button>
+  <div id="hint">🔊 Tap to play with sound</div>
+</div>
+<audio id="voice" src="narration.mp3" preload="auto" playsinline></audio>
+
+<script>
+// =====================================================================
+// BloxTales – "10 MINUTES" Part 1
+// A 9:16 canvas animation driven by the narration track (narration.mp3).
+// Every scene, caption and sound effect is placed on the narration clock.
+//
+// URL options:
+//   ?start=30  start at second 30        ?t=34   freeze on second 34
+//   ?clean=1   hide the button / hint (for screen recording)
+// =====================================================================
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 720, H = 1280;
+canvas.width = W; canvas.height = H;
+const LEN = 73.0;          // narration is 71.5 s + a short end card
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+    r = Math.min(typeof r === "number" ? r : 0, w/2, h/2);
+    this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); return this;
+  };
+}
+
+function fitCanvas() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let w = vw, h = vw * 16 / 9;
+  if (h > vh) { h = vh; w = vh * 9 / 16; }
+  canvas.style.width = Math.floor(w) + "px";
+  canvas.style.height = Math.floor(h) + "px";
+}
+fitCanvas();
+window.addEventListener("resize", fitCanvas);
+window.addEventListener("orientationchange", function() { setTimeout(fitCanvas, 200); });
+
+// ---------- Math helpers ----------
+function clamp(v,a,b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a,b,p) { return a + (b-a)*p; }
+function smooth(p) { p = clamp(p,0,1); return p*p*(3-2*p); }
+function ease(t, a, d) { return smooth((t - a) / d); }
+function rand(i) { const x = Math.sin(i*127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n>>16 & 255, n>>8 & 255, n & 255]; }
+function mix(a, b, p) {
+  const A = hex2rgb(a), B = hex2rgb(b);
+  return "rgb(" + A.map(function(v,i) { return Math.round(lerp(v, B[i], clamp(p,0,1))); }).join(",") + ")";
+}
+// short decaying bump that starts at time a (for flashes / shakes)
+function pulse(t, a, d) { const x = (t - a) / d; return x < 0 || x > 1 ? 0 : Math.pow(1 - x, 2); }
+
+// ---------- Drawing helpers ----------
+function rect(x,y,w,h,c) { ctx.fillStyle = c; ctx.fillRect(x,y,w,h); }
+function rrect(x,y,w,h,r,c) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill(); }
+function circle(x,y,r,c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+function text(txt,x,y,size,color,align,outline,font) {
+  ctx.font = font || ("bold " + size + "px Arial");
+  ctx.textAlign = align || "center";
+  if (outline !== false) {
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(4, size*0.16);
+    ctx.strokeStyle = "rgba(0,0,0,0.6)";
+    ctx.strokeText(txt,x,y);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(txt,x,y);
+}
+function vignette(s, color) {
+  if (s <= 0) return;
+  const g = ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.72);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, color ? color.replace("A", s) : "rgba(0,0,0," + s + ")");
+  rect(0,0,W,H,g);
+}
+
+// Speech bubble (one or more lines). Tail points down to (x, y).
+function bubble(lines, x, y, size, alpha, tailX) {
+  if (alpha <= 0) return;
+  if (typeof lines === "string") lines = [lines];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = "bold " + size + "px Arial";
+  let w = 0;
+  lines.forEach(function(l) { w = Math.max(w, ctx.measureText(l).width); });
+  w += 44;
+  const lh = size * 1.2, h = lines.length * lh + 26;
+  const bx = clamp(x - w/2, 16, W - 16 - w), by = y - h - 18;
+  rrect(bx, by, w, h, 20, "#ffffff");
+  const tx = tailX !== undefined ? tailX : x;
+  ctx.beginPath();
+  ctx.moveTo(clamp(tx - 14, bx + 20, bx + w - 48), by + h - 2);
+  ctx.lineTo(clamp(tx + 14, bx + 48, bx + w - 20), by + h - 2);
+  ctx.lineTo(tx, y);
+  ctx.fill();
+  lines.forEach(function(l, i) {
+    text(l, bx + w/2, by + 13 + lh*(i + 0.5) + size*0.36, size, "#1d2433", "center", false);
+  });
+  ctx.restore();
+}
+
+// =====================================================================
+// CHARACTERS (blocky Roblox-like people)
+// origin = top of the torso; head goes up to -88, feet down to ~175
+// =====================================================================
+const SKIN = "#f2bd91";
+const LINA  = { hair:"#5a3420", style:"long",  shirt:"#2fa6a0", pants:"#3a3f6b", shoes:"#22263a", pack:"#f2b632" };
+const KARIM = { hair:"#1f1a18", style:"short", beard:true, shirt:"#4f6b3a", inner:"#d9d2c0", pants:"#3b3b44", shoes:"#1c1c22" };
+const MOM   = { hair:"#2b1d16", style:"long",  shirt:"#6d4c7d", pants:"#2f2a3d", shoes:"#1c1c22", scarf:"#d62839" };
+
+function person(x, y, s, base, o) {
+  o = Object.assign({}, base, o || {});
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.translate(0, 50); ctx.rotate(o.lean || 0); ctx.translate(0, -50);
+  const skin = o.pale ? mix(SKIN, "#dfe7d2", o.pale) : SKIN;
+  const swing = Math.sin((o.phase || 0) * 9) * (o.walk || 0);
+  const bob = -Math.abs(Math.sin((o.phase || 0) * 9)) * 8 * (o.walk || 0);
+  ctx.translate(0, bob);
+
+  if (o.shadow !== false) {
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath(); ctx.ellipse(0, 177 - bob, 50, 12, 0, 0, Math.PI*2); ctx.fill();
+  }
+  // long hair behind the body
+  if (o.style === "long") rect(-47, -78, 94, 128, o.hair);
+  // backpack peeking out on both sides
+  if (o.pack) { rrect(-54, 12, 108, 86, 10, o.pack); }
+
+  // legs
+  [[-18, swing + (o.legL||0)], [18, -swing + (o.legR||0)]].forEach(function(L) {
+    ctx.save(); ctx.translate(L[0], 105); ctx.rotate(L[1]);
+    rect(-14, 0, 28, 65, o.pants); rect(-19, 55, 38, 20, o.shoes);
+    ctx.restore();
+  });
+
+  // body
+  rect(-42, 10, 84, 95, o.shirt);
+  if (o.inner) { rect(-14, 10, 28, 95, o.inner); rect(-42, 60, 30, 6, "rgba(0,0,0,0.15)"); }
+  if (o.pack) {  // straps
+    rect(-30, 10, 10, 70, "#b07d16"); rect(20, 10, 10, 70, "#b07d16");
+  }
+  // red scarf sticking out of Karim's pocket (the secret)
+  if (o.pocketScarf) {
+    const f = Math.sin((o.phase||0)*5)*4;
+    ctx.fillStyle = "#d62839";
+    ctx.beginPath(); ctx.moveTo(22, 62); ctx.lineTo(40, 58); ctx.lineTo(44 + f, 92); ctx.lineTo(30, 96 + f); ctx.closePath(); ctx.fill();
+    rect(18, 64, 26, 8, "rgba(0,0,0,0.25)");
+    if (o.glow) {
+      ctx.save(); ctx.globalAlpha = o.glow; ctx.strokeStyle = "#ffe66d"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(32, 78, 34 + Math.sin((o.phase||0)*6)*4, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // arms
+  [[-48, -swing*0.7 + (o.armL||0)], [48, swing*0.7 + (o.armR||0)]].forEach(function(A) {
+    ctx.save(); ctx.translate(A[0], 20); ctx.rotate(A[1]);
+    rect(-13, 0, 26, 75, o.shirt); rect(-13, 65, 26, 22, skin);
+    ctx.restore();
+  });
+
+  // scarf around the neck
+  if (o.scarf) {
+    rect(-34, -8, 68, 24, o.scarf);
+    rect(10, 10, 18, 50, o.scarf);
+    rect(10, 52, 18, 6, "#a51d2c");
+  }
+
+  // neck + head
+  if (!o.scarf) rect(-14, -8, 28, 25, skin);
+  rect(-43, -78, 86, 75, skin);
+
+  // hair
+  rect(-45, -88, 90, 25, o.hair);
+  if (o.style === "long") { rect(-47, -80, 16, 70, o.hair); rect(31, -80, 16, 70, o.hair); }
+  else { rect(-45, -78, 12, 22, o.hair); rect(33, -78, 12, 22, o.hair); }
+  if (o.beard) {
+    rect(-43, -26, 86, 23, o.hair);
+    rect(-43, -50, 12, 30, o.hair); rect(31, -50, 12, 30, o.hair);
+  }
+
+  // face
+  const face = o.face || "neutral";
+  const lx = (o.look || 0) * 7, ly = (o.lookY || 0) * 5;
+  const blink = o.noBlink ? 0 : ((((o.phase||0) + (o.blinkOff||0)) % 3.7) < 0.12 ? 1 : 0);
+  ctx.strokeStyle = o.beard ? "#e9c9a8" : "#8b4b38";
+  ctx.lineWidth = 4; ctx.lineCap = "round";
+
+  if (face === "shock" || face === "scared") {
+    rect(-29+lx, -58+ly, 15, 19, "#263448"); rect(14+lx, -58+ly, 15, 19, "#263448");
+    rect(-25+lx, -55+ly, 5, 5, "#fff");     rect(18+lx, -55+ly, 5, 5, "#fff");
+    ctx.beginPath(); // raised brows
+    ctx.moveTo(-31, -68); ctx.lineTo(-13, -72); ctx.moveTo(13, -72); ctx.lineTo(31, -68);
+    ctx.strokeStyle = "#5a3a2a"; ctx.stroke();
+    ctx.fillStyle = "#5a2a22";
+    ctx.beginPath();
+    if (face === "shock") ctx.ellipse(0, o.beard ? -14 : -22, 9, 11, 0, 0, Math.PI*2);
+    else ctx.ellipse(0, o.beard ? -14 : -22, 10, 5, 0, 0, Math.PI*2);
+    ctx.fill();
+  } else {
+    if (blink) { rect(-28+lx, -47, 14, 3, "#263448"); rect(14+lx, -47, 14, 3, "#263448"); }
+    else if (face === "closed") { rect(-28, -46, 14, 3, "#263448"); rect(14, -46, 14, 3, "#263448"); }
+    else {
+      rect(-27+lx, -53+ly, 12, 13, "#263448"); rect(15+lx, -53+ly, 12, 13, "#263448");
+      rect(-24+lx, -51+ly, 4, 4, "#fff"); rect(18+lx, -51+ly, 4, 4, "#fff");
+    }
+    ctx.beginPath();
+    const my = o.beard ? -16 : -24;
+    if (face === "happy") {
+      ctx.moveTo(-14, my - 4); ctx.quadraticCurveTo(0, my + 6, 14, my - 4);
+    } else if (face === "sad" || face === "worried") {
+      ctx.moveTo(-30, -60); ctx.lineTo(-12, -66);
+      ctx.moveTo(12, -66);  ctx.lineTo(30, -60);
+      ctx.moveTo(-12, my + 4); ctx.quadraticCurveTo(0, my - 6, 12, my + 4);
+    } else if (face === "guilty") {
+      ctx.moveTo(-30, -62); ctx.lineTo(-12, -60);
+      ctx.moveTo(12, -60);  ctx.lineTo(30, -62);
+      ctx.moveTo(-12, my); ctx.lineTo(6, my - 3);
+    } else if (face === "stern") {
+      ctx.moveTo(-30, -66); ctx.lineTo(-12, -58);
+      ctx.moveTo(12, -58);  ctx.lineTo(30, -66);
+      ctx.moveTo(-12, my); ctx.lineTo(12, my);
+    } else {
+      ctx.moveTo(-10, my); ctx.lineTo(10, my);
+    }
+    ctx.stroke();
+  }
+  // sweat drops
+  if (o.sweat) {
+    ctx.globalAlpha = o.sweat;
+    const sy = ((o.phase||0) * 40) % 30;
+    ctx.fillStyle = "#9ad8ff";
+    ctx.beginPath(); ctx.ellipse(40, -70 + sy, 6, 9, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-46, -60 + sy*0.7, 5, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  if (o.name) text(o.name, 0, -108, 24, "#ffffff");
+  ctx.restore();
+}
+
+// Background crowd people
+const CROWD_SHIRTS = ["#c0504d","#4f81bd","#9bbb59","#8064a2","#f79646","#4bacc6","#7f7f7f","#d6a04a","#5c6bc0","#b05a7a"];
+const CROWD_HAIR = ["#1f1a18","#5a3420","#2b1d16","#8a6a3a","#3a3a3a","#c9a26b"];
+function npc(i, x, y, s, t, o) {
+  person(x, y, s, {
+    hair: CROWD_HAIR[Math.floor(rand(i+7)*CROWD_HAIR.length)],
+    style: rand(i+3) > 0.55 ? "long" : "short",
+    beard: rand(i+11) > 0.8,
+    shirt: CROWD_SHIRTS[Math.floor(rand(i+5)*CROWD_SHIRTS.length)],
+    pants: rand(i+9) > 0.5 ? "#2f3548" : "#4a3d33",
+    shoes: "#1c1c22",
+    pack: rand(i+13) > 0.7 ? "#6b5a45" : null
+  }, Object.assign({ phase: t + rand(i)*3, blinkOff: rand(i)*3 }, o || {}));
+}
+
+// =====================================================================
+// SCENE PIECES
+// =====================================================================
+function nightSky(red) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, mix("#0b1430", "#2a0a0a", red));
+  g.addColorStop(0.6, mix("#1c2c55", "#8a2a12", red));
+  g.addColorStop(1, mix("#2c3f6e", "#e0682a", red));
+  rect(0, 0, W, H, g);
+}
+
+function skyline(t, baseY, color, seed, lit, fireAmt) {
+  for (let i = 0; i < 9; i++) {
+    const bw = 70 + rand(seed+i)*70;
+    const bx = i * 88 - 30 + rand(seed+i+20)*20;
+    const bh = 160 + rand(seed+i+40)*260;
+    rect(bx, baseY - bh, bw, bh + 400, color);
+    if (lit) {
+      for (let r = 0; r < Math.floor(bh/40) - 1; r++)
+        for (let c = 0; c < Math.floor(bw/26) - 1; c++) {
+          if (rand(seed + i*31 + r*7 + c*13) > 0.55) {
+            const flick = rand(seed + i + r + c + Math.floor(t*2)) > 0.97 ? 0.3 : 1;
+            ctx.globalAlpha = lit * flick;
+            rect(bx + 12 + c*26, baseY - bh + 20 + r*40, 12, 18, "#ffd27a");
+          }
+        }
+      ctx.globalAlpha = 1;
+    }
+    if (fireAmt && rand(seed+i+60) > 0.45) fire(bx + bw/2, baseY - bh, 30 + rand(seed+i)*30, t + i, fireAmt);
+  }
+}
+
+function fire(x, y, size, t, a) {
+  ctx.save();
+  ctx.globalAlpha = a;
+  for (let k = 0; k < 3; k++) {
+    const f = Math.sin(t*12 + k*2.1) * 0.15 + 1;
+    const c = ["#ff4b1f", "#ff9a1f", "#ffe066"][k];
+    const s = size * (1 - k*0.28) * f;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(x - s*0.7, y);
+    ctx.quadraticCurveTo(x - s*0.5, y - s*1.2, x + Math.sin(t*9+k)*s*0.2, y - s*1.9);
+    ctx.quadraticCurveTo(x + s*0.5, y - s*1.2, x + s*0.7, y);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function smoke(t, y0, a, seed) {
+  for (let i = 0; i < 7; i++) {
+    const x = ((rand(seed+i)*W + t*(10 + rand(seed+i+3)*20)) % (W + 300)) - 150;
+    const y = y0 + rand(seed+i+9)*200 - ((t*15 + i*40) % 120);
+    ctx.fillStyle = "rgba(40,30,35," + (a*(0.35 + rand(seed+i+2)*0.3)) + ")";
+    ctx.beginPath();
+    ctx.arc(x, y, 80 + rand(seed+i+1)*70, 0, Math.PI*2);
+    ctx.arc(x + 70, y + 20, 60 + rand(seed+i+4)*50, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function explosion(x, y, t, a, size) {
+  const p = (t - a);
+  if (p < 0 || p > 1.6) return;
+  const r = size * smooth(p / 0.35) * (1 + p*0.3);
+  const al = 1 - smooth((p - 0.3) / 1.3);
+  ctx.save();
+  ctx.globalAlpha = al;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, "#fff7c2"); g.addColorStop(0.35, "#ffb02e"); g.addColorStop(0.7, "#ff4a1c"); g.addColorStop(1, "rgba(120,20,10,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  // debris
+  for (let i = 0; i < 10; i++) {
+    const ang = rand(i + a*10) * Math.PI*2, d = r * 1.3 * smooth(p/0.8);
+    rect(x + Math.cos(ang)*d, y + Math.sin(ang)*d + p*p*120, 10, 10, "#3a2a22");
+  }
+  ctx.restore();
+}
+
+function trainWindowScenery(t, x, y, w, h, speed) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, "#0e1530"); g.addColorStop(1, "#4a2236");
+  rect(x, y, w, h, g);
+  // far fire glow on the horizon
+  ctx.fillStyle = "rgba(255,90,40,0.35)";
+  ctx.beginPath(); ctx.ellipse(x + w*0.5, y + h*0.75, w, 40, 0, 0, Math.PI*2); ctx.fill();
+  // hills
+  ctx.fillStyle = "#141a2e";
+  ctx.beginPath(); ctx.moveTo(x, y + h);
+  for (let i = 0; i <= 20; i++) {
+    const wx = x + i * w/20;
+    ctx.lineTo(wx, y + h*0.72 - Math.sin((wx + t*speed*0.3)*0.02)*18 - 10);
+  }
+  ctx.lineTo(x + w, y + h); ctx.fill();
+  // poles rushing past
+  for (let i = 0; i < 4; i++) {
+    const px = x + (((i * 260 - t * speed) % (w + 260)) + w + 260) % (w + 260) - 130;
+    rect(px, y, 10, h, "rgba(10,10,18,0.85)");
+  }
+  ctx.restore();
+}
+
+// Train interior wall with windows
+function trainInterior(t, speed, light) {
+  rect(0, 0, W, H, "#2e3445");
+  rect(0, 0, W, 160, "#232838");
+  // ceiling lights
+  for (let i = 0; i < 3; i++) {
+    rrect(60 + i*240, 40, 160, 22, 10, light > 0.5 ? "#fff7d6" : "#8a8672");
+  }
+  // windows
+  for (let i = 0; i < 2; i++) {
+    const wx = 40 + i*350;
+    rrect(wx - 10, 230, 310, 330, 26, "#1b1f2b");
+    trainWindowScenery(t + i*0.7, wx, 240, 290, 310, speed);
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.beginPath(); ctx.moveTo(wx + 40, 240); ctx.lineTo(wx + 120, 240); ctx.lineTo(wx + 20, 550); ctx.lineTo(wx, 550); ctx.fill();
+  }
+  rect(0, 600, W, 20, "#4c5468");
+  rect(0, 1150, W, 130, "#1e2230");
+}
+
+function seatBack(y) {
+  rrect(-20, y, W + 40, 420, 30, "#2f5d8a");
+  rect(-20, y + 30, W + 40, 12, "#244a70");
+  for (let i = 0; i < 6; i++) rect(i*130 + 40, y + 70, 6, 300, "rgba(0,0,0,0.12)");
+}
+
+function polaroid(x, y, w, rot, a) {
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(x, y); ctx.rotate(rot);
+  rect(-w/2 - 4, -w*0.62 + 6, w + 8, w*1.18, "rgba(0,0,0,0.35)");
+  rect(-w/2, -w*0.62, w, w*1.15, "#f4efe2");
+  const ih = w*0.88;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-w/2 + 14, -w*0.62 + 14, w - 28, ih); ctx.clip();
+  const g = ctx.createLinearGradient(0, -w*0.6, 0, -w*0.6 + ih);
+  g.addColorStop(0, "#f0c98a"); g.addColorStop(1, "#b98552");
+  rect(-w/2, -w*0.62, w, ih + 20, g);
+  const s = w / 560;
+  person(-w*0.24, -w*0.6 + ih*0.5, s*1.15, KARIM, { face: "happy", shadow: false, noBlink: true });
+  person( w*0.22, -w*0.6 + ih*0.52, s*1.08, MOM, { face: "happy", shadow: false, noBlink: true });
+  person(-w*0.01, -w*0.6 + ih*0.72, s*0.8, LINA, { face: "happy", shadow: false, noBlink: true, pack: null });
+  ctx.fillStyle = "rgba(120,80,30,0.25)"; ctx.fillRect(-w/2, -w*0.62, w, ih + 20);
+  ctx.restore();
+  ctx.restore();
+}
+
+// Envelope (closed or opened)
+function envelope(x, y, w, open, rot, glow) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot || 0);
+  if (glow) {
+    ctx.globalAlpha = glow * 0.6;
+    circle(0, 0, w*0.9, "#fff1a8");
+    ctx.globalAlpha = 1;
+  }
+  const h = w * 0.62;
+  rect(-w/2, -h/2, w, h, "#efe3c8");
+  ctx.strokeStyle = "#c9b48c"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-w/2, h/2); ctx.lineTo(0, 0); ctx.lineTo(w/2, h/2); ctx.stroke();
+  ctx.fillStyle = "#e4d4b0";
+  ctx.beginPath();
+  ctx.moveTo(-w/2, -h/2); ctx.lineTo(w/2, -h/2);
+  ctx.lineTo(0, -h/2 + h*0.6*(1 - 2*open));
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (open < 0.5) { circle(0, -h/2 + h*0.55*(1-2*open), w*0.07, "#a51d2c"); }
+  ctx.restore();
+}
+
+// =====================================================================
+// NARRATION TIMELINE (times measured from narration.mp3)
+// kind: "say" = narrator caption, "talk" = dialogue (shown as a bubble),
+//       "note" = written in the letter
+// =====================================================================
+const LINES = [
+  [0.00,  4.81, "What would you do if you had only 10 minutes to leave your entire life behind?"],
+  [5.57,  6.63, "For 12-year-old Lina,"],
+  [7.08,  9.15, "this nightmare was becoming reality."],
+  [9.89, 11.60, "Explosions shook the city."],
+  [12.14, 14.85, "People were screaming and running in every direction."],
+  [15.44, 17.42, "Her father, Karim, grabbed her hand."],
+  [17.81, 19.80, "“Don't look back. Just keep running!”", "talk"],
+  [20.44, 24.58, "They left their home with nothing but one backpack and an old family photograph."],
+  [25.36, 27.07, "When they finally reached the train station,"],
+  [27.48, 30.06, "thousands of people were desperately trying to escape."],
+  [30.87, 33.49, "Suddenly, Lina noticed something strange."],
+  [34.18, 39.07, "A woman across the platform was holding the exact same red scarf her mother used to wear."],
+  [39.72, 40.95, "“Father... look!”", "talk"],
+  [41.53, 43.20, "But before Karim could turn around,"],
+  [43.53, 44.77, "the train doors closed."],
+  [45.66, 48.05, "Inside the train, Lina opened her backpack."],
+  [48.63, 49.93, "Something was hidden inside."],
+  [50.57, 51.59, "A small envelope."],
+  [52.29, 54.59, "She opened it and found a handwritten message."],
+  [55.24, 58.61, "“If you're reading this, don't trust the man taking you to safety.”", "note"],
+  [59.27, 60.97, "Lina slowly looked at her father."],
+  [61.69, 62.47, "“Who wrote this?”", "talk"],
+  [63.06, 64.60, "Karim's face turned pale."],
+  [65.23, 65.93, "And suddenly..."],
+  [66.25, 67.20, "Lina realized..."],
+  [67.78, 69.39, "her father was hiding something."],
+  [70.14, 71.55, "To be continued..."]
+];
+// handy marks
+const T_BOOM1 = 9.95, T_BOOM2 = 10.85, T_GRAB = 15.95, T_DOORS = 43.6;
+
+// Captions: words appear in time with the voice, the current word is yellow
+function captions(t) {
+  let cur = null;
+  for (let i = 0; i < LINES.length; i++) {
+    const L = LINES[i];
+    const next = LINES[i+1] ? LINES[i+1][0] : 999;
+    if (t >= L[0] - 0.12 && t < Math.min(next - 0.05, L[1] + 0.9)) cur = L;
+  }
+  if (!cur || cur[3] || t > 69.9) return;
+  const words = cur[2].split(" ");
+  const size = 40;
+  ctx.font = "bold " + size + "px Arial";
+  const lines = [[]]; let lw = 0;
+  words.forEach(function(w, i) {
+    const ww = ctx.measureText(w + " ").width;
+    if (lw + ww > 600 && lines[lines.length-1].length) { lines.push([]); lw = 0; }
+    lines[lines.length-1].push(i); lw += ww;
+  });
+  const dur = cur[1] - cur[0];
+  // weight word timing by length so long words take longer
+  let total = 0; const cum = [];
+  words.forEach(function(w) { cum.push(total); total += w.length + 2; });
+  const y0 = 1060 - (lines.length - 1) * 26;
+  const a = smooth((t - cur[0] + 0.12) / 0.15);
+  ctx.save();
+  const band = ctx.createLinearGradient(0, y0 - 110, 0, H);
+  band.addColorStop(0, "rgba(0,0,0,0)"); band.addColorStop(0.35, "rgba(0,0,0,0.55)"); band.addColorStop(1, "rgba(0,0,0,0.75)");
+  ctx.globalAlpha = a * 0.9;
+  rect(0, y0 - 110, W, H, band);
+  ctx.globalAlpha = a;
+  lines.forEach(function(L, li) {
+    const str = L.map(function(i) { return words[i]; }).join(" ");
+    const full = ctx.measureText(str).width;
+    let x = W/2 - full/2;
+    const y = y0 + li * 54;
+    L.forEach(function(i) {
+      const wt = cur[0] + dur * cum[i] / total;
+      const shown = t >= wt - 0.05;
+      const w = words[i];
+      const ww = ctx.measureText(w).width;
+      const active = t >= wt - 0.05 && (i === words.length - 1 ? t < cur[1] + 0.1 : t < cur[0] + dur*cum[i+1]/total);
+      ctx.save();
+      ctx.globalAlpha = a * (shown ? 1 : 0.0);
+      const pop = active ? 1 + 0.08 * (1 - smooth((t - wt)/0.15)) : 1;
+      ctx.translate(x + ww/2, y); ctx.scale(pop, pop);
+      text(w, 0, 0, size, active ? "#ffe14d" : "#ffffff", "center", true);
+      ctx.restore();
+      x += ww + ctx.measureText(" ").width;
+    });
+  });
+  ctx.restore();
+}
+
+// =====================================================================
+// SCENES
+// =====================================================================
+// 1) THE HOOK – a 10:00 countdown
+function sceneHook(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#070a14"); g.addColorStop(1, "#2a0d12");
+  rect(0, 0, W, H, g);
+  const beat = Math.pow(Math.abs(Math.sin(t * Math.PI)), 10);
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.25*beat;
+  const rg = ctx.createRadialGradient(W/2, 560, 20, W/2, 560, 420);
+  rg.addColorStop(0, "#ff2d3d"); rg.addColorStop(1, "rgba(255,45,61,0)");
+  rect(0, 0, W, H, rg); ctx.restore();
+
+  // clock panel
+  const sc = 1 + 0.04*beat;
+  ctx.save(); ctx.translate(W/2, 520); ctx.scale(sc, sc);
+  rrect(-250, -110, 500, 220, 30, "#111521");
+  rrect(-236, -96, 472, 192, 22, "#1b0d10");
+  const remain = Math.max(0, 600 - t * 6);
+  const mm = Math.floor(remain / 60), ss = Math.floor(remain % 60);
+  const str = (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
+  text(str, 0, 52, 150, "#ff3646", "center", false, "bold 150px 'Courier New', monospace");
+  ctx.restore();
+
+  // Lina, small and alone under the clock
+  person(W/2, 760, 0.95, LINA, { face: "worried", phase: t, look: 0, lookY: -1 });
+
+  // title
+  const a = ease(t, 0.2, 0.5);
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.translate(W/2, 205); ctx.scale(lerp(1.3, 1, a), lerp(1.3, 1, a));
+  rrect(-300, -85, 600, 160, 22, "rgba(0,0,0,0.45)");
+  text("10 MINUTES", 0, -12, 64, "#ffe14d");
+  text("TO LEAVE EVERYTHING", 0, 50, 40, "#ffffff");
+  ctx.restore();
+}
+
+// 2) Lina's room – the window turns red, then the first explosion
+function sceneRoom(t) {
+  const red = ease(t, 7.0, 2.4);
+  const flash = pulse(t, T_BOOM1, 0.9) + 0.7*pulse(t, T_BOOM2, 0.8);
+  // window first (behind the wall)
+  ctx.save();
+  ctx.beginPath(); ctx.rect(70, 170, 330, 420); ctx.clip();
+  nightSky(red);
+  skyline(t, 560, mix("#131b34", "#1b0b0b", red), 3, 1 - red*0.7, red);
+  explosion(260, 430, t, T_BOOM1, 230);
+  explosion(140, 470, t, T_BOOM2, 160);
+  ctx.restore();
+  // wall with a window hole
+  const wall = mix("#3d4c72", "#4a2c34", red);
+  rect(0, 0, W, 170, wall); rect(0, 590, W, 400, wall);
+  rect(0, 170, 70, 420, wall); rect(400, 170, W - 400, 420, wall);
+  // window frame
+  ctx.strokeStyle = "#e8e0cf"; ctx.lineWidth = 16;
+  ctx.strokeRect(70, 170, 330, 420);
+  rect(229, 170, 12, 420, "#e8e0cf"); rect(70, 374, 330, 12, "#e8e0cf");
+  // curtains
+  rect(30, 150, 56, 470, "#b6485a"); rect(386, 150, 56, 470, "#b6485a");
+  // framed family photo on the wall (mother with the red scarf)
+  ctx.save(); ctx.translate(560, 300); ctx.rotate(0.04);
+  rect(-80, -95, 160, 190, "#7a5230");
+  ctx.restore();
+  polaroid(560, 318, 132, 0.04, 1);
+  // floor + bed
+  rect(0, 960, W, 320, "#6b4a33");
+  for (let i = 0; i < 6; i++) rect(0, 990 + i*50, W, 4, "rgba(0,0,0,0.15)");
+  rrect(-40, 800, 280, 170, 14, "#d9d3e8"); rrect(-40, 780, 120, 50, 12, "#ffffff");
+  rect(-40, 960, 280, 30, "#5a3d2a");
+
+  // Lina
+  const shocked = t > T_BOOM1;
+  person(470, 720, 1.05, LINA, {
+    face: shocked ? "shock" : (t > 7.0 ? "worried" : "neutral"),
+    look: t < 6.9 ? 0 : -1, phase: t,
+    armL: shocked ? 2.4 - 0.2*Math.sin(t*20)*pulse(t, T_BOOM1, 1.2) : 0,
+    armR: shocked ? -2.4 : 0,
+    lean: shocked ? -0.06*Math.sin(t*25)*pulse(t, T_BOOM1, 1.5) : 0,
+    pack: null
+  });
+  // name tag
+  const na = ease(t, 5.55, 0.3) * (1 - ease(t, 9.4, 0.4));
+  if (na > 0) {
+    ctx.save(); ctx.globalAlpha = na;
+    ctx.translate(470, 520); ctx.scale(lerp(0.6, 1, na), lerp(0.6, 1, na));
+    rrect(-120, -48, 240, 72, 16, "#ffe14d");
+    text("LINA, 12", 0, 2, 38, "#1d2433", "center", false);
+    ctx.restore();
+  }
+  // flash light from the window
+  if (flash > 0) rect(0, 0, W, H, "rgba(255,170,80," + (0.45*flash) + ")");
+  return { shake: 14*pulse(t, T_BOOM1, 1.0) + 9*pulse(t, T_BOOM2, 0.8) };
+}
+
+// 3) The city burning, people running
+function sceneCity(t) {
+  nightSky(1);
+  skyline(t, 620, "#2a0f12", 21, 0, 0);
+  smoke(t, 200, 0.8, 5);
+  skyline(t, 760, "#14080a", 44, 0.15, 1);
+  explosion(220, 520, t, 12.2, 200);
+  explosion(560, 600, t, 13.5, 240);
+  explosion(380, 480, t, 14.4, 170);
+  // street
+  rect(0, 880, W, 400, "#2b2730");
+  rect(0, 880, W, 14, "#4b4652");
+  for (let i = 0; i < 6; i++) rect(((i*160 - t*40) % 960 + 960) % 960 - 120, 1080, 90, 10, "#6b6470");
+  // running crowd (two depths)
+  for (let i = 0; i < 7; i++) {
+    const dir = rand(i+1) > 0.5 ? 1 : -1;
+    const sp = 160 + rand(i+2)*120;
+    const x = (((rand(i+3)*900 + dir*(t-11.9)*sp) % 900) + 900) % 900 - 90;
+    npc(i, x, 700 + rand(i+4)*30, 0.48, t, { walk: 1, face: "scared", lean: dir*0.12, armL: dir > 0 ? 1.0 : 0.2, armR: dir > 0 ? -0.2 : -1.0 });
+  }
+  for (let i = 0; i < 4; i++) {
+    const dir = i % 2 ? 1 : -1;
+    const sp = 260 + rand(i+20)*120;
+    const x = (((rand(i+23)*1000 + dir*(t-11.9)*sp) % 1000) + 1000) % 1000 - 140;
+    npc(i+30, x, 820, 0.75, t, { walk: 1, face: "scared", lean: dir*0.15, armL: 2.4, armR: -2.4 });
+  }
+  smoke(t*1.4, 950, 0.4, 9);
+  return { shake: 10*pulse(t, 12.2, 0.8) + 14*pulse(t, 13.5, 0.9) + 8*pulse(t, 14.4, 0.7) + 2 };
+}
+
+// Street row of houses that scroll by (for running shots)
+function street(t, scroll, burnHouse) {
+  nightSky(0.85);
+  smoke(t, 160, 0.6, 31);
+  // far skyline
+  ctx.save(); ctx.translate(-((scroll*0.2) % 720), 0);
+  for (let k = 0; k < 2; k++) { ctx.save(); ctx.translate(k*720, 0); skyline(t, 560, "#2a1014", 70, 0, 0.6); ctx.restore(); }
+  ctx.restore();
+  // houses
+  const HW = 300;
+  for (let i = -1; i < 4; i++) {
+    const idx = Math.floor(scroll / HW) + i;
+    const x = idx * HW - scroll;
+    const c = ["#8a6a55", "#6f7d8c", "#9c7b5a", "#7d6a8c"][((idx % 4) + 4) % 4];
+    rect(x + 10, 470, HW - 20, 420, c);
+    ctx.fillStyle = "#4a2e2a";
+    ctx.beginPath(); ctx.moveTo(x - 5, 480); ctx.lineTo(x + HW/2, 360); ctx.lineTo(x + HW + 5, 480); ctx.fill();
+    rect(x + 40, 540, 70, 70, "#ffcf7a"); rect(x + HW - 110, 540, 70, 70, idx === 0 && burnHouse ? "#ff7a3a" : "#3a2f3f");
+    rect(x + HW/2 - 35, 720, 70, 170, "#4a3024");
+    if (idx === 0 && burnHouse) fire(x + HW - 75, 470, 40, t, 1);
+  }
+  // pavement
+  rect(0, 880, W, 400, "#3a3540");
+  rect(0, 880, W, 16, "#5a5462");
+  for (let i = 0; i < 8; i++) rect(((i*120 - scroll) % 960 + 960) % 960 - 120, 1000, 4, 280, "rgba(0,0,0,0.25)");
+}
+
+// 4) Karim grabs her hand – "Don't look back!"
+function sceneGrab(t) {
+  const run = ease(t, 17.0, 0.6);
+  const scroll = Math.max(0, t - 17.0) * 320 * run;
+  street(t, scroll, true);
+  // Karim runs in from the left, grabs her hand
+  const kx = t < T_GRAB ? lerp(-140, 260, ease(t, 15.25, 0.7)) : 260 + 10*run;
+  const arrived = t >= T_GRAB;
+  const running = t < T_GRAB || run > 0;
+  person(kx, 640, 1.12, KARIM, {
+    walk: t < T_GRAB ? 1 : run, phase: t*1.2,
+    face: t < 17.4 ? "worried" : "stern", look: t < 17.0 ? 1 : 1,
+    lean: running ? 0.1 : 0,
+    armR: arrived ? -1.0 : 0
+  });
+  person(430, 695, 0.88, LINA, {
+    walk: run, phase: t*1.2 + 0.4,
+    face: t < T_GRAB ? "scared" : "worried", look: t < T_GRAB ? -1 : -1,
+    lean: run*0.1, armL: arrived ? 0.95 : 0.3
+  });
+  // hands meet (grip flash)
+  if (arrived) {
+    const g = pulse(t, T_GRAB, 0.5);
+    if (g > 0) { ctx.save(); ctx.globalAlpha = g; circle(355, 730, 40*(1.4 - g), "#ffffff"); ctx.restore(); }
+  }
+  bubble(["DON'T LOOK BACK!", "JUST KEEP RUNNING!"], kx + 30, 470, 34,
+         ease(t, 17.75, 0.15) * (1 - ease(t, 20.0, 0.2)), kx + 10);
+  return { shake: run * 2.5 * Math.abs(Math.sin(t*9)) };
+}
+
+// 5) Leaving home – one backpack + an old family photograph
+function sceneFlee(t) {
+  const scroll = 640 + (t - 20.2) * 330;
+  street(t, scroll, false);
+  person(250, 640, 1.12, KARIM, { walk: 1, phase: t*1.2, face: "stern", lean: 0.1, armR: -1.0 });
+  person(420, 695, 0.88, LINA, { walk: 1, phase: t*1.2 + 0.4, face: "sad", lean: 0.1, armL: 0.95, look: -1 });
+  // "one backpack" highlight
+  const bp = ease(t, 21.9, 0.25) * (1 - ease(t, 23.3, 0.3));
+  if (bp > 0) {
+    ctx.save(); ctx.globalAlpha = bp;
+    ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(420, 760, 80 + 6*Math.sin(t*10), 0, Math.PI*2); ctx.stroke();
+    rrect(450, 600, 210, 56, 14, "#ffe14d");
+    text("1 BACKPACK", 555, 640, 30, "#1d2433", "center", false);
+    ctx.restore();
+  }
+  // the old family photograph pops in
+  const ph = ease(t, 23.0, 0.35);
+  polaroid(W/2, 300 + (1 - ph)*60, 300, lerp(-0.4, -0.08, ph) + 0.02*Math.sin(t*2), ph);
+  return { shake: 2.5 * Math.abs(Math.sin(t*9)) };
+}
+
+// Station building (shared by the station scenes)
+function stationBG(t, boardText) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#1a1d29"); g.addColorStop(1, "#3c3442");
+  rect(0, 0, W, H, g);
+  // roof girders
+  ctx.strokeStyle = "#2a2f40"; ctx.lineWidth = 14;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath(); ctx.moveTo(i*150 - 60, 0); ctx.lineTo(i*150 + 30, 160); ctx.lineTo(i*150 + 120, 0); ctx.stroke();
+  }
+  rect(0, 150, W, 20, "#2a2f40");
+  // hanging lamps
+  for (let i = 0; i < 4; i++) {
+    const lx = 90 + i*180;
+    rect(lx - 2, 170, 4, 50, "#222"); rrect(lx - 24, 216, 48, 18, 8, "#fff1c2");
+    ctx.fillStyle = "rgba(255,240,190,0.07)";
+    ctx.beginPath(); ctx.moveTo(lx - 20, 232); ctx.lineTo(lx + 20, 232); ctx.lineTo(lx + 120, 900); ctx.lineTo(lx - 120, 900); ctx.fill();
+  }
+  // departure board
+  if (boardText) {
+    rrect(150, 250, 420, 90, 10, "#0d0f14");
+    const blink = Math.floor(t*2.5) % 2;
+    text(boardText, W/2, 308, 32, blink ? "#ffb23a" : "#ff6b2a", "center", false, "bold 32px 'Courier New', monospace");
+  }
+}
+
+function trainSide(x, y, w, doorOpen) {
+  rect(x, y, w, 330, "#b8c2cc");
+  rect(x, y + 230, w, 30, "#c0392b");
+  rect(x, y + 300, w, 30, "#5d6670");
+  for (let i = 0; i < Math.floor(w/180); i++) {
+    const wx = x + 30 + i*180;
+    rrect(wx, y + 40, 120, 110, 12, "#2b3445");
+    rect(wx + 10, y + 50, 30, 90, "rgba(255,255,255,0.08)");
+  }
+}
+
+// 6) The train station – thousands trying to escape
+function sceneStation(t) {
+  stationBG(t, "LAST TRAIN — PLATFORM 3");
+  // train in the background
+  trainSide(-40, 400, W + 80);
+  // platform
+  rect(0, 730, W, 550, "#5a5664");
+  rect(0, 730, W, 20, "#e8c33a");
+  // packed crowd behind
+  for (let i = 0; i < 12; i++) {
+    const x = rand(i+50)*W + Math.sin(t*2 + i)*12;
+    npc(i+50, x, 640 + rand(i+51)*40, 0.55, t, { walk: 0.35, face: rand(i) > 0.5 ? "scared" : "worried", armL: rand(i+2) > 0.6 ? 2.6 : 0 });
+  }
+  // Lina + Karim push through
+  const p = ease(t, 25.2, 3.2);
+  const kx = lerp(-120, 300, p);
+  person(kx, 800, 1.12, KARIM, { walk: 1 - ease(t, 28.0, 0.6), phase: t, face: "stern", lean: 0.08, armR: -1.0 });
+  person(kx + 165, 855, 0.88, LINA, { walk: 1 - ease(t, 28.0, 0.6), phase: t + 0.4, face: "scared", look: -1, armL: 0.95 });
+  // foreground crowd (heads passing in front)
+  for (let i = 0; i < 5; i++) {
+    const dir = i % 2 ? 1 : -1;
+    const x = (((rand(i+80)*1100 + dir*(t-25)*120) % 1100) + 1100) % 1100 - 190;
+    npc(i+80, x, 1000, 1.25, t, { walk: 0.8, face: "scared", lean: dir*0.05 });
+  }
+  return { shake: 0 };
+}
+
+// 7) Across the platform – the woman with the red scarf
+function sceneNotice(t) {
+  stationBG(t, null);
+  // far platform
+  rect(0, 560, W, 120, "#4b4856");
+  rect(0, 560, W, 12, "#e8c33a");
+  // tracks
+  rect(0, 680, W, 160, "#2a2630");
+  for (let i = 0; i < 12; i++) rect(i*64, 700, 26, 130, "#4a3a2e");
+  rect(0, 715, W, 8, "#8a8f99"); rect(0, 805, W, 8, "#8a8f99");
+  // near platform
+  rect(0, 840, W, 440, "#5a5664"); rect(0, 840, W, 18, "#e8c33a");
+
+  // far crowd + the woman
+  for (let i = 0; i < 7; i++) {
+    const x = 40 + i*100 + rand(i+90)*30;
+    if (Math.abs(x - 560) < 70) continue;
+    npc(i+90, x, 470, 0.42, t, { walk: 0.3, face: "worried" });
+  }
+  const scarfWave = Math.sin(t*4);
+  person(560, 468, 0.44, MOM, { scarf: null, face: "sad", look: -1, armL: 0.5, armR: -0.4, phase: t });
+  // red scarf held in her hands, fluttering
+  ctx.save(); ctx.translate(560, 468); ctx.scale(0.44, 0.44);
+  ctx.fillStyle = "#d62839";
+  ctx.beginPath();
+  ctx.moveTo(-70, 80); ctx.quadraticCurveTo(0, 60 + scarfWave*10, 70, 80);
+  ctx.lineTo(80 + scarfWave*20, 200); ctx.lineTo(50, 210); ctx.lineTo(40, 110);
+  ctx.quadraticCurveTo(0, 100, -40, 110); ctx.lineTo(-50, 210); ctx.lineTo(-80, 200);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // Lina + Karim on the near platform
+  const sees = t > 31.6;
+  const pointing = t > 39.6;
+  person(150, 760, 1.12, KARIM, { face: "stern", look: -1, phase: t, armR: t < 39.6 ? -0.4 : 0 });
+  person(380, 815, 0.88, LINA, {
+    face: sees ? (pointing ? "shock" : "scared") : "worried",
+    look: sees ? 1 : -1, lookY: sees ? -1 : 0, phase: t,
+    armR: pointing ? -2.1 + 0.08*Math.sin(t*14) : 0,
+    armL: 0.5
+  });
+  // a little memory: mother wearing the same scarf
+  const mem = ease(t, 37.1, 0.4) * (1 - ease(t, 39.4, 0.3));
+  if (mem > 0) {
+    ctx.save(); ctx.globalAlpha = mem;
+    circle(560, 330, 120, "rgba(255,240,210,0.95)");
+    circle(470, 450, 16, "rgba(255,240,210,0.95)"); circle(450, 480, 10, "rgba(255,240,210,0.95)");
+    ctx.beginPath(); ctx.arc(560, 330, 112, 0, Math.PI*2); ctx.clip();
+    person(560, 330, 0.75, MOM, { face: "happy", shadow: false, noBlink: true, phase: t });
+    ctx.restore();
+  }
+  // "!" over Lina
+  const ex = ease(t, 31.7, 0.15) * (1 - ease(t, 33.4, 0.3));
+  if (ex > 0) { ctx.save(); ctx.globalAlpha = ex; text("!", 450, 650, 90, "#ffe14d"); ctx.restore(); }
+  // "Father... look!"
+  bubble("FATHER... LOOK!", 360, 690, 36, ease(t, 39.65, 0.12) * (1 - ease(t, 41.2, 0.2)), 390);
+
+  // camera: Lina -> zoom across to the woman -> back to the two of them
+  let zoom = 1, fx = W/2, fy = H/2;
+  if (t < 34.0) { zoom = lerp(1.0, 1.35, ease(t, 30.7, 2.8)); fx = 380; fy = 760; }
+  else if (t < 39.55) { const q = ease(t, 34.0, 1.6); zoom = lerp(1.35, 2.3, q); fx = lerp(380, 560, q); fy = lerp(760, 500, q); }
+  else { zoom = 1.05; fx = 300; fy = 720; }
+  return { zoom: zoom, fx: fx, fy: fy };
+}
+
+// 8) The doors close before Karim can turn around
+function sceneDoors(t) {
+  const moving = ease(t, 44.3, 1.2);
+  const slide = Math.max(0, t - 44.3) * 260 * moving;
+  // the platform outside, seen through the doorway
+  ctx.save();
+  ctx.translate(-slide, 0);
+  stationBG(t, null);
+  rect(-W, 720, W*4, 560, "#5a5664"); rect(-W, 720, W*4, 16, "#e8c33a");
+  for (let i = 0; i < 6; i++) npc(i+120, 80 + i*120 + (i > 2 ? 90 : 0), 600, 0.6, t, { face: "worried", walk: 0.2 });
+  person(400, 590, 0.62, MOM, { face: "sad", look: 1, phase: t, armL: 0.5, armR: -0.4 });
+  ctx.save(); ctx.translate(400, 590); ctx.scale(0.62, 0.62);
+  ctx.fillStyle = "#d62839";
+  ctx.beginPath(); ctx.moveTo(-70, 80); ctx.quadraticCurveTo(0, 60 + Math.sin(t*4)*10, 70, 80);
+  ctx.lineTo(80, 200); ctx.lineTo(50, 210); ctx.lineTo(40, 110); ctx.quadraticCurveTo(0, 100, -40, 110);
+  ctx.lineTo(-50, 210); ctx.lineTo(-80, 200); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+
+  // train interior around the doorway
+  rect(0, 0, W, 210, "#2e3445"); rect(0, 1000, W, 280, "#262b39");
+  rect(0, 210, 150, 790, "#2e3445"); rect(570, 210, 150, 790, "#2e3445");
+  rrect(60, 40, 600, 24, 10, "#fff7d6");
+  // sliding door panels (with windows)
+  const close = ease(t, T_DOORS, 0.35);
+  const dw = 210 * close;
+  [[150, 1], [570, -1]].forEach(function(D) {
+    const x0 = D[1] > 0 ? 150 : 570 - dw;
+    if (dw < 1) return;
+    // panel with a see-through window (even-odd hole)
+    ctx.fillStyle = "#9aa5b4";
+    ctx.beginPath();
+    ctx.rect(x0, 210, dw, 790);
+    const wx = D[1] > 0 ? x0 + dw - 170 : x0 + 30;
+    const wl = Math.max(x0 + 10, wx), wr = Math.min(x0 + dw - 10, wx + 140);
+    if (wr - wl > 10) ctx.rect(wl, 300, wr - wl, 300);
+    ctx.fill("evenodd");
+    if (wr - wl > 10) { ctx.strokeStyle = "#6b7686"; ctx.lineWidth = 6; ctx.strokeRect(wl, 300, wr - wl, 300); }
+    rect(D[1] > 0 ? x0 + dw - 8 : x0, 210, 8, 790, "#7d8898");
+  });
+  rect(150, 210, 420, 12, "#4c5468"); rect(150, 1000, 420, 12, "#4c5468");
+  if (close > 0.98) rect(357, 210, 6, 790, "#2a2f3b");
+  // Karim (turning, too late) and Lina in the foreground
+  const turn = ease(t, 41.6, 2.3);
+  person(110, 900, 1.35, KARIM, { face: close > 0.9 ? "worried" : "stern", look: lerp(-1, 0.8, turn), phase: t, shadow: false });
+  person(620, 960, 1.1, LINA, {
+    face: close > 0.9 ? "sad" : "scared", look: -1, phase: t, shadow: false,
+    armL: close > 0.9 ? 1.4 + 0.1*Math.sin(t*3) : 2.0
+  });
+  return { shake: 12*pulse(t, T_DOORS + 0.3, 0.5) + moving*1.5*Math.abs(Math.sin(t*17)) };
+}
+
+// 9) Inside the train – the backpack, something hidden, an envelope
+function sceneBackpack(t) {
+  trainInterior(t, 420, 1);
+  person(170, 640, 1.2, KARIM, { face: "closed", phase: t, look: -1, armR: 0.2, shadow: false, lean: 0.06 });
+  // Lina with the backpack on her lap
+  const lookDown = t > 45.6;
+  person(480, 690, 1.05, LINA, { pack: null, face: t > 48.6 ? "shock" : "worried", lookY: lookDown ? 1.2 : 0, look: 0, phase: t, shadow: false, armL: -0.5, armR: 0.5 });
+  seatBack(800);
+  // backpack
+  const open = ease(t, 45.7, 0.8);
+  const bx = 480, by = 900;
+  rrect(bx - 120, by - 60, 240, 210, 26, LINA.pack);
+  rrect(bx - 80, by + 40, 160, 90, 14, "#d99a1d");
+  rect(bx - 80, by + 40, 160, 6, "#8a5e0c");
+  // glow from inside when something is found
+  const glow = ease(t, 48.6, 0.6);
+  if (glow > 0) {
+    ctx.save(); ctx.globalAlpha = glow*(0.6 + 0.3*Math.sin(t*6));
+    const gg = ctx.createRadialGradient(bx, by - 60, 10, bx, by - 60, 200);
+    gg.addColorStop(0, "rgba(255,240,170,0.9)"); gg.addColorStop(1, "rgba(255,240,170,0)");
+    rect(bx - 220, by - 260, 440, 300, gg);
+    ctx.restore();
+  }
+  // envelope rises out
+  const rise = ease(t, 50.4, 0.8);
+  if (rise > 0) envelope(bx, by - 60 - rise*170, 150 + rise*40, 0, -0.1 + rise*0.1, glow);
+  // flap (opens up)
+  ctx.save(); ctx.translate(bx, by - 50); ctx.scale(1, 1 - 1.6*open);
+  rrect(-122, -12, 244, 80, 20, open > 0.6 ? "#c98f1c" : "#e0a527"); ctx.restore();
+  // hands holding the bag
+  rect(bx - 150, by - 10, 40, 36, SKIN); rect(bx + 110, by - 10, 40, 36, SKIN);
+  // "?" when something is hidden inside
+  const q = ease(t, 48.7, 0.2) * (1 - ease(t, 50.3, 0.3));
+  if (q > 0) { ctx.save(); ctx.globalAlpha = q; text("?", 600, 540, 90, "#ffe14d"); ctx.restore(); }
+
+  const z = ease(t, 50.4, 1.4);
+  return { zoom: lerp(1, 1.45, z), fx: bx, fy: lerp(700, 800, z), shake: Math.abs(Math.sin(t*19))*1.2 };
+}
+
+// 10) The handwritten message
+function sceneLetter(t) {
+  // dark train background, blurred-ish
+  rect(0, 0, W, H, "#1b1f2b");
+  ctx.globalAlpha = 0.4; trainInterior(t, 420, 1); ctx.globalAlpha = 1;
+  rect(0, 0, W, H, "rgba(10,12,20,0.55)");
+  const tremble = Math.sin(t*23)*2 + Math.sin(t*31)*1.5;
+  const unfold = ease(t, 53.2, 0.9);
+  // envelope opening, then the letter slides out and unfolds
+  if (unfold < 1) {
+    const op = ease(t, 52.3, 0.6);
+    envelope(W/2, 640 + 180*unfold, 380, op, 0, 0);
+  }
+  if (unfold > 0) {
+    ctx.save();
+    ctx.translate(W/2 + tremble, 560 + (1 - unfold)*160);
+    ctx.scale(lerp(0.6, 1, unfold), lerp(0.2, 1, unfold));
+    rect(-288, -318, 584, 660, "rgba(0,0,0,0.35)");
+    rect(-290, -330, 580, 650, "#f3ead3");
+    for (let i = 0; i < 9; i++) rect(-250, -210 + i*62, 500, 2, "rgba(90,120,170,0.25)");
+    rect(-230, -330, 3, 650, "rgba(200,60,60,0.3)");
+    rect(-290, -10, 580, 3, "rgba(0,0,0,0.08)");     // fold line
+    // handwriting, letter by letter
+    const L1 = "If you're reading this,";
+    const L2 = ["don't trust the man", "taking you to safety."];
+    const hand = "italic bold 44px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive";
+    const n1 = Math.floor(L1.length * clamp((t - 55.2) / 0.9, 0, 1));
+    text(L1.slice(0, n1), -230, -150, 44, "#23324f", "left", false, hand);
+    const tot = L2[0].length + L2[1].length;
+    let n2 = Math.floor(tot * clamp((t - 56.55) / 1.9, 0, 1));
+    const a = L2[0].slice(0, Math.min(n2, L2[0].length));
+    const b = L2[1].slice(0, Math.max(0, n2 - L2[0].length));
+    text(a, -230, -10, 50, "#9a1b26", "left", false, "italic bold 50px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive");
+    text(b, -230, 70, 50, "#9a1b26", "left", false, "italic bold 50px 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive");
+    const ul = ease(t, 58.4, 0.4);
+    if (ul > 0) { ctx.strokeStyle = "#9a1b26"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-230, 92); ctx.lineTo(-230 + 470*ul, 88); ctx.stroke(); }
+    ctx.restore();
+  }
+  // trembling hands at the bottom of the letter
+  rect(70 + tremble, 860, 70, 60, SKIN); rect(580 + tremble, 860, 70, 60, SKIN);
+  rect(60 + tremble, 900, 90, 380, LINA.shirt); rect(570 + tremble, 900, 90, 380, LINA.shirt);
+  rect(150 + tremble, 1010, 420, 270, "#268a85");
+  const danger = pulse(t, 56.6, 1.6);
+  vignette(0.55 + 0.35*danger, danger > 0 ? "rgba(120,0,0,A)" : null);
+  return { zoom: lerp(1, 1.08, ease(t, 54.5, 4)), fx: W/2, fy: 560 };
+}
+
+// 11) "Who wrote this?" – Karim turns pale
+function sceneConfront(t) {
+  const flick = (t > 63.0 && t < 64.4 && Math.floor(t*14) % 5 === 0) ? 0 : 1;
+  trainInterior(t, 420, flick);
+  const pale = ease(t, 63.06, 1.0);
+  const turn = ease(t, 59.4, 1.6);
+  person(200, 640, 1.25, KARIM, {
+    face: t < 61.9 ? "closed" : (t < 63.0 ? "worried" : "shock"),
+    look: t < 63.0 ? 0 : 0.4, phase: t, shadow: false,
+    pale: pale, sweat: ease(t, 63.4, 0.4)
+  });
+  person(500, 700, 1.05, LINA, {
+    face: t < 61.6 ? "scared" : "worried", look: lerp(0, -1, turn), phase: t, shadow: false, pack: null
+  });
+  seatBack(800);
+  // letter in her hands
+  ctx.save(); ctx.translate(520, 900); ctx.rotate(-0.12);
+  rect(-80, -70, 160, 120, "#f3ead3"); rect(-60, -40, 120, 4, "#9a1b26"); rect(-60, -15, 100, 4, "#9a1b26"); rect(-60, 10, 110, 4, "#23324f");
+  ctx.restore();
+  rect(420, 880, 40, 36, SKIN); rect(580, 860, 40, 36, SKIN);
+  bubble("WHO WROTE THIS?", 520, 520, 38, ease(t, 61.65, 0.12) * (1 - ease(t, 62.9, 0.2)), 500);
+  if (flick < 1) rect(0, 0, W, H, "rgba(0,0,0,0.35)");
+  vignette(0.35 + 0.25*pale);
+  const z = ease(t, 63.0, 1.6);
+  return { zoom: lerp(1.05, 1.5, z), fx: lerp(360, 200, z), fy: lerp(700, 600, z), shake: 6*pulse(t, 63.06, 0.5) };
+}
+
+// 12) And suddenly Lina realized... he was hiding something
+function sceneReveal(t) {
+  if (t < 66.2) {
+    // extreme close-up on Lina's eyes
+    rect(0, 0, W, H, "#120c10");
+    ctx.save();
+    person(W/2, 960, 6.2, LINA, { face: t < 65.5 ? "worried" : "scared", look: -0.6, phase: 0.5, noBlink: true, shadow: false, pack: null });
+    ctx.restore();
+    vignette(0.85);
+    return { zoom: lerp(1, 1.12, ease(t, 65.0, 1.2)), fx: W/2, fy: 640 };
+  }
+  // Karim in dark, red-tinted light; eyes slide away; the scarf in his pocket
+  trainInterior(t, 420, 0);
+  rect(0, 0, W, H, "rgba(20,0,0,0.55)");
+  const away = ease(t, 66.6, 0.6);
+  const reveal = ease(t, 67.8, 0.8);
+  person(W/2, 520, 2.2, KARIM, {
+    face: "guilty", look: lerp(0, 1, away), phase: t, shadow: false,
+    pale: 0.6, pocketScarf: true, glow: reveal, sweat: 0.8
+  });
+  ctx.save();
+  const rg = ctx.createLinearGradient(0, 0, W, 0);
+  rg.addColorStop(0, "rgba(0,0,0,0.65)"); rg.addColorStop(0.5, "rgba(0,0,0,0)"); rg.addColorStop(1, "rgba(0,0,0,0.65)");
+  rect(0, 0, W, H, rg);
+  ctx.restore();
+  vignette(0.7);
+  const qa = ease(t, 68.4, 0.3);
+  if (qa > 0) { ctx.save(); ctx.globalAlpha = qa; text("?", 590, 640, 80, "#ffe14d"); ctx.restore(); }
+  // camera slowly slides down from his face to the pocket
+  const pan = ease(t, 67.6, 1.6);
+  return { zoom: lerp(1.0, 1.25, pan), fx: lerp(W/2, 430, pan), fy: lerp(440, 720, pan) };
+}
+
+// 13) End card
+function sceneEnd(t) {
+  rect(0, 0, W, H, "#06070b");
+  const a = ease(t, 70.1, 0.4);
+  // a red scarf drifting
+  ctx.save(); ctx.globalAlpha = a*0.9;
+  ctx.translate(W/2, 430 + Math.sin(t*1.5)*10); ctx.rotate(Math.sin(t)*0.08);
+  ctx.fillStyle = "#d62839";
+  ctx.beginPath(); ctx.moveTo(-170, -10);
+  for (let i = 0; i <= 10; i++) ctx.lineTo(-170 + i*34, -10 + Math.sin(t*3 + i*0.8)*14);
+  for (let i = 10; i >= 0; i--) ctx.lineTo(-170 + i*34, 40 + Math.sin(t*3 + i*0.8)*14);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  const full = "TO BE CONTINUED...";
+  const n = Math.floor(full.length * clamp((t - 70.15) / 1.2, 0, 1));
+  text(full.slice(0, n), W/2, 650, 54, "#ffffff");
+  const b = ease(t, 71.4, 0.4);
+  ctx.save(); ctx.globalAlpha = b;
+  rrect(W/2 - 190, 700, 380, 66, 16, "#d62839");
+  text("PART 2 COMING SOON", W/2, 745, 30, "#ffffff", "center", false);
+  text("What was Karim hiding?", W/2, 860, 34, "#ffe14d");
+  ctx.restore();
+}
+
+// Scene list: [start, end, draw]
+const SCENES = [
+  [0.0,  5.3,  sceneHook],
+  [5.3,  11.9, sceneRoom],
+  [11.9, 15.3, sceneCity],
+  [15.3, 20.2, sceneGrab],
+  [20.2, 25.2, sceneFlee],
+  [25.2, 30.7, sceneStation],
+  [30.7, 41.3, sceneNotice],
+  [41.3, 45.4, sceneDoors],
+  [45.4, 52.1, sceneBackpack],
+  [52.1, 59.0, sceneLetter],
+  [59.0, 65.0, sceneConfront],
+  [65.0, 69.9, sceneReveal],
+  [69.9, LEN,  sceneEnd]
+];
+
+function draw(t) {
+  t = clamp(t, 0, LEN - 0.001);
+  let sc = SCENES[0];
+  for (let i = 0; i < SCENES.length; i++) if (t >= SCENES[i][0]) sc = SCENES[i];
+
+  const cam = camFor(sc, t);
+  ctx.save();
+  const sh = cam.shake || 0;
+  // a touch of extra zoom hides the edges while shaking
+  const zoom = Math.max(1, cam.zoom || 1) * (1 + sh/300);
+  // keep the camera inside the scene (no black borders when zoomed)
+  const fx = clamp(cam.fx || W/2, W/(2*zoom) + sh, W - W/(2*zoom) - sh);
+  const fy = clamp(cam.fy || H/2, H/(2*zoom) + sh, H - H/(2*zoom) - sh);
+  ctx.translate(W/2, H/2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-fx + Math.sin(t*61)*sh, -fy + Math.cos(t*47)*sh);
+  sc[2](t);
+  ctx.restore();
+
+  // thin film grain-ish dark edge for a cinematic look
+  vignette(0.25);
+
+  captions(t);
+
+  // part tag
+  if (t > 5.3 && t < 69.9) {
+    rrect(18, 18, 118, 40, 10, "rgba(0,0,0,0.45)");
+    text("PART 1", 77, 46, 22, "#ffe14d", "center", false);
+  }
+
+  // quick dip to black at every cut
+  for (let i = 1; i < SCENES.length; i++) {
+    const d = Math.abs(t - SCENES[i][0]);
+    if (d < 0.18) rect(0, 0, W, H, "rgba(0,0,0," + (1 - d/0.18) + ")");
+  }
+  if (t < 0.4) rect(0, 0, W, H, "rgba(0,0,0," + (1 - t/0.4) + ")");
+  if (t > LEN - 0.8) rect(0, 0, W, H, "rgba(0,0,0," + smooth((t - (LEN - 0.8))/0.8) + ")");
+}
+
+// Scenes return their camera: a dry run with an empty clip paints nothing
+function camFor(sc, t) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip();   // nothing is painted
+  const cam = sc[2](t) || {};
+  ctx.restore();
+  return cam;
+}
+
+// =====================================================================
+// SOUND: narration (narration.mp3) + music & effects made with Web Audio.
+// buildSound() schedules everything from story time `from` onwards on any
+// AudioContext – the live one, or an OfflineAudioContext for video export.
+// =====================================================================
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+const NOISE = new WeakMap();
+function noiseBuf(ac) {
+  if (NOISE.has(ac)) return NOISE.get(ac);
+  const len = ac.sampleRate * 2, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) { const w = Math.random()*2 - 1; d[i] = w; }
+  NOISE.set(ac, b);
+  return b;
+}
+
+function buildSound(ac, out, t0, from) {
+  const at = function(time) { return t0 + (time - from); };
+  const ok = function(time) { return time >= from - 0.02; };
+
+  function env(g, s, a, peak, dur) {
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(peak, s + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+  }
+  function tone(time, type, f, dur, vol, f2, attack) {
+    if (!ok(time)) return;
+    const s = at(time), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, s);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + dur);
+    env(g, s, attack || 0.01, vol, dur);
+    o.connect(g); g.connect(out); o.start(s); o.stop(s + dur + 0.05);
+  }
+  function noise(time, dur, vol, type, f, f2, q, attack) {
+    if (!ok(time)) return;
+    const s = at(time), src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noiseBuf(ac); src.loop = true;
+    fl.type = type || "lowpass"; fl.frequency.setValueAtTime(f || 1000, s);
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, s + dur);
+    fl.Q.value = q || 0.7;
+    env(g, s, attack || 0.01, vol, dur);
+    src.connect(fl); fl.connect(g); g.connect(out); src.start(s); src.stop(s + dur + 0.05);
+  }
+  function pad(time, notes, dur, vol) {
+    if (!ok(time)) return;
+    const s = at(time), g = ac.createGain(), fl = ac.createBiquadFilter();
+    fl.type = "lowpass"; fl.frequency.value = 700;
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.linearRampToValueAtTime(vol, s + 1.2);
+    g.gain.setValueAtTime(vol, s + dur - 1.0);
+    g.gain.linearRampToValueAtTime(0.0001, s + dur + 0.6);
+    fl.connect(g); g.connect(out);
+    notes.forEach(function(m) {
+      [-6, 6].forEach(function(det) {
+        const o = ac.createOscillator(); o.type = "sawtooth";
+        o.frequency.value = mtof(m); o.detune.value = det;
+        o.connect(fl); o.start(s); o.stop(s + dur + 0.7);
+      });
+    });
+  }
+  function boom(time, vol) {
+    tone(time, "sine", 90, 1.6, 0.9*vol, 28, 0.005);
+    noise(time, 2.2, 0.55*vol, "lowpass", 1800, 90, 0.5, 0.005);
+    noise(time + 0.02, 0.5, 0.25*vol, "highpass", 2500, 0, 0.5, 0.002);
+  }
+  function braam(time, vol, root) {
+    [root, root + 7, root + 12].forEach(function(m, i) {
+      tone(time, "sawtooth", mtof(m), 2.6, 0.06*vol/(i+1), 0, 0.04);
+    });
+    tone(time, "sine", mtof(root - 12), 3.0, 0.5*vol, 0, 0.03);
+  }
+  function heart(time) {
+    tone(time, "sine", 62, 0.18, 0.7, 40, 0.005);
+    tone(time + 0.22, "sine", 55, 0.2, 0.5, 36, 0.005);
+  }
+  function step(time, vol) { noise(time, 0.07, vol, "bandpass", 500, 0, 1.2, 0.002); }
+
+  // --- Hook: ticking clock + low drone
+  for (let i = 0; i < 10; i++) tone(i*0.5 + 0.1, "square", i % 2 ? 1800 : 2200, 0.03, 0.05, 0, 0.001);
+  tone(0.0, "sine", 55, 5.4, 0.18, 0, 1.5);
+  for (let i = 0; i < 5; i++) heart(i*1.0 + 0.3);
+
+  // --- Music: D minor pads, dark and slow, under the voice
+  const CH = [[50,53,57],[46,50,53],[43,46,50],[45,49,52]];
+  for (let i = 0; i < 16; i++) {
+    const time = 5.3 + i*4;
+    if (time > 69.5) break;
+    pad(time, CH[i % 4], 4.2, 0.018);
+    tone(time, "sine", mtof(CH[i % 4][0] - 12), 4.2, 0.12, 0, 0.6);
+  }
+  // simple sad piano line on top during the calmer parts
+  [[21.0,74],[22.0,72],[23.0,69],[24.0,72],[45.5,69],[46.5,70],[47.5,69],[48.5,65],[59.3,74],[60.3,73],[61.3,69]].forEach(function(n) {
+    tone(n[0], "sine", mtof(n[1]), 1.8, 0.07, 0, 0.005);
+    tone(n[0], "triangle", mtof(n[1]), 0.6, 0.03, 0, 0.005);
+  });
+
+  // --- Room: tension, explosions
+  noise(7.2, 2.8, 0.06, "lowpass", 200, 800, 0.7, 2.2);   // rising rumble
+  boom(T_BOOM1, 1.0);
+  boom(T_BOOM2, 0.7);
+  noise(T_BOOM1 + 0.1, 0.8, 0.12, "highpass", 3000, 6000, 0.5, 0.01); // glass rattle
+
+  // --- City: more explosions, sirens, screaming crowd bed
+  boom(12.2, 0.8); boom(13.5, 1.0); boom(14.4, 0.6);
+  noise(11.9, 3.5, 0.07, "bandpass", 900, 0, 0.8, 0.3);
+  if (ok(11.9)) {
+    const s = at(Math.max(11.9, from)), o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = 700; lfo.frequency.value = 0.9; lg.gain.value = 180;
+    lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(0.035, s + 0.5);
+    g.gain.setValueAtTime(0.035, s + 2.8); g.gain.linearRampToValueAtTime(0.0001, s + 3.4);
+    o.connect(g); g.connect(out); o.start(s); lfo.start(s); o.stop(s + 3.5); lfo.stop(s + 3.5);
+  }
+
+  // --- Grab + running
+  noise(T_GRAB - 0.15, 0.3, 0.12, "bandpass", 1200, 400, 1, 0.05);  // whoosh
+  tone(T_GRAB, "sine", 220, 0.12, 0.2, 120, 0.002);                  // grip
+  for (let time = 17.1; time < 25.2; time += 0.33) step(time, 0.12);
+  boom(19.0, 0.35);
+  // "one backpack" / photo stingers
+  tone(22.0, "sine", mtof(81), 0.6, 0.06, 0, 0.005);
+  tone(23.05, "sine", mtof(76), 1.6, 0.06, 0, 0.005);
+  tone(23.05, "sine", mtof(81), 1.6, 0.04, 0, 0.005);
+
+  // --- Station: crowd murmur, footsteps, horn
+  noise(25.2, 16.0, 0.05, "bandpass", 700, 0, 0.6, 1.0);
+  for (let time = 25.3; time < 28.2; time += 0.3) step(time, 0.1);
+  [[311,0],[392,0]].forEach(function(f) { tone(27.6, "sawtooth", f[0], 1.3, 0.03, 0, 0.05); });
+
+  // --- Notice: stinger, mystery chime, memory shimmer
+  tone(31.75, "triangle", mtof(86), 0.4, 0.07, 0, 0.002);
+  tone(31.75, "sine", mtof(74), 1.2, 0.08, 0, 0.002);
+  [[34.2,69],[34.6,72],[35.0,76],[35.4,79]].forEach(function(n) { tone(n[0], "sine", mtof(n[1]), 1.4, 0.05, 0, 0.005); });
+  noise(37.1, 1.4, 0.03, "highpass", 5000, 9000, 0.5, 0.4);
+  heart(39.7); heart(40.5);
+
+  // --- Doors: chime, slam, train leaving
+  tone(42.2, "sine", mtof(76), 0.5, 0.08, 0, 0.005);
+  tone(42.6, "sine", mtof(72), 0.8, 0.08, 0, 0.005);
+  noise(T_DOORS - 0.1, 0.4, 0.12, "highpass", 2000, 600, 0.5, 0.05);   // hiss
+  tone(T_DOORS + 0.3, "sine", 120, 0.4, 0.6, 50, 0.002);               // thud
+  noise(T_DOORS + 0.3, 0.3, 0.3, "lowpass", 900, 200, 0.5, 0.002);
+  noise(44.2, 15.0, 0.08, "lowpass", 160, 0, 0.7, 1.5);               // train rumble
+  for (let time = 44.6; time < 59.0; time += 0.45) {               // clackety-clack
+    noise(time, 0.05, 0.05, "bandpass", 1500, 0, 2, 0.002);
+    noise(time + 0.12, 0.05, 0.04, "bandpass", 1300, 0, 2, 0.002);
+  }
+
+  // --- Backpack + envelope
+  noise(45.7, 0.5, 0.06, "bandpass", 2500, 4000, 1, 0.02);            // zipper
+  tone(48.65, "sine", mtof(81), 1.4, 0.06, 0, 0.005);
+  tone(48.65, "sine", mtof(88), 1.4, 0.03, 0, 0.005);
+  noise(50.5, 0.5, 0.05, "highpass", 3000, 0, 0.5, 0.05);             // paper
+  noise(52.35, 0.6, 0.06, "highpass", 2500, 0, 0.5, 0.05);            // envelope tear
+  noise(53.2, 0.7, 0.05, "highpass", 2000, 0, 0.5, 0.1);              // unfold
+  braam(56.6, 1.0, 38);
+  heart(57.0); heart(57.9); heart(58.8);
+
+  // --- Confront
+  heart(61.0); heart(61.9);
+  tone(63.08, "sawtooth", mtof(62), 0.5, 0.05, mtof(50), 0.002);
+  noise(63.08, 0.6, 0.15, "lowpass", 3000, 300, 0.5, 0.002);
+  heart(63.6); heart(64.3);
+
+  // --- Reveal
+  noise(65.2, 1.0, 0.05, "highpass", 1500, 6000, 0.5, 0.7);
+  braam(67.8, 1.0, 36);
+  heart(66.4); heart(67.2);
+
+  // --- End card
+  boom(70.15, 0.5);
+  tone(70.15, "sine", mtof(62), 3.0, 0.08, 0, 0.01);
+  tone(70.15, "sine", mtof(65), 3.0, 0.06, 0, 0.01);
+  tone(70.15, "sine", mtof(69), 3.0, 0.05, 0, 0.01);
+}
+
+// =====================================================================
+// PLAYBACK + CLOCK
+// The narration audio is the master clock while it plays, so the picture
+// can never drift away from the voice.
+// =====================================================================
+const params = new URLSearchParams(location.search);
+const startOffset = parseFloat(params.get("start")) || 0;
+const frozenTime = params.has("t") ? parseFloat(params.get("t")) : null;
+const cleanUI = params.has("clean") || params.has("render");
+const voice = document.getElementById("voice");
+const soundBtn = document.getElementById("sound");
+const hint = document.getElementById("hint");
+if (cleanUI) { soundBtn.classList.add("hidden"); hint.classList.add("hidden"); }
+
+const P = { ac: null, master: null, muted: false, playing: false, startPerf: performance.now() - startOffset*1000, lastT: 0 };
+try { P.muted = localStorage.getItem("bloxtales-muted") === "1"; } catch (e) {}
+
+function startFrom(time) {
+  P.startPerf = performance.now() - time * 1000;
+  if (!P.playing) return;
+  try { voice.currentTime = time; } catch (e) {}
+  voice.muted = P.muted;
+  const pr = voice.play(); if (pr && pr.catch) pr.catch(function() {});
+  if (P.ac) {
+    if (P.master) {
+      const old = P.master;
+      old.gain.setTargetAtTime(0, P.ac.currentTime, 0.03);
+      setTimeout(function() { try { old.disconnect(); } catch (e) {} }, 400);
+    }
+    P.master = P.ac.createGain();
+    P.master.gain.value = P.muted ? 0 : 0.9;
+    P.master.connect(P.ac.destination);
+    buildSound(P.ac, P.master, P.ac.currentTime + 0.03, time);
+  }
+}
+
+function play() {
+  if (!P.ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) P.ac = new AC();
+  }
+  if (P.ac && P.ac.state !== "running") P.ac.resume();
+  P.playing = true;
+  hint.classList.add("hidden");
+  updateBtn();
+  startFrom(startOffset);
+}
+
+function updateBtn() {
+  soundBtn.textContent = P.muted ? "🔇" : "🔊";
+  soundBtn.setAttribute("aria-label", P.muted ? "Turn sound on" : "Mute");
+}
+updateBtn();
+
+canvas.addEventListener("click", play);
+soundBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  if (!P.playing) { P.muted = false; play(); return; }
+  P.muted = !P.muted;
+  try { localStorage.setItem("bloxtales-muted", P.muted ? "1" : "0"); } catch (err) {}
+  voice.muted = P.muted;
+  if (P.master) P.master.gain.setTargetAtTime(P.muted ? 0 : 0.9, P.ac.currentTime, 0.05);
+  updateBtn();
+});
+
+function storyTime(now) {
+  if (frozenTime !== null) return frozenTime;
+  let t = (now - P.startPerf) / 1000;
+  // while the voice plays, lock to it (it is the master clock)
+  if (P.playing && !voice.paused && !voice.ended && voice.currentTime > 0) {
+    const vt = voice.currentTime;
+    if (Math.abs(vt - t) > 0.08) { P.startPerf = now - vt*1000; t = vt; }
+  }
+  return t;
+}
+
+function animate(now) {
+  let t = storyTime(now);
+  if (t >= LEN) {               // loop
+    if (P.playing) startFrom(0); else P.startPerf = now;
+    t = 0;
+  }
+  ctx.clearRect(0, 0, W, H);
+  draw(t);
+  requestAnimationFrame(animate);
+}
+
+// ---------- Video export hooks (used by render/render.js) ----------
+window.STORY_LEN = LEN;
+window.renderFrame = function(t) { ctx.clearRect(0, 0, W, H); draw(t); };
+window.renderSoundtrack = async function() {
+  const rate = 44100;
+  const oac = new OfflineAudioContext(2, Math.ceil(rate * LEN), rate);
+  const g = oac.createGain(); g.gain.value = 0.9; g.connect(oac.destination);
+  buildSound(oac, g, 0, 0);
+  const buf = await oac.startRendering();
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  const pcm = new Int16Array(L.length * 2);
+  for (let i = 0; i < L.length; i++) {
+    pcm[2*i]   = clamp(L[i], -1, 1) * 32767;
+    pcm[2*i+1] = clamp(R[i], -1, 1) * 32767;
+  }
+  let bin = ""; const u8 = new Uint8Array(pcm.buffer);
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+
+if (!params.has("render")) requestAnimationFrame(animate);
+else window.renderFrame(0);
+</script>
+</body>
+</html>

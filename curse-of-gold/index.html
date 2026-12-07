@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>The Curse of Gold — Part 1: The Lost Map</title>
+<meta name="claude:search" content="A 14-minute animated Western episode, The Curse of Gold Part 1: The Lost Map, that plays in the browser with a scrubbable timeline, subtitles and spoken dialogue. A gold prospector in 1890 receives his vanished father's journal and map and rides with a friend toward Black Mountain while a stranger follows them. Painted dusk, candlelit cabins, a saloon, desert rides and campfire nights in a warm cinematic style, ending on a cliffhanger.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; background: #000; overflow: hidden; font-family: Georgia, "Times New Roman", serif; color: #f2e6cc; -webkit-tap-highlight-color: transparent; }
@@ -70,9 +71,13 @@
 "use strict";
 const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
-const RES = parseInt(Q.get("q") || "1080", 10);
+let RES = parseInt(Q.get("q") || "1080", 10);
 canvas.width = Math.round(RES * 16 / 9); canvas.height = RES;
-const SCALE = canvas.width / W;
+let SCALE = canvas.width / W;
+function setRes(r) { RES = r; canvas.width = Math.round(r * 16 / 9); canvas.height = r; SCALE = canvas.width / W; }
+// adaptive quality: drop resolution if frames are slow on this device
+let perfAcc = 0, perfN = 0;
+function perfSample(ms) { if (Q.has("q")) return; perfAcc += ms; perfN++; if (perfN >= 90) { const avg = perfAcc / perfN; perfAcc = perfN = 0; if (avg > 45 && RES > 540) setRes(RES > 720 ? 720 : 540); } }
 const $ = (id) => document.getElementById(id);
 const sound = new SoundEngine(); sound.build(SCENES);
 
@@ -154,7 +159,7 @@ function loop(now) {
     lastSpokenT = T;
     if (T >= TOTAL) { T = TOTAL - 0.01; setPlaying(false); }
   }
-  const sc = renderFrame(T);
+  const sc = renderFrame(T); if (playing) perfSample(dt * 1000);
   sound.tick(T, playing);
   updateSubs();
   $("fill").style.width = (T / TOTAL * 100) + "%"; $("knob").style.left = (T / TOTAL * 100) + "%";

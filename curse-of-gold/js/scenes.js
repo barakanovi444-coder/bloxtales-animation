@@ -784,6 +784,8 @@ scene({
   lines: [
     { t: 13.4, who: "N", text: "James believed he was searching for his father's lost treasure." },
     { t: 19.4, who: "N", text: "But someone had been waiting for him long before his journey began." },
+    { t: 56.4, who: "N", text: "To be continued…", noSub: true },
+    { t: 59.4, who: "N", text: "The Curse of Gold — Part 2: The Abandoned Town.", noSub: true },
   ],
   sfx: [
     ["bed", 0, 53, "fireLow", 0.5], ["bed", 0, 53, "night", 0.45], ["bed", 0, 53, "wind", 0.35], ["bed", 0, 50, "drone", 0.55],

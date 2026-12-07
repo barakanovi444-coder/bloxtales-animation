@@ -67,6 +67,7 @@
 <script src="js/sets.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/voiceover.js"></script>
 <script>
 "use strict";
 const Q = new URLSearchParams(location.search);
@@ -103,9 +104,34 @@ function castVoices() {
 }
 if ("speechSynthesis" in window) { castVoices(); speechSynthesis.onvoiceschanged = castVoices; }
 const LINES = []; for (const sc of SCENES) for (const L of sc.lines) LINES.push({ ...L, T: sc.start + L.t, dur: lineDur(L.text) });
+LINES.forEach((L, i) => { const c = VO_CLIPS[i]; if (c) { L.clip = c; L.dur = c[1] - c[0]; } });
 let voicesOn = Q.get("voices") !== "0", subsOn = true, soundOn = !Q.has("nosound");
+// recorded voice-over: decoded once, clips played on the audio clock
+let voBuf = null, voLoading = false, voOut = null; const voPlaying = new Set();
+function loadVO() {
+  if (voBuf || voLoading || !audioCtx) return; voLoading = true;
+  fetch(VO_FILE).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(ab => new Promise((res, rej) => audioCtx.decodeAudioData(ab, res, rej)))
+    .then(b => { voBuf = b; if (playing) resumeVO(); })
+    .catch(() => { voLoading = false; });
+}
+function stopVO() { for (const s of voPlaying) { try { s.stop(); } catch (e) { } } voPlaying.clear(); }
+function playClip(L, off) {
+  if (!voBuf || !audioCtx || !L.clip) return false;
+  if (!voOut) { voOut = audioCtx.createGain(); voOut.gain.value = 1.15; voOut.connect(audioCtx.destination); }
+  const len = L.clip[1] - L.clip[0]; if (off >= len - 0.05) return true;
+  const s = audioCtx.createBufferSource(); s.buffer = voBuf; s.connect(voOut);
+  s.start(audioCtx.currentTime + 0.02, L.clip[0] + off, len - off);
+  voPlaying.add(s); s.onended = () => voPlaying.delete(s); return true;
+}
+function resumeVO() { // start whatever line is under the playhead (after seek / play)
+  stopVO(); if (!voicesOn || !voBuf) return;
+  for (const L of LINES) if (L.clip && T > L.T && T < L.T + L.dur) playClip(L, T - L.T);
+}
 function speak(L) {
-  if (!voicesOn || !("speechSynthesis" in window)) return;
+  if (!voicesOn) return;
+  if (L.clip && (voBuf || voLoading)) { playClip(L, 0); return; }
+  if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(L.text.replace(/…/g, "... "));
   const c = CASTING[L.who]; if (VOICE[L.who]) u.voice = VOICE[L.who];
   u.pitch = c.pitch; u.rate = c.rate; u.volume = 1; u.lang = (VOICE[L.who] && VOICE[L.who].lang) || "en-US";
@@ -117,17 +143,17 @@ let T = parseFloat(Q.get("t") || "0") || 0, playing = false, last = performance.
 function ensureAudio() {
   if (audioCtx || !soundOn) return;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  audioCtx = new AC(); sound.attach(audioCtx); sound.seek(T);
+  audioCtx = new AC(); sound.attach(audioCtx); sound.seek(T); loadVO();
 }
 function setPlaying(p) {
   playing = p; $("play").textContent = p ? "❚❚" : "▶";
-  if (p) { ensureAudio(); audioCtx && audioCtx.resume(); sound.seek(T); last = performance.now(); }
-  else { sound.stopAll(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  if (p) { ensureAudio(); audioCtx && audioCtx.resume(); sound.seek(T); resumeVO(); last = performance.now(); }
+  else { sound.stopAll(); stopVO(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
   showUI();
 }
 function seek(t) {
   T = clamp(t, 0, TOTAL - 0.01); if ("speechSynthesis" in window) speechSynthesis.cancel();
-  if (audioCtx) sound.seek(T); lastSpokenT = T;
+  if (audioCtx) sound.seek(T); lastSpokenT = T; stopVO(); if (playing) resumeVO();
 }
 let lastSpokenT = T;
 
@@ -148,7 +174,7 @@ let curSub = null;
 function updateSubs() {
   let L = null; for (const x of LINES) if (T >= x.T && T < x.T + x.dur + 0.3) L = x;
   const el = $("subs");
-  if (L !== curSub) { curSub = L; el.innerHTML = L && subsOn ? "<span>" + L.text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>" : ""; el.className = L && L.who === "N" ? "narr" : ""; }
+  if (L !== curSub) { curSub = L; el.innerHTML = L && subsOn && !L.noSub ? "<span>" + L.text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>" : ""; el.className = L && L.who === "N" ? "narr" : ""; }
   if (audioCtx && sound.music) sound.music.gain.setTargetAtTime(L ? 0.33 : 0.55, audioCtx.currentTime, 0.25);
 }
 function loop(now) {
@@ -179,8 +205,8 @@ window.addEventListener("pointermove", (e) => { if (dragging) barSeek(e); });
 window.addEventListener("pointerup", () => dragging = false);
 $("play").onclick = () => setPlaying(!playing);
 $("cc").onclick = () => { subsOn = !subsOn; $("cc").classList.toggle("off", !subsOn); curSub = undefined; };
-$("vo").onclick = () => { voicesOn = !voicesOn; $("vo").classList.toggle("off", !voicesOn); if (!voicesOn && "speechSynthesis" in window) speechSynthesis.cancel(); };
-$("snd").onclick = () => { soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇"; if (soundOn) { ensureAudio(); audioCtx && audioCtx.resume(); sound.seek(T); } else if (audioCtx) { sound.stopAll(); audioCtx.suspend(); } };
+$("vo").onclick = () => { voicesOn = !voicesOn; $("vo").classList.toggle("off", !voicesOn); if (!voicesOn) { stopVO(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } else if (playing) resumeVO(); };
+$("snd").onclick = () => { soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇"; if (soundOn) { ensureAudio(); audioCtx && audioCtx.resume(); sound.seek(T); } else if (audioCtx) { sound.stopAll(); stopVO(); audioCtx.suspend(); } };
 $("fs").onclick = () => { const el = $("stage"); if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
 $("frame").addEventListener("pointermove", showUI);
 canvas.addEventListener("click", () => { if ($("start").style.display === "none") setPlaying(!playing); });

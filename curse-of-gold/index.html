@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Curse of Gold — Part 1: The Lost Map</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #000; overflow: hidden; font-family: Georgia, "Times New Roman", serif; color: #f2e6cc; -webkit-tap-highlight-color: transparent; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+  #frame { position: relative; aspect-ratio: 16 / 9; width: min(100vw, calc(100vh * 16 / 9)); }
+  canvas { display: block; width: 100%; height: 100%; background: #000; }
+  #subs { position: absolute; left: 6%; right: 6%; bottom: 7%; text-align: center; pointer-events: none; font-size: clamp(14px, 2.5vw, 34px); line-height: 1.3; text-shadow: 0 2px 6px #000, 0 0 2px #000; transition: opacity .25s; }
+  #subs span { background: rgba(0,0,0,.35); padding: .1em .45em; border-radius: .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  #subs.narr span { font-style: italic; color: #f3dfb0; }
+  #ui { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px 12px; background: linear-gradient(transparent, rgba(0,0,0,.8)); transition: opacity .4s; font-family: -apple-system, system-ui, Segoe UI, Roboto, sans-serif; }
+  #ui.hide { opacity: 0; pointer-events: none; }
+  #bar { position: relative; height: 18px; cursor: pointer; touch-action: none; }
+  #track { position: absolute; left: 0; right: 0; top: 7px; height: 4px; background: rgba(255,255,255,.25); border-radius: 2px; }
+  #fill { position: absolute; left: 0; top: 7px; height: 4px; background: #d8a840; border-radius: 2px; width: 0; }
+  .mark { position: absolute; top: 5px; width: 2px; height: 8px; background: rgba(255,255,255,.55); }
+  #knob { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #f2d080; }
+  #row { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 14px; }
+  #row button { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; width: 36px; height: 32px; border-radius: 6px; }
+  #row button:hover { background: rgba(255,255,255,.12); }
+  #row button.off { opacity: .45; }
+  #scene { flex: 1; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #time { opacity: .85; font-variant-numeric: tabular-nums; }
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; background: radial-gradient(ellipse at center, rgba(40,20,5,.35), rgba(0,0,0,.85)); text-align: center; }
+  #start h1 { font-size: clamp(28px, 6.5vw, 96px); letter-spacing: .12em; color: #e8b040; text-shadow: 0 0 30px rgba(255,160,40,.5); }
+  #start h2 { font-weight: normal; font-size: clamp(13px, 2.2vw, 30px); letter-spacing: .3em; color: #d8c8a8; }
+  #start p { font-size: clamp(11px, 1.4vw, 18px); color: #bba; max-width: 70%; font-family: -apple-system, system-ui, sans-serif; }
+  #go { margin-top: 1vh; font: 600 clamp(15px, 2vw, 24px) -apple-system, system-ui, sans-serif; color: #1a0e04; background: linear-gradient(#f4d27a, #c8902a); border: 0; border-radius: 999px; padding: .7em 1.8em; cursor: pointer; box-shadow: 0 6px 30px rgba(255,170,40,.35); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #aa9; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="frame">
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div id="subs"></div>
+  <div id="start" style="display:none">
+    <h1>THE CURSE OF GOLD</h1>
+    <h2>PART 1 — THE LOST MAP</h2>
+    <p>An animated Western episode · 14 min · sound on recommended<br>Space = play/pause · ← → = skip 10s · C = subtitles · F = fullscreen</p>
+    <button id="go">▶ Watch the episode</button>
+  </div>
+  <div id="ui" class="hide">
+    <div id="bar"><div id="track"></div><div id="fill"></div><div id="knob"></div></div>
+    <div id="row">
+      <button id="play" title="Play / pause (Space)">▶</button>
+      <span id="time">0:00 / 0:00</span>
+      <span id="scene"></span>
+      <button id="cc" title="Subtitles (C)">CC</button>
+      <button id="vo" title="Voices on/off">🗣</button>
+      <button id="snd" title="Sound on/off (M)">🔊</button>
+      <button id="fs" title="Fullscreen (F)">⛶</button>
+    </div>
+  </div>
+  <div id="loading">Loading…</div>
+</div></div>
+
+<script src="js/core.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sets.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/audio.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const RES = parseInt(Q.get("q") || "1080", 10);
+canvas.width = Math.round(RES * 16 / 9); canvas.height = RES;
+const SCALE = canvas.width / W;
+const $ = (id) => document.getElementById(id);
+const sound = new SoundEngine(); sound.build(SCENES);
+
+// ---------------- voices (Web Speech API) ----------------
+const CASTING = {
+  N: { prefs: ["Microsoft Ryan Online", "Microsoft Thomas Online", "Daniel", "Arthur", "Google UK English Male", "Microsoft George", "Oliver", "Alex"], pitch: 0.82, rate: 0.86 },
+  J: { prefs: ["Microsoft Guy Online", "Microsoft Christopher Online", "Microsoft Andrew Online", "Aaron", "Alex", "Tom", "Evan", "Nathan", "Microsoft David", "Google US English"], pitch: 0.98, rate: 0.93 },
+  D: { prefs: ["Microsoft Eric Online", "Microsoft Steffan Online", "Microsoft Davis Online", "Microsoft Brian Online", "Gordon", "Fred", "Lee", "Microsoft Mark", "Rishi"], pitch: 0.72, rate: 0.88 },
+  M: { prefs: ["Microsoft Roger Online", "Ralph", "Grandpa", "Fred", "Microsoft George", "Reed"], pitch: 0.62, rate: 0.8 },
+};
+let VOICE = {};
+function castVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if (!all.length) return;
+  const used = new Set(); VOICE = {};
+  for (const k of ["N", "J", "D", "M"]) {
+    let v = null;
+    for (const p of CASTING[k].prefs) { v = all.find(x => x.name.includes(p) && !used.has(x.name)); if (v) break; }
+    if (!v) v = all.find(x => !used.has(x.name) && !/female|samantha|victoria|karen|moira|tessa|fiona|zira|susan|kate|serena|allison|ava|nicky|siri/i.test(x.name)) || all[0];
+    VOICE[k] = v; used.add(v.name);
+  }
+}
+if ("speechSynthesis" in window) { castVoices(); speechSynthesis.onvoiceschanged = castVoices; }
+const LINES = []; for (const sc of SCENES) for (const L of sc.lines) LINES.push({ ...L, T: sc.start + L.t, dur: lineDur(L.text) });
+let voicesOn = Q.get("voices") !== "0", subsOn = true, soundOn = !Q.has("nosound");
+function speak(L) {
+  if (!voicesOn || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(L.text.replace(/…/g, "... "));
+  const c = CASTING[L.who]; if (VOICE[L.who]) u.voice = VOICE[L.who];
+  u.pitch = c.pitch; u.rate = c.rate; u.volume = 1; u.lang = (VOICE[L.who] && VOICE[L.who].lang) || "en-US";
+  speechSynthesis.speak(u);
+}
+
+// ---------------- transport ----------------
+let T = parseFloat(Q.get("t") || "0") || 0, playing = false, last = performance.now(), audioCtx = null;
+function ensureAudio() {
+  if (audioCtx || !soundOn) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  audioCtx = new AC(); sound.attach(audioCtx); sound.seek(T);
+}
+function setPlaying(p) {
+  playing = p; $("play").textContent = p ? "❚❚" : "▶";
+  if (p) { ensureAudio(); audioCtx && audioCtx.resume(); sound.seek(T); last = performance.now(); }
+  else { sound.stopAll(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  showUI();
+}
+function seek(t) {
+  T = clamp(t, 0, TOTAL - 0.01); if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (audioCtx) sound.seek(T); lastSpokenT = T;
+}
+let lastSpokenT = T;
+
+// ---------------- render ----------------
+function sceneAt(t) { for (let i = SCENES.length - 1; i >= 0; i--) if (t >= SCENES[i].start) return SCENES[i]; return SCENES[0]; }
+function renderFrame(t) {
+  const sc = sceneAt(t), lt = t - sc.start;
+  NOW.scene = sc; NOW.t = lt;
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.save(); sc.draw(ctx, lt); ctx.restore();
+  if (sc.id > 1) fadeBlack(ctx, 1 - smooth(0, 1.2, lt));   // fade in from black at each scene
+  filmGrain(ctx, t, 0.06);
+  return sc;
+}
+function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+let curSub = null;
+function updateSubs() {
+  let L = null; for (const x of LINES) if (T >= x.T && T < x.T + x.dur + 0.3) L = x;
+  const el = $("subs");
+  if (L !== curSub) { curSub = L; el.innerHTML = L && subsOn ? "<span>" + L.text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>" : ""; el.className = L && L.who === "N" ? "narr" : ""; }
+  if (audioCtx && sound.music) sound.music.gain.setTargetAtTime(L ? 0.33 : 0.55, audioCtx.currentTime, 0.25);
+}
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) {
+    T += dt;
+    for (const L of LINES) if (L.T > lastSpokenT && L.T <= T) speak(L);
+    lastSpokenT = T;
+    if (T >= TOTAL) { T = TOTAL - 0.01; setPlaying(false); }
+  }
+  const sc = renderFrame(T);
+  sound.tick(T, playing);
+  updateSubs();
+  $("fill").style.width = (T / TOTAL * 100) + "%"; $("knob").style.left = (T / TOTAL * 100) + "%";
+  $("time").textContent = fmt(T) + " / " + fmt(TOTAL);
+  $("scene").textContent = "Scene " + sc.id + " — " + sc.title;
+  requestAnimationFrame(loop);
+}
+
+// ---------------- UI ----------------
+let hideTimer = 0;
+function showUI() { $("ui").classList.remove("hide"); clearTimeout(hideTimer); hideTimer = setTimeout(() => { if (playing) $("ui").classList.add("hide"); }, 2800); }
+for (const sc of SCENES) { if (!sc.start) continue; const m = document.createElement("div"); m.className = "mark"; m.style.left = (sc.start / TOTAL * 100) + "%"; m.title = "Scene " + sc.id; $("bar").appendChild(m); }
+function barSeek(e) { const r = $("bar").getBoundingClientRect(); const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; seek(clamp(x / r.width) * TOTAL); showUI(); }
+let dragging = false;
+$("bar").addEventListener("pointerdown", (e) => { dragging = true; barSeek(e); });
+window.addEventListener("pointermove", (e) => { if (dragging) barSeek(e); });
+window.addEventListener("pointerup", () => dragging = false);
+$("play").onclick = () => setPlaying(!playing);
+$("cc").onclick = () => { subsOn = !subsOn; $("cc").classList.toggle("off", !subsOn); curSub = undefined; };
+$("vo").onclick = () => { voicesOn = !voicesOn; $("vo").classList.toggle("off", !voicesOn); if (!voicesOn && "speechSynthesis" in window) speechSynthesis.cancel(); };
+$("snd").onclick = () => { soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇"; if (soundOn) { ensureAudio(); audioCtx && audioCtx.resume(); sound.seek(T); } else if (audioCtx) { sound.stopAll(); audioCtx.suspend(); } };
+$("fs").onclick = () => { const el = $("stage"); if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
+$("frame").addEventListener("pointermove", showUI);
+canvas.addEventListener("click", () => { if ($("start").style.display === "none") setPlaying(!playing); });
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); if ($("start").style.display !== "none") return $("go").click(); setPlaying(!playing); }
+  if (e.code === "ArrowRight") seek(T + 10); if (e.code === "ArrowLeft") seek(T - 10);
+  if (e.key === "c" || e.key === "C") $("cc").click(); if (e.key === "f" || e.key === "F") $("fs").click(); if (e.key === "m" || e.key === "M") $("snd").click();
+});
+$("go").onclick = () => {
+  $("start").style.display = "none";
+  if ("speechSynthesis" in window) { castVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } // unlock speech on iOS
+  setPlaying(true);
+};
+
+// ---------------- boot ----------------
+loadImages("assets/").then(() => {
+  $("loading").remove();
+  if (Q.has("frame")) { T = parseFloat(Q.get("frame")); renderFrame(T); updateSubs(); window.FRAME_READY = true; return; }
+  $("start").style.display = "flex";
+  requestAnimationFrame((n) => { last = n; loop(n); });
+});
+// hooks for offline rendering / tests
+window.CURSE = { renderFrame, TOTAL, SCENES, sound, LINES };
+</script>
+</body>
+</html>

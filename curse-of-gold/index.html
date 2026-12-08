@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>The Curse of Gold — Part 1: The Lost Map</title>
-<meta name="claude:search" content="A 14-minute animated Western episode, The Curse of Gold Part 1: The Lost Map, that plays in the browser with a scrubbable timeline, subtitles and spoken dialogue. A gold prospector in 1890 receives his vanished father's journal and map and rides with a friend toward Black Mountain while a stranger follows them. Painted dusk, candlelit cabins, a saloon, desert rides and campfire nights in a warm cinematic style, ending on a cliffhanger.">
+<meta name="claude:search" content="A 14-minute animated Western episode, The Curse of Gold Part 1: The Lost Map, that plays in the browser with a scrubbable timeline, subtitles and spoken dialogue. A gold prospector in 1890 receives his vanished father's journal and map and rides with a friend toward Black Mountain while a stranger follows them. Painted dusk, candlelit cabins, a saloon, desert rides and campfire nights in a warm cinematic style, ending on a cliffhanger. The episode can also be downloaded as an MP4 video.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; background: #000; overflow: hidden; font-family: Georgia, "Times New Roman", serif; color: #f2e6cc; -webkit-tap-highlight-color: transparent; }
@@ -32,6 +32,11 @@
   #start h1 { font-size: clamp(28px, 6.5vw, 96px); letter-spacing: .12em; color: #e8b040; text-shadow: 0 0 30px rgba(255,160,40,.5); }
   #start h2 { font-weight: normal; font-size: clamp(13px, 2.2vw, 30px); letter-spacing: .3em; color: #d8c8a8; }
   #start p { font-size: clamp(11px, 1.4vw, 18px); color: #bba; max-width: 70%; font-family: -apple-system, system-ui, sans-serif; }
+  #dl { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 92%; }
+  #dl[hidden] { display: none; }
+  .dlb { font: 500 clamp(13px, 1.4vw, 17px) -apple-system, system-ui, sans-serif; color: #f0d9a8; background: rgba(20,10,2,.55); border: 1px solid rgba(240,200,120,.55); border-radius: 999px; padding: .65em 1.3em; min-height: 44px; cursor: pointer; }
+  .dlb:disabled { opacity: .5; cursor: default; }
+  #dlmsg { flex-basis: 100%; font: 14px -apple-system, system-ui, sans-serif; color: #d8c8a8; min-height: 1.3em; }
   #go { margin-top: 1vh; font: 600 clamp(15px, 2vw, 24px) -apple-system, system-ui, sans-serif; color: #1a0e04; background: linear-gradient(#f4d27a, #c8902a); border: 0; border-radius: 999px; padding: .7em 1.8em; cursor: pointer; box-shadow: 0 6px 30px rgba(255,170,40,.35); }
   #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #aa9; }
 </style>
@@ -45,6 +50,10 @@
     <h2>PART 1 — THE LOST MAP</h2>
     <p>An animated Western episode · 14 min · sound on recommended<br>Space = play/pause · ← → = skip 10s · C = subtitles · F = fullscreen</p>
     <button id="go">▶ Watch the episode</button>
+    <div id="dl" hidden>
+      <button class="dlb" data-q="720">⬇ Download MP4 (720p · 26 MB)</button>
+      <div id="dlmsg" aria-live="polite"></div>
+    </div>
   </div>
   <div id="ui" class="hide">
     <div id="bar"><div id="track"></div><div id="fill"></div><div id="knob"></div></div>
@@ -220,6 +229,33 @@ $("go").onclick = () => {
   if ("speechSynthesis" in window) { castVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } // unlock speech on iOS
   setPlaying(true);
 };
+
+// ---------------- download (artifact "downloads" capability) ----------------
+const DL = {
+  720: { name: "The_Curse_of_Gold_Part_1_720p.mp4", parts: ["video/The_Curse_of_Gold_Part_1_720p.mp4"] },
+};
+let downloads = null;
+if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { downloads = d; if (d) $("dl").hidden = false; }).catch(() => { });
+async function doDownload(q, btn) {
+  const msg = $("dlmsg"), item = DL[q]; if (!downloads || !item) return;
+  document.querySelectorAll(".dlb").forEach(b => b.disabled = true);
+  try {
+    const blobs = []; let got = 0;
+    for (const url of item.parts) {
+      const r = await fetch(url); if (!r.ok) throw new Error("fetch");
+      const rd = r.body.getReader(), chunks = [];
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; msg.textContent = "Preparing the file… " + (got / 1048576).toFixed(0) + " MB"; }
+      blobs.push(new Blob(chunks));
+    }
+    msg.textContent = "Confirm the download…";
+    await downloads.save({ filename: item.name, data: new Blob(blobs, { type: "video/mp4" }) });
+    msg.textContent = "Saved: " + item.name;
+  } catch (e) {
+    const c = e && e.code;
+    msg.textContent = c === "declined" ? "Download cancelled." : c === "host_unavailable" ? "This app can't save files — open the page in a browser." : "Download failed — please try again.";
+  } finally { document.querySelectorAll(".dlb").forEach(b => b.disabled = false); }
+}
+document.querySelectorAll(".dlb").forEach(b => b.onclick = (e) => { e.stopPropagation(); doDownload(b.dataset.q, b); });
 
 // ---------------- boot ----------------
 loadImages("assets/").then(() => {

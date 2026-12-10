@@ -1,0 +1,131 @@
+{
+ "lines": [
+  {
+   "i": 0,
+   "start": 0.25,
+   "end": 5.534,
+   "text": "What if I told you America\u2019s most powerful currency wasn\u2019t actually born in America?",
+   "file": "p_1.wav"
+  },
+  {
+   "i": 1,
+   "start": 5.884,
+   "end": 11.965,
+   "text": "And what if I told you its famous symbol, $, might be older than the United States itself?",
+   "file": "p_2.wav"
+  },
+  {
+   "i": 2,
+   "start": 16.854,
+   "end": 20.857,
+   "text": "The story begins over 500 years ago, in a small European town.",
+   "file": "p_3.wav"
+  },
+  {
+   "i": 3,
+   "start": 21.404,
+   "end": 27.505,
+   "text": "Back then, people used a silver coin called the Thaler. Its name eventually became the word \u201cdollar.\u201d",
+   "file": "p_4.wav"
+  },
+  {
+   "i": 4,
+   "start": 29.104,
+   "end": 30.909,
+   "text": "But that\u2019s not the biggest surprise.",
+   "file": "p_5.wav"
+  },
+  {
+   "i": 5,
+   "start": 31.404,
+   "end": 36.37,
+   "text": "When America was still a collection of colonies, people weren\u2019t even using American dollars.",
+   "file": "p_6.wav"
+  },
+  {
+   "i": 6,
+   "start": 36.72,
+   "end": 40.349,
+   "text": "They were using Spanish silver coins, many minted in Mexico.",
+   "file": "p_7.wav"
+  },
+  {
+   "i": 7,
+   "start": 40.749,
+   "end": 47.56,
+   "text": "And in 1792, the United States created its own dollar, using the Spanish silver coin as a model.",
+   "file": "p_8.wav"
+  },
+  {
+   "i": 8,
+   "start": 48.16,
+   "end": 48.542,
+   "text": "But wait\u2026",
+   "file": "p_9.wav"
+  },
+  {
+   "i": 9,
+   "start": 49.142,
+   "end": 51.123,
+   "text": "What about the mysterious dollar symbol?",
+   "file": "p_10.wav"
+  },
+  {
+   "i": 10,
+   "start": 51.723,
+   "end": 56.352,
+   "text": "One popular theory says it evolved from the abbreviation for the Spanish peso.",
+   "file": "p_11.wav"
+  },
+  {
+   "i": 11,
+   "start": 57.002,
+   "end": 61.819,
+   "text": "Which means the symbol printed on billions of American dollars may have Spanish roots.",
+   "file": "p_12.wav"
+  },
+  {
+   "i": 12,
+   "start": 63.269,
+   "end": 64.251,
+   "text": "So here\u2019s the twist\u2026",
+   "file": "p_13.wav"
+  },
+  {
+   "i": 13,
+   "start": 64.801,
+   "end": 71.905,
+   "text": "The world\u2019s most famous American currency has a history that began in Europe, passed through Spain, and was shaped by Mexico.",
+   "file": "p_14.wav"
+  },
+  {
+   "i": 14,
+   "start": 72.505,
+   "end": 76.471,
+   "text": "The dollar\u2019s story is far more international than you ever imagined.",
+   "file": "p_15.wav"
+  }
+ ],
+ "bridge": {
+  "i": 15,
+  "start": 12.415,
+  "end": 15.604,
+  "text": "To find out, we have to go back in time\u2026 way back.",
+  "file": "p_bridge.wav"
+ },
+ "scenes": [
+  0,
+  15.854,
+  31.254,
+  47.98,
+  63.119,
+  78.221
+ ],
+ "names": [
+  "The Hook",
+  "The European Origin",
+  "Silver Across the Ocean",
+  "The Mystery Symbol",
+  "The Twist"
+ ]
+}

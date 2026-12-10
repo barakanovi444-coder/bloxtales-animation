@@ -796,3 +796,4 @@ function cues() {
 
 window.ready = (async () => { await document.fonts.load('80px Bebas'); await document.fonts.load('80px MontB'); await document.fonts.load('80px MontX'); await document.fonts.load('italic 40px "DejaVu Serif"'); prerender(); return true; })();
 window.draw = draw; window.END = END; window.cues = cues; window.SB = SB; window.CHUNKS = CHUNKS;
+window.cuesP1 = cues;

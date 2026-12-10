@@ -1,9 +1,10 @@
 // ===== SCENE 2 — "The European origin of the dollar" (15 s, standalone episode) =====
 // Loaded after engine.js + scenes.js: reuses their renderer, textures, characters and caption style.
-const END2 = 15.0;
+const END2 = 15.4;
 const VO2 = [
   { i: 0, file: 'p_3.wav', start: 1.0, end: 5.003, text: 'The story begins over 500 years ago, in a small European town.' },
   { i: 1, file: 'p_4.wav', start: 5.55, end: 11.651, text: 'Back then, people used a silver coin called the Thaler. Its name eventually became the word “dollar.”' },
+  { i: 2, file: 'p_5.wav', start: 13.25, end: 15.055, text: 'But that’s not the biggest surprise.' },
 ];
 const WORDS2 = VO2.map(L => {
   const toks = L.text.split(/\s+/); const dur = L.end - L.start;
@@ -16,26 +17,32 @@ const w2 = (li, sub) => { const f = WORDS2[li].find(o => o.w.toLowerCase().inclu
 const Q = {
   map: 1.0, y500: w2(0, '500'), town: w2(0, 'small') - .05, europe: w2(0, 'European'),
   people: w2(1, 'people'), silver: w2(1, 'silver'), mint: w2(1, 'called') - .3, thaler: w2(1, 'Thaler'),
-  hero: w2(1, 'Its') - .15, dollar: w2(1, 'dollar'), morph: VO2[1].end + .1, mystery: VO2[1].end + 1.55,
+  hero: w2(1, 'Its') - .15, dollar: w2(1, 'dollar'), morph: VO2[1].end + .1, mystery: VO2[1].end + 1.5,
 };
 const SHOTS = [0, Q.map, Q.town, Q.mint, Q.hero, Q.morph, END2];
 const TR2 = [null, 'flash', 'iris', 'flash', 'flash', 'none'];
 
 // ---------- A: dive into the cracked $ (continuity from the previous scene) ----------
 const CRACK = [[-30, -330], [10, -250], [-25, -180], [20, -100], [-15, -20], [30, 60], [-10, 140], [25, 230], [-5, 320]];
-function A2(lt, gt) {
-  // Starts on Part 1's final composition (its finale code, frozen just before its fade-out), fading up from black,
-  // then the assembled $ cracks and the camera dives into the light.
-  const freeze = END - SB[14] - .6, D$ = [540, 640];
-  const z = 1 + ei(prog(lt, .42, 1.0)) * 6.5;
-  sv(); ctx.translate(D$[0], D$[1]); ctx.scale(z, z); ctx.rotate(prog(lt, .42, 1) * .15); ctx.translate(-D$[0] + 6, -D$[1] + 10);
-  S15(freeze, END + lt);
-  const cf = eo(prog(lt, .22, .42));
-  if (cf > 0) { sv(); ctx.translate(D$[0], D$[1]); ctx.scale(560 / 820, 560 / 820); const pp = partial(CRACK, cf); strokePts(pp, 22, OUT); glow('#fff6c0', 50); strokePts(pp, 9 + lt * 12, '#fffbe6'); noGlow();
-    if (cf >= 1) { sv(); ctx.globalCompositeOperation = 'lighter'; rays(0, 0, 10, 900, -gt * .3, 'rgba(255,250,210,.2)', 1); rs(); } rs(); }
+// time tunnel shared with the end of Scene 1: driven by FILM time so it runs on unbroken across the cut
+function tunnelAt(gt) {
+  const TA = window.FILM.bridge.start - .1, TB = window.FILM.scenes[1] + .62;
+  const u = clamp((gt - TA) / (TB - TA)); const phase = (TB - TA) * .85 * eio(u) + Math.max(0, gt - TB) * .2;
+  const year = Math.round(lerp(2026, 1519, eio(clamp(u / .9))));
+  sv(); ctx.translate(540, 900); fillAll('#0b0718');
+  for (let i = 14; i >= 0; i--) { const r = ((i * 110 + phase * 1400) % 1650); circ(0, 0, r); fs(i % 2 ? 'rgba(232,170,40,.85)' : '#1b1240', 10, '#0b0718'); }
+  sv(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 60; i++) { const a = R(i) * TAU + phase * .3, d = ((R(i * 3) * 900 + phase * 1800) % 1100); ctx.strokeStyle = `rgba(255,240,200,${d / 1100})`; ctx.lineWidth = 4; P(); ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d); ctx.lineTo(Math.cos(a) * (d + 120), Math.sin(a) * (d + 120)); ctx.stroke(); } rs();
+  const cp = eob(clamp((gt - TA) / .45));
+  sv(); ctx.scale(cp, cp); circ(0, 0, 230); fs('#f4e6c8', 12); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; ctx.fillStyle = OUT; circ(Math.cos(a) * 195, Math.sin(a) * 195, 10); ctx.fill(); }
+  for (const [L, w, k] of [[150, 14, -1.3], [190, 9, -11]]) { sv(); ctx.rotate(phase * k); rr(-w / 2, -L, w, L, 4); fs(OUT, 0); rs(); }
+  circ(0, 0, 16); fs('#c8332f', 5); rs();
+  const land = u >= .9 ? eob(clamp((u - .9) / .06)) : 0;
+  sv(); ctx.translate(0, 420); ctx.scale(1 + land * .25, 1 + land * .25); if (land > 0) glow('rgba(255,200,60,.9)', 50 * land); txt(String(year), 0, 0, 230, { fill: '#ffd54a', lw: 18, ls: 6 }); noGlow(); rs();
   rs();
-  const fi = 1 - eo(prog(lt, 0, .3)); if (fi > 0) { ctx.fillStyle = `rgba(0,0,0,${fi})`; ctx.fillRect(0, 0, W, H); }
-  const wo = prog(lt, .7, 1.0); if (wo > 0) { ctx.fillStyle = `rgba(255,251,235,${wo})`; ctx.fillRect(0, 0, W, H); }
+}
+function A2(lt, gt) {
+  tunnelAt(gt);
+  const wo = prog(lt, .62, 1.0); if (wo > 0) { ctx.fillStyle = `rgba(255,251,235,${wo})`; ctx.fillRect(0, 0, W, H); }
 }
 
 // ---------- B: across the old map of Europe into Bohemia ----------
@@ -292,7 +299,7 @@ function F2(lt, gt) {
   }
   // cliffhanger text
   const q = pop(lt, mys + .45, .45);
-  if (q > 0) { sv(); ctx.translate(540, 250); ctx.scale(q, q); txt('BUT HOW DID IT', 0, -50, 92, { fill: '#fff', lw: 14, ls: 4 }); txt('REACH AMERICA?', 0, 50, 120, { fill: '#ffd54a', lw: 16, ls: 5 }); rs(); }
+  if (q > 0) { sv(); ctx.translate(540, 300); ctx.scale(q * (1 + .06 * Math.sin(gt * 6)), q * (1 + .06 * Math.sin(gt * 6))); ctx.rotate(Math.sin(gt * 2) * .06); txt('?', 0, 0, 300, { fill: '#ffd54a', lw: 18, font: 'MontB' }); rs(); }
   // iris close on the $
   const ir = prog(lt, D - .65, D - .02);
   if (ir > 0) { sv(); ctx.fillStyle = '#000'; P(); ctx.rect(0, 0, W, H); ctx.arc(540, Y, lerp(1300, 0, eio(ir)), 0, TAU, true); ctx.fill('evenodd'); rs(); }
@@ -341,7 +348,7 @@ function draw2(t) {
 // ---------- sound cues ----------
 function cues2() {
   const c = []; const A = (t, type, vol = 1) => c.push({ t: +t.toFixed(3), type, vol });
-  A(0, 'crack_glow', .6); A(.22, 'crack', .9); A(.45, 'riser', .7); A(.95, 'whoosh', 1); A(1.0, 'paper', .8);
+  A(.35, 'riser', .6); A(.6, 'impact_soft', .8); A(.95, 'whoosh', 1); A(1.0, 'paper', .8);
   A(1.6, 'quill', .4); A(2.45, 'pop', .6); A(Q.y500, 'stamp', 1); A(2.95, 'whoosh', .9);
   A(Q.town - .1, 'whoosh', .7); A(Q.town, 'crowd', .8); A(Q.town, 'birds', .5); A(Q.town, 'cart', .5);
   for (let k = 0; k < 6; k++) { const st = Q.town + k * .7 + .74 * .7; if (st < Q.mint - .1) A(st, 'anvil_small', .55); }

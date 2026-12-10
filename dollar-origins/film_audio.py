@@ -1,0 +1,78 @@
+"""Soundtrack for the whole film: one continuous score that follows the 5 scenes, every SFX cue, all narration.
+usage: python3 film_audio.py film_cues.json vo out.wav
+"""
+import os, sys, json, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+exec(open(os.path.join(HERE, 'audio2.py')).read().split('\nN2 = int(')[0])   # helpers + sfx() + sfx2()
+from scipy.io import wavfile
+FILM = json.load(open(os.path.join(HERE, 'film_timeline.json')))
+SC = FILM['scenes']; L = {l['i']: l for l in FILM['lines']}; BR = FILM['bridge']
+END = info['end']; NN = int((END + .3) * SR); tt = np.arange(NN) / SR
+
+def add(buf, x, at, g=1.0):
+    i = int(at * SR)
+    if i >= len(buf) or i < 0: return
+    n = min(len(x), len(buf) - i); buf[i:i + n] += x[:n] * g
+def midi(n): return 440 * 2 ** ((n - 69) / 12)
+def pad_note(f, d, br=.3):
+    t = t_(d); x = sum(signal.sawtooth(2 * np.pi * f * k * t) for k in (1, 1.004, .996)) / 3; return lp(x, 600 + 2500 * br) * env(len(t), .3, .5)
+def pluck(f, d=.35): t = t_(d); return lp(signal.sawtooth(2 * np.pi * f * t) * np.exp(-t * 9) + np.sin(4 * np.pi * f * t) * np.exp(-t * 14) * .4, 3200)
+def bell(f, d=2.0): t = t_(d); return sum(a * np.sin(2 * np.pi * f * k * t) * np.exp(-t * (1.5 + k)) for k, a in ((1, 1), (2.01, .4), (3.0, .25), (4.2, .1)))
+def timp(f, d=1.0): t = t_(d); return np.sin(2 * np.pi * np.cumsum(f * (1 + .3 * np.exp(-t * 20))) / SR) * np.exp(-t * 3.5) + lp(noise(d), 300) * np.exp(-t * 20) * .3
+
+# ---- key moments (film clock) ----
+S1, S2, S3, S4, S5 = SC[:5]
+tTunnel = BR['start'] - .1
+s2 = lambda x: S2 + x
+TOWN, MORPH = s2(3.75), s2(11.75)
+WAIT0, WAIT1 = S4, L[9]['start'] - .1          # "But wait…" freeze: music stops
+PRINT = L[11]['start'] - .2                      # printing press / roots build
+FINALE = L[14]['start'] - 1.0
+BEAT = .6; BAR = 2.4
+MINOR = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]]   # Dm Bb Gm A
+HEROIC = [[50, 53, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]]  # Dm Bb F C
+MAJOR = [[50, 54, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]]   # D Bb F C
+pad = np.zeros(NN); bass = np.zeros(NN); arp = np.zeros(NN); perc = np.zeros(NN); bells = np.zeros(NN); tick = np.zeros(NN)
+for b in range(int(END / BAR) + 1):
+    t0 = b * BAR
+    prog_ = MAJOR if t0 >= FINALE - .01 else HEROIC if S2 <= t0 < S3 else MINOR
+    ch = prog_[b % 4]
+    for n in ch: add(pad, pad_note(midi(n), BAR + .5, .25 + .45 * (t0 >= FINALE)), t0, .2)
+    add(bass, lp(signal.sawtooth(2 * np.pi * midi(ch[0] - 12) * t_(BAR)) * env(int(BAR * SR), .05, .3), 300), t0, .32)
+    for k in range(8): add(arp, pluck(midi(ch[[0, 1, 2, 1, 0, 2, 1, 2][k]] + 12)), t0 + k * BEAT / 2, .15 * (1.2 if k % 2 == 0 else .8))
+    for k in range(4):
+        add(perc, timp(55 if k % 2 == 0 else 49, .8), t0 + k * BEAT, .35 if k % 2 == 0 else .2)
+        add(perc, hp(noise(.05), 4000) * np.exp(-np.arange(int(.05 * SR)) / SR * 80), t0 + k * BEAT + BEAT / 2, .12)
+# mystery passages: bells + clock ticks
+for st, en in ((L[1]['start'] - .2, tTunnel), (MORPH + 1.4, S3), (L[9]['start'] - .2, PRINT)):
+    t, k = st, 0
+    while t < en: add(bells, bell(midi([74, 77, 81, 76, 74, 72][k % 6])), t, .18); t += BEAT * 2; k += 1
+    t = st
+    while t < en: add(tick, hp(noise(.02), 3500) * np.exp(-np.arange(int(.02 * SR)) / SR * 200), t, .3); t += BEAT
+# intensity curves per scene
+P = lambda pts: np.interp(tt, *zip(*pts))
+drive = P([(0, 1), (5.6, 1), (5.8, .2), (tTunnel, .2), (tTunnel + .2, 0), (S2 + 1.0, 0), (S2 + 1.3, .35), (TOWN, .4), (TOWN + .2, .9), (MORPH, .9), (MORPH + .2, 0),
+           (S3, 0), (S3 + .4, .7), (S4 - .5, .9), (S4, 0), (PRINT, 0), (PRINT + .3, .8), (S5, .85), (S5 + .1, 0), (S5 + 1.3, 0), (S5 + 1.5, 1), (END, 1)])
+padg = P([(0, .9), (tTunnel, .6), (S2, .6), (S2 + 1, .5), (S3, .7), (S4, .7), (WAIT0, 0), (WAIT1, 0), (WAIT1 + .3, .5), (FINALE, .9), (END, 1)])
+myst = P([(0, 1), (WAIT0, 1), (WAIT0 + .01, 0), (WAIT1, 0), (WAIT1 + .01, 1), (END, 1)])
+music = pad * padg + bass * padg + arp * drive + perc * drive + (bells + tick) * myst
+# risers into the tunnel and into the twist, a big swell for the finale
+add(music, sfx('riser') * .5, tTunnel - 1.5); add(music, sfx('riser') * .6, S5 - 1.5)
+fin = t_(END - FINALE + .3); sw = sum(signal.sawtooth(2 * np.pi * midi(n) * fin) for n in (62, 66, 69, 74)) / 4
+add(music, lp(sw, 2200) * np.minimum(1, fin / 2.0) * .25, FINALE)
+music *= np.clip((END - tt) / 1.2, 0, 1)
+music = reverb(music, .18)[:NN]
+
+fx = np.zeros(NN)
+for c in info['cues']: add(fx, sfx2(c['type']), c['t'], c['vol'] * .55)
+vo = np.zeros(NN)
+for l in info['vo']:
+    sr, x = wavfile.read(os.path.join(sys.argv[2], l['file'])); x = x.astype(np.float64) / 32768
+    add(vo, x.mean(1) if x.ndim > 1 else x, l['start'])
+vo = hp(vo, 90); vo = vo + bp(vo, 2500, 5000) * .35 + lp(vo, 200) * .25; vo = norm(vo, .9)
+cs = np.cumsum(np.concatenate([[0], np.abs(vo)])); venv = np.zeros(NN); venv[1200:NN - 1200] = (cs[2400:NN] - cs[:NN - 2400]) / 2400
+venv = lp(np.clip(venv / (np.percentile(venv, 95) + 1e-9), 0, 1), 4)
+music = norm(music, .55) * (1 - .55 * venv); fx = norm(fx, .8) * (1 - .25 * venv)
+mix = np.tanh((vo + music * .6 + fx * .65) * 1.1) / np.tanh(1.1)
+st = np.stack([mix + np.roll(music, 240) * .05, mix - np.roll(music, 240) * .05], 1); st = st / np.max(np.abs(st)) * .95
+wavfile.write(sys.argv[3], SR, (st[:int(END * SR)] * 32767).astype(np.int16)); print('wrote', sys.argv[3], round(END, 2), 's')

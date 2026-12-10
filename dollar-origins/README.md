@@ -1,51 +1,28 @@
 # The Dollar's Secret Origin — 2D animated mini-documentary
 
-**Output:** `dollar_origins.mp4`: ONE continuous film, 1080×1920 (9:16), 30 fps, **86 s** (Part 1: 0–71 s, Scene 2 "The European Origin": 71–86 s), H.264 + AAC, −14 LUFS.
-Part 1's 2,130 video frames are carried over bit-identical; Scene 2 starts on Part 1's final shot and continues the narration, music and captions without a break.
-English subtitles are burned in (word-by-word highlight); `dollar_origins.srt` holds the same lines as a separate file.
+**Output:** `dollar_origins.mp4`: ONE continuous film, 1080×1920 (9:16), 30 fps, **78.2 s**, in **5 scenes of 15–20 s each**. H.264 + AAC, −14 LUFS.
+English captions are burned in (word-by-word highlight); `dollar_origins.srt` has them as a separate file. Everything is generated procedurally: no stock footage, images or audio samples.
 
-Everything is generated procedurally: no stock footage, images or audio samples.
+## Scenes
+| # | Scene | Film time | Length | Narration | Beginning → middle → ending |
+|---|---|---|---|---|---|
+| 1 | **The Hook** | 0.00–15.85 s | 15.9 s | “What if I told you America’s most powerful currency wasn’t actually born in America?” / “…its famous symbol, $, might be older than the United States itself?” / “To find out, we have to go back in time… way back.” | A gold $ crashes onto a night skyline and bills explode; a birth certificate has “U.S.A.” struck out and the $ cracks. A quill inks the $, which pins itself before the 1776 flag: “OLDER?!”. **Ending:** a time tunnel and backwards clock, with the years racing down from 2026. |
+| 2 | **The European Origin** | 15.85–31.25 s | 15.4 s | “The story begins over 500 years ago, in a small European town. Back then, people used a silver coin called the Thaler. Its name eventually became the word ‘dollar.’” / “But that’s not the biggest surprise.” | The tunnel lands on 1519 and bursts into an old map; a flight to Bohemia. The mining town (miners, ore, a blacksmith, a merchant), then the mint pour and the hammer on “Thaler”. The hero coin spins and THALER flips to DOLLAR. **Ending:** the coin morphs into the $; a moonlit galleon sails behind it; an iris closes. |
+| 3 | **Silver Across the Ocean** | 31.25–47.98 s | 16.7 s | “When America was still a collection of colonies…” / “They were using Spanish silver coins, many minted in Mexico.” / “And in 1792…” | An iris opens on a colonial market; the US-dollar thought bubble is crossed out; a Spanish coin is pulled out instead. A galleon under a peso sun, then the Mexico City mint. **Ending:** “1792” over Philadelphia and the blueprint where the Spanish coin becomes the 1792 dollar. |
+| 4 | **The Mystery Symbol** | 47.98–63.12 s | 15.1 s | “But wait…” / “What about the mysterious dollar symbol?” / the peso theory / “…may have Spanish roots.” | A record scratch freezes Scene 3's last frame. The $ turns in fog among orbiting question marks. On a ledger, “Ps” merges into $. **Ending:** a printing press counts up to billions, then the $ grows roots down to a buried Spanish peso. |
+| 5 | **The Twist** | 63.12–78.22 s | 15.1 s | “So here’s the twist…” / “…began in Europe, passed through Spain, and was shaped by Mexico.” / “…far more international than you ever imagined.” | A twist vortex. A treasure-map journey from Europe to Spain, across the Atlantic by galleon, to Mexico and on to the USA. **Ending:** shards from three places fuse into the gold $ above a spinning globe; title card “THE DOLLAR – A WORLD STORY”. |
 
+Every scene hands straight on to the next one. The time tunnel runs unbroken across the 1→2 cut. Scene 2 closes on an iris and Scene 3 opens on one. Scene 4 opens on a freeze-frame of Scene 3's last frame. Scene 4 zooms into the Scene 5 vortex. The score is one continuous track that changes mood per scene: it drives the hook, turns mysterious for the symbol, stops dead on “But wait…”, and lifts into D major for the finale.
+
+## Files
 | File | What it does |
 |---|---|
-| `engine.js` | Cartoon renderer: thick-outline shapes, characters with posable limbs, coins (Thaler / Spanish 8 reales / 1792 US dollar), bills, flags, world map data |
-| `scenes.js` | 15 scenes synced to the narration word timings, transitions (whip, zoom, flash), captions, sound-cue table |
-| `scene.html` | Canvas host page |
-| `render.js` | Headless Chromium frame renderer that pipes frames to ffmpeg |
-| `audio.py` | Synthesises the score (D-minor suspense → D-major finale) and every sound effect, ducks the music under the voice and mixes everything |
-| `vo/` | Narration clips (offline Festival HTS voice), one per line; `timeline.json` gives their start/end times |
+| `make_film_timeline.py` | Lays all 16 narration clips on the film clock and **asserts every scene is 15–20 s** → `film_timeline.json/.js` |
+| `film.html`, `film.js` | The film: sequences the shots of all 5 scenes, the transitions between them, the captions and the sound-cue list |
+| `engine.js` | Cartoon renderer: thick-outline shapes, posable characters, coins (Thaler with its lion reverse, Spanish 8 reales, 1792 dollar), bills, flags, map data |
+| `scenes.js` | Shots for scenes 1, 3, 4 and 5, timed from the narration word timings |
+| `scene2.js` | Shots for Scene 2 (time-tunnel landing, map, mining town, mint, hero coin, coin→$ morph) |
+| `film_audio.py` | The film's score + mix; its effects library lives in `audio.py` / `audio2.py` (generators only) |
+| `render.js` | Headless Chromium renderer that pipes frames to ffmpeg |
+| `vo/` | Narration clips (offline Festival HTS voice); `timeline.json` holds their lengths and display text |
 | `build.sh` | Full rebuild |
-
-## Storyboard
-| Time | Narration | Visual |
-|---|---|---|
-| 0–5.7 | Born in America? | A giant gold $ crashes onto a night skyline, bills explode, a birth certificate gets its "U.S.A." struck out, and the $ cracks |
-| 5.7–12.4 | Symbol older than the U.S.? | A quill inks the $, which pins itself to a timeline before the 1776 flag: "OLDER?!" |
-| 12.4–16.8 | 500 years ago, a European town | Time tunnel (2026 → 1519) into Joachimsthal, Bohemia: mine, village, a miner walking |
-| 16.8–23.5 | The Thaler → "dollar" | A mint worker strikes the coin; it flies to camera; THALER → DAALDER → DOLLAR |
-| 23.5–25.7 | Not the biggest surprise | A treasure chest rattles and creaks open in a spotlight |
-| 25.7–31.0 | Colonies had no US dollars | A colonial market; the thought bubble's US bill is crossed out; a silver coin is pulled out instead |
-| 31.0–35.0 | Spanish silver, minted in Mexico | A galleon under a peso-coin sun, then the Mexico City mint pouring coins ("Mo" mint mark) |
-| 35.0–42.4 | 1792, US dollar modeled on Spanish coin | "1792" slams over the Philadelphia mint; on a blueprint the Spanish coin is traced into the 1792 dollar |
-| 42.4–43.3 | But wait… | Record scratch: desaturated freeze-frame with a pause badge |
-| 43.3–45.6 | The mysterious symbol | A rotating $ in fog, orbiting question marks |
-| 45.6–50.6 | Theory: abbreviation of peso | A ledger: a quill writes "Ps", the S slides over the P, the bowl fades and the result glows as $ |
-| 50.6–56.1 | Billions of dollars, Spanish roots | Printing press and a rolling counter, then the $ grows roots down to a buried Spanish peso |
-| 56.1–57.5 | The twist | Spinning vortex |
-| 57.5–65.1 | Europe → Spain → Mexico | Animated treasure-map journey: Thaler, peso, a galleon across the Atlantic, Mexico mint, U.S.A. |
-| 65.1–71.0 | Far more international | Globe with glowing routes; shards from Europe, Spain and Mexico fuse into the gold $; title card |
-
----
-
-# Scene 2 — The European Origin of the Dollar (71.0–86.0 s of `dollar_origins.mp4`)
-
-It follows straight on from Part 1: it fades up from Part 1's closing fade on the same composition (the assembled gold $ over the globe, redrawn by Part 1's own finale code), the $ cracks and the camera dives through into the map. The music carries Part 1's closing D-major chord across the join.
-Files: `scene2.html`, `scene2.js` (animation), `audio2.py` (score + SFX, reusing the effects library in `audio.py`). `build.sh` renders both parts and joins them. Times below are relative to the start of Scene 2 (add 71 s for the film timecode).
-| Time | Narration | Visual | Sound |
-|---|---|---|---|
-| 0.0–1.0 | (lead-in) | Fades up from black on Part 1's final shot; the gold $ cracks and the camera dives into the glowing crack | Glassy rising tone, riser, whoosh |
-| 1.0–3.9 | "The story begins over 500 years ago…" | Flight across an old parchment map from Iberia to Bohemia as a red route inks in; "1519 · 500+ YEARS AGO" stamps on "500"; zoom-punch into the town icon | Paper, quill, stamp |
-| 3.9–7.55 | "…in a small European town. Back then, people used a silver coin…" | Iris opens into a parallax mining town: mine headframe with ore cart, miners carrying silver ore, a wheelbarrow, a blacksmith at his forge, villagers, a merchant's stall; a silver coin changes hands on "silver" | Crowd murmur, pickaxes, cart, forge hammer, footsteps, coin ding |
-| 7.55–9.1 | "…called the Thaler." | The mint: a crucible pours molten silver into the blank on the anvil, it cools with steam, and the minter's hammer lands on "Thaler", revealing the stamped design | Fire, molten pour, sizzle, heavy metal stamp |
-| 9.1–11.75 | "Its name eventually became the word 'dollar.'" | The hero Thaler spins toward the camera with moving reflections, rim light and a lens glint, showing St. Joachim on the front and the Bohemian lion on the back; THALER flips to DOLLAR on "dollar" | Coin spin, flip, shimmer |
-| 11.75–15.0 | (cliffhanger) | The coin spins edge-on, unfolds into a silver $ and turns gold; the scene turns to a moonlit sea where a galleon silhouette sails through fog; "BUT HOW DID IT REACH AMERICA?"; iris closes on the $ | Transform, impact, deep drone, waves, heartbeat; the score stops on an unresolved chord |

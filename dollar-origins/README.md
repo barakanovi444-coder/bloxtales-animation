@@ -33,3 +33,20 @@ Everything is generated procedurally: no stock footage, images or audio samples.
 | 56.1–57.5 | The twist | Spinning vortex |
 | 57.5–65.1 | Europe → Spain → Mexico | Animated treasure-map journey: Thaler, peso, a galleon across the Atlantic, Mexico mint, U.S.A. |
 | 65.1–71.0 | Far more international | Globe with glowing routes; shards from Europe, Spain and Mexico fuse into the gold $; title card |
+
+---
+
+# Scene 2 — The European Origin of the Dollar
+
+**Output:** `scene2_european_origin.mp4`: 1080×1920, 30 fps, 15.0 s, −14 LUFS. Captions are burned in; `scene2_european_origin.srt` has them as a separate file.
+Same narrator clips (`vo/p_3.wav`, `vo/p_4.wav`), same renderer, characters, palette and caption style as the main film.
+Files: `scene2.html`, `scene2.js` (animation), `audio2.py` (score + SFX, reusing the effects library in `audio.py`), `build_scene2.sh`.
+
+| Time | Narration | Visual | Sound |
+|---|---|---|---|
+| 0.0–1.0 | (lead-in) | Picks up on the cracked gold $ from the previous scene; the camera dives into the glowing crack | Glassy rising tone, riser, whoosh |
+| 1.0–3.9 | "The story begins over 500 years ago…" | Flight across an old parchment map from Iberia to Bohemia as a red route inks in; "1519 · 500+ YEARS AGO" stamps on "500"; zoom-punch into the town icon | Paper, quill, stamp |
+| 3.9–7.55 | "…in a small European town. Back then, people used a silver coin…" | Iris opens into a parallax mining town: mine headframe with ore cart, miners carrying silver ore, a wheelbarrow, a blacksmith at his forge, villagers, a merchant's stall; a silver coin changes hands on "silver" | Crowd murmur, pickaxes, cart, forge hammer, footsteps, coin ding |
+| 7.55–9.1 | "…called the Thaler." | The mint: a crucible pours molten silver into the blank on the anvil, it cools with steam, and the minter's hammer lands on "Thaler", revealing the stamped design | Fire, molten pour, sizzle, heavy metal stamp |
+| 9.1–11.75 | "Its name eventually became the word 'dollar.'" | The hero Thaler spins toward the camera with moving reflections, rim light and a lens glint, showing St. Joachim on the front and the Bohemian lion on the back; THALER flips to DOLLAR on "dollar" | Coin spin, flip, shimmer |
+| 11.75–15.0 | (cliffhanger) | The coin spins edge-on, unfolds into a silver $ and turns gold; the scene turns to a moonlit sea where a galleon silhouette sails through fog; "BUT HOW DID IT REACH AMERICA?"; iris closes on the $ | Transform, impact, deep drone, waves, heartbeat; the score stops on an unresolved chord |

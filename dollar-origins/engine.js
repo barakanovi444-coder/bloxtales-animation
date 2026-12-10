@@ -116,6 +116,17 @@ function coin(x, y, r, spin = 0, face = 'gold', glowAmt = 0) {
       // shield
       P(); ctx.moveTo(-r * .45, -r * .05); ctx.lineTo(-r * .27, -r * .05); ctx.lineTo(-r * .27, r * .15); ctx.quadraticCurveTo(-r * .36, r * .3, -r * .45, r * .15); ctx.closePath(); ctx.fill();
     });
+  } else if (face === 'lion') { // Thaler reverse: crowned Bohemian lion
+    emb(c2 => {
+      ctx.fillStyle = c2; arcText('MONETA·ARGENTEA·BOHEMIAE', r * .72, r * .11, c2);
+      P(); ctx.moveTo(-r * .18, r * .42); ctx.lineTo(-r * .1, r * .1); ctx.quadraticCurveTo(-r * .3, -r * .05, -r * .12, -r * .28);
+      ctx.quadraticCurveTo(-r * .05, -r * .4, r * .08, -r * .34); ctx.lineTo(r * .2, -r * .38); ctx.lineTo(r * .16, -r * .26); ctx.lineTo(r * .3, -r * .22);
+      ctx.lineTo(r * .14, -r * .12); ctx.lineTo(r * .24, r * .0); ctx.lineTo(r * .1, r * .02); ctx.quadraticCurveTo(r * .14, r * .2, r * .26, r * .42);
+      ctx.lineTo(r * .12, r * .42); ctx.lineTo(r * .02, r * .2); ctx.lineTo(-r * .04, r * .42); ctx.closePath(); ctx.fill();
+      P(); ctx.moveTo(-r * .2, r * .05); ctx.bezierCurveTo(-r * .5, -r * .05, -r * .4, -r * .45, -r * .3, -r * .5); ctx.lineWidth = r * .035; ctx.stroke();
+      P(); ctx.moveTo(-r * .2, r * .1); ctx.bezierCurveTo(-r * .55, r * .05, -r * .5, -r * .3, -r * .42, -r * .36); ctx.stroke();
+      poly([[-r * .02, -r * .4], [r * .0, -r * .52], [r * .06, -r * .45], [r * .11, -r * .55], [r * .15, -r * .45], [r * .21, -r * .52], [r * .2, -r * .4]]); ctx.fill();
+    });
   } else if (face === 'peso') {
     emb(c2 => {
       ctx.fillStyle = c2; arcText('HISPANIARUM·ET·IND·REX', r * .72, r * .115, c2);

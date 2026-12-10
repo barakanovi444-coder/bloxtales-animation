@@ -58,3 +58,11 @@ The world’s most famous American currency has a history that began in Europe, 
 00:01:05,275 --> 00:01:09,541
 The dollar’s story is far more international than you ever imagined.
 
+16
+00:01:12,000 --> 00:01:16,303
+The story begins over 500 years ago, in a small European town.
+
+17
+00:01:16,550 --> 00:01:22,951
+Back then, people used a silver coin called the Thaler. Its name eventually became the word “dollar.”
+

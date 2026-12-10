@@ -1,6 +1,7 @@
 # The Dollar's Secret Origin — 2D animated mini-documentary
 
-**Output:** `dollar_origins.mp4` — 1080×1920 (9:16), 30 fps, 71 s, H.264 + AAC, loudness −14 LUFS.
+**Output:** `dollar_origins.mp4`: ONE continuous film, 1080×1920 (9:16), 30 fps, **86 s** (Part 1: 0–71 s, Scene 2 "The European Origin": 71–86 s), H.264 + AAC, −14 LUFS.
+Part 1's 2,130 video frames are carried over bit-identical; Scene 2 starts on Part 1's final shot and continues the narration, music and captions without a break.
 English subtitles are burned in (word-by-word highlight); `dollar_origins.srt` holds the same lines as a separate file.
 
 Everything is generated procedurally: no stock footage, images or audio samples.
@@ -36,15 +37,13 @@ Everything is generated procedurally: no stock footage, images or audio samples.
 
 ---
 
-# Scene 2 — The European Origin of the Dollar
+# Scene 2 — The European Origin of the Dollar (71.0–86.0 s of `dollar_origins.mp4`)
 
-**Output:** `scene2_european_origin.mp4`: 1080×1920, 30 fps, 15.0 s, −14 LUFS. Captions are burned in; `scene2_european_origin.srt` has them as a separate file.
-Same narrator clips (`vo/p_3.wav`, `vo/p_4.wav`), same renderer, characters, palette and caption style as the main film.
-Files: `scene2.html`, `scene2.js` (animation), `audio2.py` (score + SFX, reusing the effects library in `audio.py`), `build_scene2.sh`.
-
+It follows straight on from Part 1: it fades up from Part 1's closing fade on the same composition (the assembled gold $ over the globe, redrawn by Part 1's own finale code), the $ cracks and the camera dives through into the map. The music carries Part 1's closing D-major chord across the join.
+Files: `scene2.html`, `scene2.js` (animation), `audio2.py` (score + SFX, reusing the effects library in `audio.py`). `build.sh` renders both parts and joins them. Times below are relative to the start of Scene 2 (add 71 s for the film timecode).
 | Time | Narration | Visual | Sound |
 |---|---|---|---|
-| 0.0–1.0 | (lead-in) | Picks up on the cracked gold $ from the previous scene; the camera dives into the glowing crack | Glassy rising tone, riser, whoosh |
+| 0.0–1.0 | (lead-in) | Fades up from black on Part 1's final shot; the gold $ cracks and the camera dives into the glowing crack | Glassy rising tone, riser, whoosh |
 | 1.0–3.9 | "The story begins over 500 years ago…" | Flight across an old parchment map from Iberia to Bohemia as a red route inks in; "1519 · 500+ YEARS AGO" stamps on "500"; zoom-punch into the town icon | Paper, quill, stamp |
 | 3.9–7.55 | "…in a small European town. Back then, people used a silver coin…" | Iris opens into a parallax mining town: mine headframe with ore cart, miners carrying silver ore, a wheelbarrow, a blacksmith at his forge, villagers, a merchant's stall; a silver coin changes hands on "silver" | Crowd murmur, pickaxes, cart, forge hammer, footsteps, coin ding |
 | 7.55–9.1 | "…called the Thaler." | The mint: a crucible pours molten silver into the blank on the anvil, it cools with steam, and the minter's hammer lands on "Thaler", revealing the stamped design | Fire, molten pour, sizzle, heavy metal stamp |

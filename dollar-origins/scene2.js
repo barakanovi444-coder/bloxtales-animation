@@ -24,14 +24,18 @@ const TR2 = [null, 'flash', 'iris', 'flash', 'flash', 'none'];
 // ---------- A: dive into the cracked $ (continuity from the previous scene) ----------
 const CRACK = [[-30, -330], [10, -250], [-25, -180], [20, -100], [-15, -20], [30, 60], [-10, 140], [25, 230], [-5, 320]];
 function A2(lt, gt) {
-  const z = 1 + ei(clamp(lt / 1.0)) * 5.5;
-  sv(); ctx.translate(540, 900); ctx.scale(z, z); ctx.rotate(lt * .12); ctx.translate(-540 + 8 * lt, -880);
-  fillAll(rg(540, 860, 50, 1300, ['#2a1a40', '#0c0818', '#030208']));
-  sv(); ctx.globalCompositeOperation = 'lighter'; rays(540, 860, 14, 1400, -gt * .3, 'rgba(255,240,190,.14)', 1); rs();
-  bigDollar(540, 860, 820, { glow: 1 });
-  sv(); ctx.translate(540, 860); strokePts(CRACK, 22, OUT); glow('#fff6c0', 50); strokePts(CRACK, 9 + lt * 10, '#fffbe6'); noGlow(); rs();
+  // Starts on Part 1's final composition (its finale code, frozen just before its fade-out), fading up from black,
+  // then the assembled $ cracks and the camera dives into the light.
+  const freeze = END - SB[14] - .6, D$ = [540, 640];
+  const z = 1 + ei(prog(lt, .42, 1.0)) * 6.5;
+  sv(); ctx.translate(D$[0], D$[1]); ctx.scale(z, z); ctx.rotate(prog(lt, .42, 1) * .15); ctx.translate(-D$[0] + 6, -D$[1] + 10);
+  S15(freeze, END + lt);
+  const cf = eo(prog(lt, .22, .42));
+  if (cf > 0) { sv(); ctx.translate(D$[0], D$[1]); ctx.scale(560 / 820, 560 / 820); const pp = partial(CRACK, cf); strokePts(pp, 22, OUT); glow('#fff6c0', 50); strokePts(pp, 9 + lt * 12, '#fffbe6'); noGlow();
+    if (cf >= 1) { sv(); ctx.globalCompositeOperation = 'lighter'; rays(0, 0, 10, 900, -gt * .3, 'rgba(255,250,210,.2)', 1); rs(); } rs(); }
   rs();
-  const wo = prog(lt, .55, 1.0); if (wo > 0) { ctx.fillStyle = `rgba(255,251,235,${wo})`; ctx.fillRect(0, 0, W, H); }
+  const fi = 1 - eo(prog(lt, 0, .3)); if (fi > 0) { ctx.fillStyle = `rgba(0,0,0,${fi})`; ctx.fillRect(0, 0, W, H); }
+  const wo = prog(lt, .7, 1.0); if (wo > 0) { ctx.fillStyle = `rgba(255,251,235,${wo})`; ctx.fillRect(0, 0, W, H); }
 }
 
 // ---------- B: across the old map of Europe into Bohemia ----------
@@ -337,7 +341,7 @@ function draw2(t) {
 // ---------- sound cues ----------
 function cues2() {
   const c = []; const A = (t, type, vol = 1) => c.push({ t: +t.toFixed(3), type, vol });
-  A(0, 'crack_glow', .7); A(.55, 'riser', .7); A(.95, 'whoosh', 1); A(1.0, 'paper', .8);
+  A(0, 'crack_glow', .6); A(.22, 'crack', .9); A(.45, 'riser', .7); A(.95, 'whoosh', 1); A(1.0, 'paper', .8);
   A(1.6, 'quill', .4); A(2.45, 'pop', .6); A(Q.y500, 'stamp', 1); A(2.95, 'whoosh', .9);
   A(Q.town - .1, 'whoosh', .7); A(Q.town, 'crowd', .8); A(Q.town, 'birds', .5); A(Q.town, 'cart', .5);
   for (let k = 0; k < 6; k++) { const st = Q.town + k * .7 + .74 * .7; if (st < Q.mint - .1) A(st, 'anvil_small', .55); }

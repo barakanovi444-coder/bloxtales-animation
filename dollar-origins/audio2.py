@@ -79,6 +79,8 @@ while t0 < T_MORPH:
     t0 += BAR; b += 1
 for k, n in enumerate([74, 77, 81, 79]): add(mus, bell(midi(n)), T_HERO + k * BEAT * 2, .2)
 add(mus, timp(41, 2.5), 0.0, .7)  # opening low hit
+# bridge from Part 1: carry its closing D-major chord across the join, then let it dissolve into the crack
+for n in (50, 54, 57, 62): add(mus, pad_note(midi(n), 1.6, .35) * np.linspace(1, 0, int(1.6 * SR)) ** 1.5, 0.0, .22)
 # mystery: low D drone + unresolved A (dominant) bell
 td = t_(END - T_MYS + .3); dr = sum(np.sin(2 * np.pi * f * td) for f in (36.7, 55.0, 73.4)) * env(len(td), .6, .6) * .25
 add(mus, dr, T_MYS - .2); add(mus, bell(midi(69), 2.5), T_MYS + .3, .35); add(mus, bell(midi(73), 2.0), T_MYS + 1.1, .25)

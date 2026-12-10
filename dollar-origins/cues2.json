@@ -3,10 +3,15 @@
   {
    "t": 0,
    "type": "crack_glow",
-   "vol": 0.7
+   "vol": 0.6
   },
   {
-   "t": 0.55,
+   "t": 0.22,
+   "type": "crack",
+   "vol": 0.9
+  },
+  {
+   "t": 0.45,
    "type": "riser",
    "vol": 0.7
   },

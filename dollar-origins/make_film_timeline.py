@@ -1,4 +1,4 @@
-"""Lays the narration out on ONE film timeline made of 7 scenes (each 15-20 s) -> film_timeline.js / .json"""
+"""Lays the narration out on ONE film timeline made of 8 scenes (each 15-20 s) -> film_timeline.js / .json"""
 import json, subprocess
 P1 = json.load(open('timeline.json'))
 dur = lambda f: float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]))
@@ -26,7 +26,13 @@ S5_TXT = ['As America’s economy grew, the dollar became more than just nationa
           'The US dollar became the center of the international financial system.', 'The world was about to depend on one currency.']
 D5 = [dur(f'vo/p5_{k + 1}.wav') for k in range(4)]
 st5 = [S5N + .5]; st5.append(st5[0] + D5[0] + .55); st5.append(st5[1] + D5[1] + .5); st5.append(st5[2] + D5[2] + .5)
-S4 = st5[3] + D5[3] + .95; st[8] = S4 + .18
+S6N = st5[3] + D5[3] + .95
+# Scene 6 - The Gold Window Closes (scene6.js: gold & bills, 1971, Nixon on TV, the gold window shuts, the chain breaks, floating bills)  -- voiceover as provided
+S6_TXT = ['But in 1971, everything changed.', 'President Richard Nixon made a shocking decision: the United States stopped allowing dollars to be exchanged for gold.',
+          'The dollar was no longer backed by gold.', 'From that moment on, its value depended on trust in the American government and economy.']
+D6 = [dur(f'vo/p6_{k + 1}.wav') for k in range(4)]
+st6 = [S6N + .9]; st6.append(st6[0] + D6[0] + .35); st6.append(st6[1] + D6[1] + .35); st6.append(st6[2] + D6[2] + .4)
+S4 = st6[3] + D6[3] + .75; st[8] = S4 + .18
 # Scene 4 - The mystery symbol
 st[9] = st[8] + D[8] + .6; st[10] = st[9] + D[9] + .6; st[11] = st[10] + D[10] + .65; st[12] = st[11] + D[11] + 1.45
 S5 = st[12] - .15
@@ -35,13 +41,14 @@ st[13] = st[12] + D[12] + .55; st[14] = st[13] + D[13] + .6
 END = st[14] + D[14] + 1.75
 tl = [dict(i=i, start=round(st[i], 3), end=round(st[i] + D[i], 3), text=TXT[i], file=f'p_{i + 1}.wav') for i in range(15)]
 bridge = dict(i=15, start=round(br, 3), end=round(br + BR_D, 3), text=BR_TXT, file='p_bridge.wav')
-scenes = [0, S2, S3, S4N, S5N, S4, S5, END]
-names = ['The Hook', 'The European Origin', 'Silver Across the Ocean', 'The First American Dollar', 'The Dollar Goes Global', 'The Mystery Symbol', 'The Twist']
-for k in range(7):
+scenes = [0, S2, S3, S4N, S5N, S6N, S4, S5, END]
+names = ['The Hook', 'The European Origin', 'Silver Across the Ocean', 'The First American Dollar', 'The Dollar Goes Global', 'The Gold Window Closes', 'The Mystery Symbol', 'The Twist']
+for k in range(8):
     d = scenes[k + 1] - scenes[k]; print(f'Scene {k + 1} {names[k]:26s} {scenes[k]:6.2f} -> {scenes[k + 1]:6.2f}  = {d:5.2f} s'); assert 15 <= d <= 20, d
 print('total', round(END, 2))
 scene4 = [dict(i=16 + k, start=round(st4[k], 3), end=round(st4[k] + D4[k], 3), text=S4_TXT[k], file=f'p4_{k + 1}.wav') for k in range(4)]
 scene5 = [dict(i=20 + k, start=round(st5[k], 3), end=round(st5[k] + D5[k], 3), text=S5_TXT[k], file=f'p5_{k + 1}.wav') for k in range(4)]
-film = dict(lines=tl, bridge=bridge, scene4=scene4, scene5=scene5, scenes=[round(x, 3) for x in scenes], names=names)
+scene6 = [dict(i=24 + k, start=round(st6[k], 3), end=round(st6[k] + D6[k], 3), text=S6_TXT[k], file=f'p6_{k + 1}.wav') for k in range(4)]
+film = dict(lines=tl, bridge=bridge, scene4=scene4, scene5=scene5, scene6=scene6, scenes=[round(x, 3) for x in scenes], names=names)
 json.dump(film, open('film_timeline.json', 'w'), indent=1)
 open('film_timeline.js', 'w').write('window.TL = ' + json.dumps(tl) + ';\nwindow.FILM = ' + json.dumps(film) + ';\n')

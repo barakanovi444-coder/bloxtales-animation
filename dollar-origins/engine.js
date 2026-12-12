@@ -261,7 +261,8 @@ function flagUS(x, y, w, t, stars = 13) {
     if (i < n * .42) { ctx.fillStyle = '#26407c'; P(); ctx.moveTo(x + i * cw, y + wv); ctx.lineTo(x + (i + 1) * cw + .6, y + wv2); ctx.lineTo(x + (i + 1) * cw + .6, y + wv2 + h * 7 / 13); ctx.lineTo(x + i * cw, y + wv + h * 7 / 13); ctx.fill(); }
   }
   const cx = x + w * .21, cy = y + h * 3.5 / 13; ctx.fillStyle = '#fff';
-  for (let i = 0; i < stars; i++) { const a = i / stars * TAU; circ(cx + Math.cos(a) * w * .12, cy + Math.sin(a) * h * .17 + Math.sin(t * 5 - 3) * w * .01, w * .014); ctx.fill(); }
+  if (stars >= 50) { for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { circ(x + w * (.035 + (c + (r % 2) * .5) * .065), y + h * (.04 + r * .055) + Math.sin(t * 5 - 2) * w * .01, w * .011); ctx.fill(); } }
+  else for (let i = 0; i < stars; i++) { const a = i / stars * TAU; circ(cx + Math.cos(a) * w * .12, cy + Math.sin(a) * h * .17 + Math.sin(t * 5 - 3) * w * .01, w * .014); ctx.fill(); }
   // outline
   P(); for (let i = 0; i <= n; i++) { const wv = Math.sin(t * 5 - i * .5) * w * .04 * (i / n); i ? ctx.lineTo(x + i * cw, y + wv) : ctx.moveTo(x, y); }
   for (let i = n; i >= 0; i--) { const wv = Math.sin(t * 5 - i * .5) * w * .04 * (i / n); ctx.lineTo(x + i * cw, y + h + wv); } ctx.closePath(); ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.stroke();

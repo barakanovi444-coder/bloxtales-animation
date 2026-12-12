@@ -58,50 +58,50 @@
   },
   {
    "i": 8,
-   "start": 87.364,
-   "end": 87.746,
+   "start": 107.006,
+   "end": 107.388,
    "text": "But wait\u2026",
    "file": "p_9.wav"
   },
   {
    "i": 9,
-   "start": 88.346,
-   "end": 90.327,
+   "start": 107.988,
+   "end": 109.969,
    "text": "What about the mysterious dollar symbol?",
    "file": "p_10.wav"
   },
   {
    "i": 10,
-   "start": 90.927,
-   "end": 95.556,
+   "start": 110.569,
+   "end": 115.198,
    "text": "One popular theory says it evolved from the abbreviation for the Spanish peso.",
    "file": "p_11.wav"
   },
   {
    "i": 11,
-   "start": 96.206,
-   "end": 101.023,
+   "start": 115.848,
+   "end": 120.665,
    "text": "Which means the symbol printed on billions of American dollars may have Spanish roots.",
    "file": "p_12.wav"
   },
   {
    "i": 12,
-   "start": 102.473,
-   "end": 103.455,
+   "start": 122.115,
+   "end": 123.097,
    "text": "So here\u2019s the twist\u2026",
    "file": "p_13.wav"
   },
   {
    "i": 13,
-   "start": 104.005,
-   "end": 111.109,
+   "start": 123.647,
+   "end": 130.751,
    "text": "The world\u2019s most famous American currency has a history that began in Europe, passed through Spain, and was shaped by Mexico.",
    "file": "p_14.wav"
   },
   {
    "i": 14,
-   "start": 111.709,
-   "end": 115.675,
+   "start": 131.351,
+   "end": 135.317,
    "text": "The dollar\u2019s story is far more international than you ever imagined.",
    "file": "p_15.wav"
   }
@@ -173,6 +173,36 @@
    "file": "p5_4.wav"
   }
  ],
+ "scene6": [
+  {
+   "i": 24,
+   "start": 88.084,
+   "end": 90.937,
+   "text": "But in 1971, everything changed.",
+   "file": "p6_1.wav"
+  },
+  {
+   "i": 25,
+   "start": 91.287,
+   "end": 98.213,
+   "text": "President Richard Nixon made a shocking decision: the United States stopped allowing dollars to be exchanged for gold.",
+   "file": "p6_2.wav"
+  },
+  {
+   "i": 26,
+   "start": 98.563,
+   "end": 100.688,
+   "text": "The dollar was no longer backed by gold.",
+   "file": "p6_3.wav"
+  },
+  {
+   "i": 27,
+   "start": 101.088,
+   "end": 106.076,
+   "text": "From that moment on, its value depended on trust in the American government and economy.",
+   "file": "p6_4.wav"
+  }
+ ],
  "scenes": [
   0,
   15.854,
@@ -180,8 +210,9 @@
   49.68,
   68.553,
   87.184,
-  102.323,
-  117.425
+  106.826,
+  121.965,
+  137.067
  ],
  "names": [
   "The Hook",
@@ -189,6 +220,7 @@
   "Silver Across the Ocean",
   "The First American Dollar",
   "The Dollar Goes Global",
+  "The Gold Window Closes",
   "The Mystery Symbol",
   "The Twist"
  ]

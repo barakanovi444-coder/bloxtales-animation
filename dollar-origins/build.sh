@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds THE documentary: one continuous 9:16 film (1080x1920, 30 fps, ~117 s) in 7 scenes of 15-20 s.
+# Builds THE documentary: one continuous 9:16 film (1080x1920, 30 fps, ~137 s) in 8 scenes of 15-20 s.
 # Needs: node + playwright (chromium), ffmpeg, python3 with numpy/scipy.
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -1,4 +1,4 @@
-// ===== THE FILM: one continuous documentary in 7 scenes of 15-20 s each =====
+// ===== THE FILM: one continuous documentary in 8 scenes of 15-20 s each =====
 // Loaded after engine.js, scenes.js (Part 1 shots, re-timed by film_timeline.js) and scene2.js.
 const F = window.FILM;
 const SCN = F.scenes;                 // [s1, s2, s3, s4, s5, end]
@@ -20,18 +20,21 @@ for (let j = 0; j < SC4.length; j++) { const o = S4s + SH4[j]; seg(o, S4s + SH4[
 // Scene 5 — The Dollar Goes Global (scene5.js shots, offset onto the film clock)
 const S5s = SCN[4];
 for (let j = 0; j < SC5.length; j++) { const o = S5s + SH5[j]; seg(o, S5s + SH5[j + 1], t => SC5[j](t - o, t), TR5[j], 'S5 shot ' + j); }
-// Scene 6 — The Mystery Symbol
-seg(SB[8], SB[9], t => S9(t - SB[8], t), 'cut', 'S6 but wait');
-seg(SB[9], SB[10], t => S10(t - SB[9], t), 'zoom', 'S6 mystery');
-seg(SB[10], SB[11], t => S11(t - SB[10], t), 'whip', 'S6 Ps');
-seg(SB[11], SB[12], t => S12(t - SB[11], t), 'flash', 'S6 roots');
-// Scene 7 — The Twist
-seg(SB[12], SB[13], t => S13(t - SB[12], t), 'zoom', 'S7 twist');
-seg(SB[13], SB[14], t => S14(t - SB[13], t), 'flash', 'S7 journey');
-seg(SB[14], END, t => S15(t - SB[14], t), 'zoom', 'S7 finale');
+// Scene 6 — The Gold Window Closes (scene6.js shots, offset onto the film clock)
+const S6s = SCN[5];
+for (let j = 0; j < SC6.length; j++) { const o = S6s + SH6[j]; seg(o, S6s + SH6[j + 1], t => SC6[j](t - o, t), TR6[j], 'S6 shot ' + j); }
+// Scene 7 — The Mystery Symbol
+seg(SB[8], SB[9], t => S9(t - SB[8], t), 'cut', 'S7 but wait');
+seg(SB[9], SB[10], t => S10(t - SB[9], t), 'zoom', 'S7 mystery');
+seg(SB[10], SB[11], t => S11(t - SB[10], t), 'whip', 'S7 Ps');
+seg(SB[11], SB[12], t => S12(t - SB[11], t), 'flash', 'S7 roots');
+// Scene 8 — The Twist
+seg(SB[12], SB[13], t => S13(t - SB[12], t), 'zoom', 'S8 twist');
+seg(SB[13], SB[14], t => S14(t - SB[13], t), 'flash', 'S8 journey');
+seg(SB[14], END, t => S15(t - SB[14], t), 'zoom', 'S8 finale');
 
 // ---------- captions for every narration line on the film clock ----------
-const FLINES = F.lines.concat([F.bridge], F.scene4, F.scene5).sort((a, b) => a.start - b.start);
+const FLINES = F.lines.concat([F.bridge], F.scene4, F.scene5, F.scene6).sort((a, b) => a.start - b.start);
 const FWORDS = FLINES.map(L => {
   const toks = L.text.split(/\s+/); const dur = L.end - L.start;
   const pauses = toks.map((w, i) => i === toks.length - 1 ? 0 : /[,]$/.test(w) ? .22 : /[.?!…]$/.test(w) ? .32 : /[“”"]$/.test(w) ? .1 : 0);
@@ -95,6 +98,7 @@ function filmCues() {
   cues3().forEach(q => A(S3s + q.t, q.type, q.vol));
   cues4().forEach(q => A(S4s + q.t, q.type, q.vol));
   cues5().forEach(q => A(S5s + q.t, q.type, q.vol));
+  cues6().forEach(q => A(S6s + q.t, q.type, q.vol));
   return c.sort((a, b) => a.t - b.t);
 }
 

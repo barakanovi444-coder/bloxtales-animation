@@ -35,7 +35,7 @@ MAJOR = [[50, 54, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]]   # D Bb F C
 pad = np.zeros(NN); bass = np.zeros(NN); arp = np.zeros(NN); perc = np.zeros(NN); bells = np.zeros(NN); tick = np.zeros(NN)
 for b in range(int(END / BAR) + 1):
     t0 = b * BAR
-    prog_ = MAJOR if t0 >= FINALE - .01 else HEROIC if S2 <= t0 < S3 else MINOR
+    prog_ = MAJOR if t0 >= FINALE - .01 else HEROIC if S2 <= t0 < S4 - .01 else MINOR   # Europe + the silver voyage: heroic
     ch = prog_[b % 4]
     for n in ch: add(pad, pad_note(midi(n), BAR + .5, .25 + .45 * (t0 >= FINALE)), t0, .2)
     add(bass, lp(signal.sawtooth(2 * np.pi * midi(ch[0] - 12) * t_(BAR)) * env(int(BAR * SR), .05, .3), 300), t0, .32)
@@ -52,7 +52,7 @@ for st, en in ((L[1]['start'] - .2, tTunnel), (MORPH + 1.4, S3), (L[9]['start'] 
 # intensity curves per scene
 P = lambda pts: np.interp(tt, *zip(*pts))
 drive = P([(0, 1), (5.6, 1), (5.8, .2), (tTunnel, .2), (tTunnel + .2, 0), (S2 + 1.0, 0), (S2 + 1.3, .35), (TOWN, .4), (TOWN + .2, .9), (MORPH, .9), (MORPH + .2, 0),
-           (S3, 0), (S3 + .4, .7), (S4 - .5, .9), (S4, 0), (PRINT, 0), (PRINT + .3, .8), (S5, .85), (S5 + .1, 0), (S5 + 1.3, 0), (S5 + 1.5, 1), (END, 1)])
+           (S3 + 1.45, 0), (S3 + 1.7, .75), (S4 - .5, .9), (S4, 0), (PRINT, 0), (PRINT + .3, .8), (S5, .85), (S5 + .1, 0), (S5 + 1.3, 0), (S5 + 1.5, 1), (END, 1)])
 padg = P([(0, .9), (tTunnel, .6), (S2, .6), (S2 + 1, .5), (S3, .7), (S4, .7), (WAIT0, 0), (WAIT1, 0), (WAIT1 + .3, .5), (FINALE, .9), (END, 1)])
 myst = P([(0, 1), (WAIT0, 1), (WAIT0 + .01, 0), (WAIT1, 0), (WAIT1 + .01, 1), (END, 1)])
 music = pad * padg + bass * padg + arp * drive + perc * drive + (bells + tick) * myst

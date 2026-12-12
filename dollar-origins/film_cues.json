@@ -286,219 +286,364 @@
    "vol": 0.9
   },
   {
-   "t": 31.054,
+   "t": 31.304,
+   "type": "shimmer",
+   "vol": 0.6
+  },
+  {
+   "t": 31.654,
+   "type": "flip",
+   "vol": 0.8
+  },
+  {
+   "t": 31.754,
+   "type": "transform",
+   "vol": 0.7
+  },
+  {
+   "t": 31.904,
    "type": "whoosh",
    "vol": 0.8
   },
   {
-   "t": 31.204,
-   "type": "whoosh",
-   "vol": 0.6
+   "t": 32.004,
+   "type": "paper",
+   "vol": 0.8
   },
   {
-   "t": 31.454,
-   "type": "steps",
-   "vol": 0.6
+   "t": 32.654,
+   "type": "quill",
+   "vol": 0.5
   },
   {
-   "t": 33.945,
+   "t": 32.704,
+   "type": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 32.854,
+   "type": "stamp",
+   "vol": 0.7
+  },
+  {
+   "t": 33.054,
+   "type": "waves",
+   "vol": 0.5
+  },
+  {
+   "t": 33.204,
+   "type": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 33.604,
+   "type": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 34.153,
    "type": "pop",
    "vol": 0.7
   },
   {
-   "t": 34.845,
+   "t": 34.453,
+   "type": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 34.653,
+   "type": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 36.103,
+   "type": "pop",
+   "vol": 0.8
+  },
+  {
+   "t": 36.659,
    "type": "buzzer",
    "vol": 0.7
   },
   {
-   "t": 35.854,
-   "type": "coin_ding",
-   "vol": 1
-  },
-  {
-   "t": 36.33,
+   "t": 36.87,
    "type": "whoosh",
-   "vol": 0.8
-  },
-  {
-   "t": 36.63,
-   "type": "waves",
    "vol": 0.9
   },
   {
-   "t": 39.404,
+   "t": 37.02,
+   "type": "waves",
+   "vol": 1
+  },
+  {
+   "t": 37.22,
+   "type": "creak",
+   "vol": 0.8
+  },
+  {
+   "t": 37.42,
+   "type": "birds",
+   "vol": 0.5
+  },
+  {
+   "t": 38.309,
    "type": "whoosh",
    "vol": 0.7
   },
   {
-   "t": 39.654,
-   "type": "coins",
+   "t": 38.459,
+   "type": "impact_soft",
+   "vol": 0.6
+  },
+  {
+   "t": 38.659,
+   "type": "cart",
+   "vol": 0.6
+  },
+  {
+   "t": 38.828,
+   "type": "pickaxe",
+   "vol": 0.6
+  },
+  {
+   "t": 39.197,
+   "type": "pickaxe",
+   "vol": 0.6
+  },
+  {
+   "t": 39.648,
+   "type": "pickaxe",
+   "vol": 0.6
+  },
+  {
+   "t": 39.714,
+   "type": "whoosh",
+   "vol": 0.8
+  },
+  {
+   "t": 39.964,
+   "type": "creak",
+   "vol": 0.6
+  },
+  {
+   "t": 40.244,
+   "type": "stamp_metal",
+   "vol": 1.1
+  },
+  {
+   "t": 40.744,
+   "type": "coin_ding",
+   "vol": 0.6
+  },
+  {
+   "t": 40.914,
+   "type": "stamp_metal",
+   "vol": 1.1
+  },
+  {
+   "t": 41.414,
+   "type": "coin_ding",
+   "vol": 0.6
+  },
+  {
+   "t": 41.554,
+   "type": "shimmer",
    "vol": 0.9
   },
   {
-   "t": 40.154,
+   "t": 41.654,
    "type": "coin_spin",
    "vol": 0.7
   },
   {
-   "t": 40.579,
-   "type": "impact_soft",
+   "t": 42.254,
+   "type": "pop",
+   "vol": 0.5
+  },
+  {
+   "t": 42.638,
+   "type": "whoosh",
+   "vol": 0.7
+  },
+  {
+   "t": 42.988,
+   "type": "crowd",
    "vol": 0.6
   },
   {
-   "t": 41.458,
+   "t": 43.088,
    "type": "impact",
    "vol": 1.1
   },
   {
-   "t": 43.129,
-   "type": "whoosh",
-   "vol": 0.5
+   "t": 43.988,
+   "type": "coin_ding",
+   "vol": 0.7
   },
   {
-   "t": 43.729,
+   "t": 44.351,
+   "type": "shimmer",
+   "vol": 0.7
+  },
+  {
+   "t": 44.838,
+   "type": "coin_ding",
+   "vol": 0.7
+  },
+  {
+   "t": 45.638,
+   "type": "coin_ding",
+   "vol": 0.7
+  },
+  {
+   "t": 46.663,
    "type": "scan",
    "vol": 0.7
   },
   {
-   "t": 45.029,
+   "t": 47.363,
    "type": "scan",
    "vol": 0.5
   },
   {
-   "t": 45.679,
+   "t": 48.903,
    "type": "shimmer",
-   "vol": 0.9
+   "vol": 1
   },
   {
-   "t": 47.98,
+   "t": 49.003,
+   "type": "pop",
+   "vol": 0.6
+  },
+  {
+   "t": 49.68,
    "type": "scratch",
    "vol": 1.1
   },
   {
-   "t": 48.03,
+   "t": 49.73,
    "type": "impact",
    "vol": 0.7
   },
   {
-   "t": 49.042,
+   "t": 50.742,
    "type": "drone_hit",
    "vol": 1
   },
   {
-   "t": 51.403,
+   "t": 53.103,
    "type": "whoosh",
    "vol": 0.7
   },
   {
-   "t": 51.903,
+   "t": 53.603,
    "type": "quill",
    "vol": 0.8
   },
   {
-   "t": 53.053,
+   "t": 54.753,
    "type": "quill",
    "vol": 0.5
   },
   {
-   "t": 54.618,
+   "t": 56.318,
    "type": "swish",
    "vol": 0.6
   },
   {
-   "t": 55.868,
+   "t": 57.568,
    "type": "shimmer",
    "vol": 1
   },
   {
-   "t": 56.852,
+   "t": 58.552,
    "type": "impact_soft",
    "vol": 0.8
   },
   {
-   "t": 56.952,
+   "t": 58.652,
    "type": "press",
    "vol": 1
   },
   {
-   "t": 60.482,
+   "t": 62.182,
    "type": "whoosh",
    "vol": 0.6
   },
   {
-   "t": 60.782,
+   "t": 62.482,
    "type": "roots",
    "vol": 1
   },
   {
-   "t": 62.082,
+   "t": 63.782,
    "type": "shimmer",
    "vol": 0.8
   },
   {
-   "t": 63.119,
+   "t": 64.819,
    "type": "twist",
    "vol": 1.1
   },
   {
-   "t": 64.681,
+   "t": 66.381,
    "type": "paper",
    "vol": 0.7
   },
   {
-   "t": 68.576,
+   "t": 70.276,
    "type": "pop",
    "vol": 0.8
   },
   {
-   "t": 69.961,
+   "t": 71.661,
    "type": "pop",
    "vol": 0.8
   },
   {
-   "t": 70.161,
+   "t": 71.861,
    "type": "waves",
    "vol": 0.5
   },
   {
-   "t": 71.532,
+   "t": 73.232,
    "type": "pop",
    "vol": 0.8
   },
   {
-   "t": 72.232,
+   "t": 73.932,
    "type": "pop",
    "vol": 0.8
   },
   {
-   "t": 72.235,
+   "t": 73.935,
    "type": "whoosh",
    "vol": 0.8
   },
   {
-   "t": 73.235,
+   "t": 74.935,
    "type": "riser",
    "vol": 1
   },
   {
-   "t": 73.985,
+   "t": 75.685,
    "type": "impact",
    "vol": 1.3
   },
   {
-   "t": 74.035,
+   "t": 75.735,
    "type": "shimmer",
    "vol": 1
   }
  ],
- "end": 78.221,
+ "end": 79.921,
  "sb": [
   0,
   15.854,
   31.254,
-  47.98,
-  63.119,
-  78.221
+  49.68,
+  64.819,
+  79.921
  ],
  "vo": [
   {
@@ -539,62 +684,62 @@
   },
   {
    "file": "p_6.wav",
-   "start": 31.404,
-   "end": 36.37,
+   "start": 32.154,
+   "end": 37.12,
    "text": "When America was still a collection of colonies, people weren’t even using American dollars."
   },
   {
    "file": "p_7.wav",
-   "start": 36.72,
-   "end": 40.349,
+   "start": 37.62,
+   "end": 41.249,
    "text": "They were using Spanish silver coins, many minted in Mexico."
   },
   {
    "file": "p_8.wav",
-   "start": 40.749,
-   "end": 47.56,
+   "start": 42.449,
+   "end": 49.26,
    "text": "And in 1792, the United States created its own dollar, using the Spanish silver coin as a model."
   },
   {
    "file": "p_9.wav",
-   "start": 48.16,
-   "end": 48.542,
+   "start": 49.86,
+   "end": 50.242,
    "text": "But wait…"
   },
   {
    "file": "p_10.wav",
-   "start": 49.142,
-   "end": 51.123,
+   "start": 50.842,
+   "end": 52.823,
    "text": "What about the mysterious dollar symbol?"
   },
   {
    "file": "p_11.wav",
-   "start": 51.723,
-   "end": 56.352,
+   "start": 53.423,
+   "end": 58.052,
    "text": "One popular theory says it evolved from the abbreviation for the Spanish peso."
   },
   {
    "file": "p_12.wav",
-   "start": 57.002,
-   "end": 61.819,
+   "start": 58.702,
+   "end": 63.519,
    "text": "Which means the symbol printed on billions of American dollars may have Spanish roots."
   },
   {
    "file": "p_13.wav",
-   "start": 63.269,
-   "end": 64.251,
+   "start": 64.969,
+   "end": 65.951,
    "text": "So here’s the twist…"
   },
   {
    "file": "p_14.wav",
-   "start": 64.801,
-   "end": 71.905,
+   "start": 66.501,
+   "end": 73.605,
    "text": "The world’s most famous American currency has a history that began in Europe, passed through Spain, and was shaped by Mexico."
   },
   {
    "file": "p_15.wav",
-   "start": 72.505,
-   "end": 76.471,
+   "start": 74.205,
+   "end": 78.171,
    "text": "The dollar’s story is far more international than you ever imagined."
   }
  ],
@@ -720,173 +865,173 @@
    "text": "biggest surprise."
   },
   {
-   "t0": 31.404,
-   "t1": 32.63613461538461,
+   "t0": 32.154,
+   "t1": 33.38613461538462,
    "text": "When America was still"
   },
   {
-   "t0": 32.63613461538461,
-   "t1": 34.17953846153846,
+   "t0": 33.38613461538462,
+   "t1": 34.92953846153847,
    "text": "a collection of colonies,"
   },
   {
-   "t0": 34.17953846153846,
-   "t1": 35.5029423076923,
+   "t0": 34.92953846153847,
+   "t1": 36.25294230769231,
    "text": "people weren’t even using"
   },
   {
-   "t0": 35.5029423076923,
-   "t1": 36.72,
+   "t0": 36.25294230769231,
+   "t1": 37.47,
    "text": "American dollars."
   },
   {
-   "t0": 36.72,
-   "t1": 38.10336231884057,
+   "t0": 37.62,
+   "t1": 39.00336231884058,
    "text": "They were using Spanish"
   },
   {
-   "t0": 38.10336231884057,
-   "t1": 39.0644492753623,
+   "t0": 39.00336231884058,
+   "t1": 39.96444927536231,
    "text": "silver coins,"
   },
   {
-   "t0": 39.0644492753623,
-   "t1": 40.699,
+   "t0": 39.96444927536231,
+   "t1": 41.599000000000004,
    "text": "many minted in Mexico."
   },
   {
-   "t0": 40.749,
-   "t1": 42.396104,
+   "t0": 42.449,
+   "t1": 44.096104,
    "text": "And in 1792,"
   },
   {
-   "t0": 42.396104,
-   "t1": 43.925144,
+   "t0": 44.096104,
+   "t1": 45.625144,
    "text": "the United States created"
   },
   {
-   "t0": 43.925144,
-   "t1": 45.062568000000006,
+   "t0": 45.625144,
+   "t1": 46.762568,
    "text": "its own dollar,"
   },
   {
-   "t0": 45.062568000000006,
-   "t1": 46.54064000000001,
+   "t0": 46.762568,
+   "t1": 48.24064,
    "text": "using the Spanish silver"
   },
   {
-   "t0": 46.54064000000001,
-   "t1": 47.910000000000004,
+   "t0": 48.24064,
+   "t1": 49.61,
    "text": "coin as a model."
   },
   {
-   "t0": 48.16,
-   "t1": 48.892,
+   "t0": 49.86,
+   "t1": 50.592,
    "text": "But wait…"
   },
   {
-   "t0": 49.142,
-   "t1": 50.43395652173913,
+   "t0": 50.842,
+   "t1": 52.13395652173913,
    "text": "What about the mysterious"
   },
   {
-   "t0": 50.43395652173913,
-   "t1": 51.473,
+   "t0": 52.13395652173913,
+   "t1": 53.173,
    "text": "dollar symbol?"
   },
   {
-   "t0": 51.723,
-   "t1": 53.147307692307685,
+   "t0": 53.423,
+   "t1": 54.84730769230769,
    "text": "One popular theory says"
   },
   {
-   "t0": 53.147307692307685,
-   "t1": 54.36814285714284,
+   "t0": 54.84730769230769,
+   "t1": 56.068142857142846,
    "text": "it evolved from the"
   },
   {
-   "t0": 54.36814285714284,
-   "t1": 56.046791208791184,
+   "t0": 56.068142857142846,
+   "t1": 57.74679120879119,
    "text": "abbreviation for the Spanish"
   },
   {
-   "t0": 56.046791208791184,
-   "t1": 56.702,
+   "t0": 57.74679120879119,
+   "t1": 58.402,
    "text": "peso."
   },
   {
-   "t0": 57.002,
-   "t1": 58.30259,
+   "t0": 58.702,
+   "t1": 60.00259,
    "text": "Which means the symbol"
   },
   {
-   "t0": 58.30259,
-   "t1": 59.60318,
+   "t0": 60.00259,
+   "t1": 61.303180000000005,
    "text": "printed on billions of"
   },
   {
-   "t0": 59.60318,
-   "t1": 61.04828,
+   "t0": 61.303180000000005,
+   "t1": 62.74828,
    "text": "American dollars may have"
   },
   {
-   "t0": 61.04828,
-   "t1": 62.169000000000004,
+   "t0": 62.74828,
+   "t1": 63.869,
    "text": "Spanish roots."
   },
   {
-   "t0": 63.269,
-   "t1": 64.601,
+   "t0": 64.969,
+   "t1": 66.30099999999999,
    "text": "So here’s the twist…"
   },
   {
-   "t0": 64.801,
-   "t1": 66.05923776223776,
+   "t0": 66.501,
+   "t1": 67.75923776223776,
    "text": "The world’s most famous"
   },
   {
-   "t0": 66.05923776223776,
-   "t1": 67.22427272727273,
+   "t0": 67.75923776223776,
+   "t1": 68.92427272727274,
    "text": "American currency has"
   },
   {
-   "t0": 67.22427272727273,
-   "t1": 68.3893076923077,
+   "t0": 68.92427272727274,
+   "t1": 70.08930769230768,
    "text": "a history that began"
   },
   {
-   "t0": 68.3893076923077,
-   "t1": 69.16852447552448,
+   "t0": 70.08930769230768,
+   "t1": 70.86852447552447,
    "text": "in Europe,"
   },
   {
-   "t0": 69.16852447552448,
-   "t1": 70.50695804195803,
+   "t0": 70.86852447552447,
+   "t1": 72.20695804195802,
    "text": "passed through Spain,"
   },
   {
-   "t0": 70.50695804195803,
-   "t1": 71.5321888111888,
+   "t0": 72.20695804195802,
+   "t1": 73.23218881118879,
    "text": "and was shaped by"
   },
   {
-   "t0": 71.5321888111888,
-   "t1": 72.255,
+   "t0": 73.23218881118879,
+   "t1": 73.955,
    "text": "Mexico."
   },
   {
-   "t0": 72.505,
-   "t1": 73.77615384615385,
+   "t0": 74.205,
+   "t1": 75.47615384615385,
    "text": "The dollar’s story is"
   },
   {
-   "t0": 73.77615384615385,
-   "t1": 75.09815384615385,
+   "t0": 75.47615384615385,
+   "t1": 76.79815384615385,
    "text": "far more international"
   },
   {
-   "t0": 75.09815384615385,
-   "t1": 76.821,
+   "t0": 76.79815384615385,
+   "t1": 78.521,
    "text": "than you ever imagined."
   }
  ]

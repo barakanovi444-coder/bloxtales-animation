@@ -11,10 +11,9 @@ seg(SB[1], tBr, t => S2(t - SB[1], t), 'whip', 'S1 symbol');
 seg(tBr, S2s, t => tunnelAt(t), 'zoom', 'S1 tunnel');
 // Scene 2 — The European Origin (scene2.js shots, offset onto the film clock)
 for (let j = 0; j < SC2.length; j++) { const o = S2s + SHOTS[j]; seg(o, S2s + SHOTS[j + 1], t => SC2[j](t - o, t), j === 0 ? 'none' : TR2[j], 'S2 shot ' + j); }
-// Scene 3 — Silver Across the Ocean
-seg(SB[5], SB[6], t => S6(t - SB[5], t), 'irisOpen', 'S3 colonies');
-seg(SB[6], SB[7], t => S7(t - SB[6], t), 'whip', 'S3 galleon+mint');
-seg(SB[7], SB[8], t => S8(t - SB[7], t), 'flash', 'S3 1792');
+// Scene 3 — Silver Across the Ocean (scene3.js shots, offset onto the film clock)
+const S3s = SCN[2];
+for (let j = 0; j < SC3.length; j++) { const o = S3s + SH3[j]; seg(o, S3s + SH3[j + 1], t => SC3[j](t - o, t), TR3[j], 'S3 shot ' + j); }
 // Scene 4 — The Mystery Symbol
 seg(SB[8], SB[9], t => S9(t - SB[8], t), 'cut', 'S4 but wait');
 seg(SB[9], SB[10], t => S10(t - SB[9], t), 'zoom', 'S4 mystery');
@@ -82,12 +81,12 @@ function filmDraw(t) {
 
 // ---------- sound cues on the film clock ----------
 function filmCues() {
-  const keep = c => c.t < tBr || c.t >= SB[5] - .35;          // Part 1 cues belonging to the shots this film uses
+  const keep = c => c.t < tBr || c.t >= SB[8] - .05;          // Part 1 cues belonging to the shots this film uses
   const c = window.cuesP1().filter(keep);
   const A = (t, type, vol = 1) => c.push({ t: +t.toFixed(3), type, vol });
   A(tBr - .1, 'whoosh', .9); A(tBr, 'tunnel', 1); A(tBr + 1.4, 'tunnel', .8); A(tBr + 2.8, 'tunnel', .7);
   cues2().forEach(q => A(S2s + q.t, q.type, q.vol));
-  A(SB[5] - .05, 'whoosh', .6);
+  cues3().forEach(q => A(S3s + q.t, q.type, q.vol));
   return c.sort((a, b) => a.t - b.t);
 }
 

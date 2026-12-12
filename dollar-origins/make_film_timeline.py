@@ -12,9 +12,9 @@ S2 = br + BR_D + .25
 # Scene 2 - The European Origin (scene2.js local timing: lines at +1.0, +5.55, +13.25; length 15.4)
 END2 = 15.4; st[2], st[3], st[4] = S2 + 1.0, S2 + 5.55, S2 + 13.25
 S3 = S2 + END2
-# Scene 3 - Silver across the ocean (shots S6-S8 start .15 before their line)
-st[5] = S3 + .15; st[6] = st[5] + D[5] + .35; st[7] = st[6] + D[6] + .4; st[8] = st[7] + D[7] + .6
-S4 = st[8] - .18
+# Scene 3 - Silver across the ocean (scene3.js: Thaler -> Atlantic map, fleet, mine, mint, coins, colonial market)
+st[5] = S3 + .9; st[6] = st[5] + D[5] + .5; st[7] = st[6] + D[6] + 1.2
+S4 = st[7] + D[7] + .42; st[8] = S4 + .18
 # Scene 4 - The mystery symbol
 st[9] = st[8] + D[8] + .6; st[10] = st[9] + D[9] + .6; st[11] = st[10] + D[10] + .65; st[12] = st[11] + D[11] + 1.45
 S5 = st[12] - .15

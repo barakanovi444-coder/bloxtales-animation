@@ -58,50 +58,50 @@
   },
   {
    "i": 8,
-   "start": 68.733,
-   "end": 69.115,
+   "start": 87.364,
+   "end": 87.746,
    "text": "But wait\u2026",
    "file": "p_9.wav"
   },
   {
    "i": 9,
-   "start": 69.715,
-   "end": 71.696,
+   "start": 88.346,
+   "end": 90.327,
    "text": "What about the mysterious dollar symbol?",
    "file": "p_10.wav"
   },
   {
    "i": 10,
-   "start": 72.296,
-   "end": 76.925,
+   "start": 90.927,
+   "end": 95.556,
    "text": "One popular theory says it evolved from the abbreviation for the Spanish peso.",
    "file": "p_11.wav"
   },
   {
    "i": 11,
-   "start": 77.575,
-   "end": 82.392,
+   "start": 96.206,
+   "end": 101.023,
    "text": "Which means the symbol printed on billions of American dollars may have Spanish roots.",
    "file": "p_12.wav"
   },
   {
    "i": 12,
-   "start": 83.842,
-   "end": 84.824,
+   "start": 102.473,
+   "end": 103.455,
    "text": "So here\u2019s the twist\u2026",
    "file": "p_13.wav"
   },
   {
    "i": 13,
-   "start": 85.374,
-   "end": 92.478,
+   "start": 104.005,
+   "end": 111.109,
    "text": "The world\u2019s most famous American currency has a history that began in Europe, passed through Spain, and was shaped by Mexico.",
    "file": "p_14.wav"
   },
   {
    "i": 14,
-   "start": 93.078,
-   "end": 97.044,
+   "start": 111.709,
+   "end": 115.675,
    "text": "The dollar\u2019s story is far more international than you ever imagined.",
    "file": "p_15.wav"
   }
@@ -143,20 +143,52 @@
    "file": "p4_4.wav"
   }
  ],
+ "scene5": [
+  {
+   "i": 20,
+   "start": 69.053,
+   "end": 73.071,
+   "text": "As America\u2019s economy grew, the dollar became more than just national money.",
+   "file": "p5_1.wav"
+  },
+  {
+   "i": 21,
+   "start": 73.621,
+   "end": 78.624,
+   "text": "In 1944, world leaders gathered at Bretton Woods and made a historic agreement.",
+   "file": "p5_2.wav"
+  },
+  {
+   "i": 22,
+   "start": 79.124,
+   "end": 83.335,
+   "text": "The US dollar became the center of the international financial system.",
+   "file": "p5_3.wav"
+  },
+  {
+   "i": 23,
+   "start": 83.835,
+   "end": 86.234,
+   "text": "The world was about to depend on one currency.",
+   "file": "p5_4.wav"
+  }
+ ],
  "scenes": [
   0,
   15.854,
   31.254,
   49.68,
   68.553,
-  83.692,
-  98.794
+  87.184,
+  102.323,
+  117.425
  ],
  "names": [
   "The Hook",
   "The European Origin",
   "Silver Across the Ocean",
   "The First American Dollar",
+  "The Dollar Goes Global",
   "The Mystery Symbol",
   "The Twist"
  ]

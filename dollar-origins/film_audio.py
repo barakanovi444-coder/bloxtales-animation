@@ -1,4 +1,4 @@
-"""Soundtrack for the whole film: one continuous score that follows the 6 scenes, every SFX cue, all narration.
+"""Soundtrack for the whole film: one continuous score that follows the 7 scenes, every SFX cue, all narration.
 usage: python3 film_audio.py film_cues.json vo out.wav
 """
 import os, sys, json, numpy as np
@@ -21,7 +21,7 @@ def bell(f, d=2.0): t = t_(d); return sum(a * np.sin(2 * np.pi * f * k * t) * np
 def timp(f, d=1.0): t = t_(d); return np.sin(2 * np.pi * np.cumsum(f * (1 + .3 * np.exp(-t * 20))) / SR) * np.exp(-t * 3.5) + lp(noise(d), 300) * np.exp(-t * 20) * .3
 
 # ---- key moments (film clock) ----
-S1, S2, S3, S4N, S4, S5 = SC[:6]                 # S4N = The First American Dollar; S4 = mystery; S5 = twist
+S1, S2, S3, S4N, S5N, S4, S5 = SC[:7]            # S4N = First American Dollar; S5N = Dollar Goes Global; S4 = mystery; S5 = twist
 tTunnel = BR['start'] - .1
 s2 = lambda x: S2 + x
 TOWN, MORPH = s2(3.75), s2(11.75)
@@ -33,10 +33,11 @@ MINOR = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]]   # Dm Bb Gm A
 HEROIC = [[50, 53, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]]  # Dm Bb F C
 MAJOR = [[50, 54, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]]   # D Bb F C
 MARCH = [[50, 54, 57], [43, 47, 50], [45, 49, 52], [50, 54, 57]]   # D G A D: 1790s fife-and-drum
+GRAND = [[46, 50, 53], [43, 46, 50], [39, 43, 46], [41, 45, 48]]   # Bb Gm Eb F: 1940s newsreel / documentary
 pad = np.zeros(NN); bass = np.zeros(NN); arp = np.zeros(NN); perc = np.zeros(NN); bells = np.zeros(NN); tick = np.zeros(NN)
 for b in range(int(END / BAR) + 1):
     t0 = b * BAR
-    prog_ = MAJOR if t0 >= FINALE - .01 else MARCH if S4N - .01 <= t0 < S4 - .01 else HEROIC if S2 <= t0 < S4N - .01 else MINOR   # Europe + the silver voyage: heroic
+    prog_ = MAJOR if t0 >= FINALE - .01 else MARCH if S4N - .01 <= t0 < S5N - .01 else GRAND if S5N - .01 <= t0 < S4 - .01 else HEROIC if S2 <= t0 < S4N - .01 else MINOR   # Europe + the silver voyage: heroic
     ch = prog_[b % 4]
     for n in ch: add(pad, pad_note(midi(n), BAR + .5, .25 + .45 * (t0 >= FINALE)), t0, .2)
     add(bass, lp(signal.sawtooth(2 * np.pi * midi(ch[0] - 12) * t_(BAR)) * env(int(BAR * SR), .05, .3), 300), t0, .32)
@@ -59,12 +60,12 @@ def fife(f, d):
 def snare(d=.12):
     t = t_(d); return (bp(noise(d), 1500, 6000) * .8 + np.sin(2 * np.pi * 190 * t) * .5) * np.exp(-t * 28)
 t, k = S4N + .1, 0
-while t < S4 - .3:
+while t < S5N - .3:
     n = FIFE[k % len(FIFE)]
     if n and not (Y92 - .4 < t < Y92 + 1.3): add(hist, fife(midi(n), BEAT / 2 * .95), t, .2)
     t += BEAT / 2; k += 1
 t, k = S4N + .1, 0
-while t < S4 - .3:
+while t < S5N - .3:
     if not (Y92 - .4 < t < Y92 + 1.3):
         add(hist, snare(), t, .35 if k % 4 == 0 else .18)
         if k % 8 == 6: [add(hist, snare(.06), t + j * BEAT / 8, .12) for j in range(4)]     # little drum roll
@@ -72,11 +73,21 @@ while t < S4 - .3:
 # intensity curves per scene
 P = lambda pts: np.interp(tt, *zip(*pts))
 drive = P([(0, 1), (5.6, 1), (5.8, .2), (tTunnel, .2), (tTunnel + .2, 0), (S2 + 1.0, 0), (S2 + 1.3, .35), (TOWN, .4), (TOWN + .2, .9), (MORPH, .9), (MORPH + .2, 0),
-           (S3 + 1.45, 0), (S3 + 1.7, .75), (S4N - .5, .9), (S4N, .3), (S4 - .5, .4), (S4, 0), (PRINT, 0), (PRINT + .3, .8), (S5, .85), (S5 + .1, 0), (S5 + 1.3, 0), (S5 + 1.5, 1), (END, 1)])
+           (S3 + 1.45, 0), (S3 + 1.7, .75), (S4N - .5, .9), (S4N, .3), (S5N - .5, .4), (S5N, .15), (S5N + 4.6, .45), (S4 - .5, .9), (S4, 0), (PRINT, 0), (PRINT + .3, .8), (S5, .85), (S5 + .1, 0), (S5 + 1.3, 0), (S5 + 1.5, 1), (END, 1)])
 padg = P([(0, .9), (tTunnel, .6), (S2, .6), (S2 + 1, .5), (S3, .7), (S4, .7), (WAIT0, 0), (WAIT1, 0), (WAIT1 + .3, .5), (FINALE, .9), (END, 1)])
 myst = P([(0, 1), (WAIT0, 1), (WAIT0 + .01, 0), (WAIT1, 0), (WAIT1 + .01, 1), (END, 1)])
-histg = P([(0, 0), (S4N - .2, 0), (S4N + .4, 1), (S4 - .6, 1), (S4 - .1, 0), (END, 0)])
-music = pad * padg + bass * padg + arp * drive + perc * drive + (bells + tick) * myst + hist * histg
+# Scene 5: newsreel brass - a timpani roll into "1944", a brass hit on it, and a swell under "one currency"
+doc = np.zeros(NN); Y44 = [l for l in FILM['scene5'] if '1944' in l['text']][0]['start'] + .15; ONE = FILM['scene5'][3]['start']
+def brass(notes, d):
+    t = t_(d); x = sum(signal.sawtooth(2 * np.pi * midi(n) * t * (1 + .002 * np.sin(2 * np.pi * 5 * t))) for n in notes) / len(notes)
+    return lp(x, 1800) * env(len(t), .04, .6)
+for j in range(16): add(doc, timp(46, .4), Y44 - 1.0 + j * .06, .12 + j * .02)
+add(doc, brass([46, 53, 58, 62, 65], 1.6), Y44, .5); add(doc, timp(46, 1.2), Y44, .6)
+add(doc, brass([41, 48, 53, 57], 1.0), Y44 + 2.4, .25)
+sw = t_(S4 - ONE + .2); add(doc, lp(sum(signal.sawtooth(2 * np.pi * midi(n) * sw) for n in (46, 53, 58, 62)) / 4, 2400) * np.minimum(1, sw / 2.0) * np.clip((S4 - ONE - sw) / .4, 0, 1), ONE - .3, .35)
+docg = P([(0, 0), (S5N - .1, 0), (S5N + .1, 1), (S4 - .05, 1), (S4, 0), (END, 0)])
+histg = P([(0, 0), (S4N - .2, 0), (S4N + .4, 1), (S5N - .6, 1), (S5N - .1, 0), (END, 0)])
+music = pad * padg + bass * padg + arp * drive + perc * drive + (bells + tick) * myst + hist * histg + doc * docg
 # risers into the tunnel and into the twist, a big swell for the finale
 add(music, sfx('riser') * .5, tTunnel - 1.5); add(music, sfx('riser') * .6, S5 - 1.5)
 fin = t_(END - FINALE + .3); sw = sum(signal.sawtooth(2 * np.pi * midi(n) * fin) for n in (62, 66, 69, 74)) / 4

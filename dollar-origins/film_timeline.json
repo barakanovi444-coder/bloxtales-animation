@@ -58,50 +58,50 @@
   },
   {
    "i": 8,
-   "start": 49.86,
-   "end": 50.242,
+   "start": 68.733,
+   "end": 69.115,
    "text": "But wait\u2026",
    "file": "p_9.wav"
   },
   {
    "i": 9,
-   "start": 50.842,
-   "end": 52.823,
+   "start": 69.715,
+   "end": 71.696,
    "text": "What about the mysterious dollar symbol?",
    "file": "p_10.wav"
   },
   {
    "i": 10,
-   "start": 53.423,
-   "end": 58.052,
+   "start": 72.296,
+   "end": 76.925,
    "text": "One popular theory says it evolved from the abbreviation for the Spanish peso.",
    "file": "p_11.wav"
   },
   {
    "i": 11,
-   "start": 58.702,
-   "end": 63.519,
+   "start": 77.575,
+   "end": 82.392,
    "text": "Which means the symbol printed on billions of American dollars may have Spanish roots.",
    "file": "p_12.wav"
   },
   {
    "i": 12,
-   "start": 64.969,
-   "end": 65.951,
+   "start": 83.842,
+   "end": 84.824,
    "text": "So here\u2019s the twist\u2026",
    "file": "p_13.wav"
   },
   {
    "i": 13,
-   "start": 66.501,
-   "end": 73.605,
+   "start": 85.374,
+   "end": 92.478,
    "text": "The world\u2019s most famous American currency has a history that began in Europe, passed through Spain, and was shaped by Mexico.",
    "file": "p_14.wav"
   },
   {
    "i": 14,
-   "start": 74.205,
-   "end": 78.171,
+   "start": 93.078,
+   "end": 97.044,
    "text": "The dollar\u2019s story is far more international than you ever imagined.",
    "file": "p_15.wav"
   }
@@ -113,18 +113,50 @@
   "text": "To find out, we have to go back in time\u2026 way back.",
   "file": "p_bridge.wav"
  },
+ "scene4": [
+  {
+   "i": 16,
+   "start": 50.18,
+   "end": 55.458,
+   "text": "Picture America in the late 1700s. A new nation, still paying with foreign silver.",
+   "file": "p4_1.wav"
+  },
+  {
+   "i": 17,
+   "start": 55.908,
+   "end": 57.724,
+   "text": "Then came 1792.",
+   "file": "p4_2.wav"
+  },
+  {
+   "i": 18,
+   "start": 58.274,
+   "end": 63.585,
+   "text": "Alexander Hamilton and Congress debated a money system of their own, and made the dollar official.",
+   "file": "p4_3.wav"
+  },
+  {
+   "i": 19,
+   "start": 64.035,
+   "end": 67.403,
+   "text": "Two years later, the first American silver dollar was struck.",
+   "file": "p4_4.wav"
+  }
+ ],
  "scenes": [
   0,
   15.854,
   31.254,
   49.68,
-  64.819,
-  79.921
+  68.553,
+  83.692,
+  98.794
  ],
  "names": [
   "The Hook",
   "The European Origin",
   "Silver Across the Ocean",
+  "The First American Dollar",
   "The Mystery Symbol",
   "The Twist"
  ]

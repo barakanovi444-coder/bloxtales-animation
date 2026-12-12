@@ -3,7 +3,7 @@ const TLL = window.TL; // [{i,start,end,text}]
 const END = TLL[14].end + 1.75;
 
 // ---------- word timing (for subtitles + sync) ----------
-const SPOKEN_W = { '500': 12, '1792,': 19, '$,': 14 };
+const SPOKEN_W = { '500': 12, '1792,': 19, '$,': 14, '1700s.': 17, '1792.': 19 };
 const WORDS = TLL.map(L => {
   const toks = L.text.split(/\s+/); const dur = L.end - L.start;
   const pauses = toks.map((w, i) => i === toks.length - 1 ? 0 : /[,]$/.test(w) ? .22 : /[.?!…]$/.test(w) ? .32 : /[“”"]$/.test(w) ? .1 : 0);
@@ -517,11 +517,11 @@ function S8(lt, gt) {
 }
 
 function S9(lt, gt) {
-  // freeze-frame of the end of Scene 3, desaturated with punch-in
+  // freeze-frame of the end of the previous scene (the 1794 dollar), desaturated with punch-in
   const fr = SB[9] - SB[8] - .01;
   const e = eo(clamp(lt / .25));
   sv(); ctx.translate(540, 960); ctx.scale(1 + e * .14, 1 + e * .14); ctx.rotate(e * .03); ctx.translate(-540, -960);
-  ctx.filter = 'grayscale(1) contrast(1.25) brightness(.8)'; if (window.FREEZE3) window.FREEZE3(); else S8(SB[8] - SB[7] + .0, SB[8]); ctx.filter = 'none'; rs();
+  ctx.filter = 'grayscale(1) contrast(1.25) brightness(.8)'; if (window.FREEZE4) window.FREEZE4(); else if (window.FREEZE3) window.FREEZE3(); else S8(SB[8] - SB[7] + .0, SB[8]); ctx.filter = 'none'; rs();
   ctx.fillStyle = `rgba(150,0,20,${.25 + .1 * Math.sin(lt * 30)})`; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(0, (i * 397 + lt * 2400) % H, W, 14); }
   sv(); ctx.translate(90, 1240); rr(0, 0, 26, 80, 4); fs('#fff', 0); rr(44, 0, 26, 80, 4); fs('#fff', 0); txt('PAUSE', 160, 42, 60, { fill: '#fff', align: 'left', font: 'MontB' }); rs();

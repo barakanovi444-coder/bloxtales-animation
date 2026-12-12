@@ -140,6 +140,26 @@ function coin(x, y, r, spin = 0, face = 'gold', glowAmt = 0) {
       // banners
       for (const s of [-1, 1]) { P(); ctx.moveTo(s * r * .5, -r * .12); ctx.bezierCurveTo(s * r * .3, -r * .02, s * r * .46, r * .1, s * r * .26, r * .16); ctx.lineWidth = r * .03; ctx.stroke(); }
     });
+  } else if (face === 'liberty') { // 1794 Flowing Hair dollar, obverse: Liberty with flowing hair
+    emb(c2 => {
+      ctx.fillStyle = c2; ctx.strokeStyle = c2; arcText('LIBERTY', r * .72, r * .17, c2);
+      for (let i = 0; i < 15; i++) { const a = Math.PI * (.62 + (i < 8 ? i * .05 : .5 + (i - 8) * .05)) + (i < 8 ? 0 : .32); circ(Math.cos(a) * r * .76, Math.sin(a) * r * .76, r * .035); ctx.fill(); }
+      ctx.font = `${r * .17}px MontB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('1794', 0, r * .7);
+      // head in profile, facing right
+      P(); ctx.moveTo(-r * .05, -r * .42); ctx.bezierCurveTo(r * .2, -r * .44, r * .3, -r * .24, r * .26, -r * .08); ctx.lineTo(r * .33, r * .02); ctx.lineTo(r * .25, r * .05);
+      ctx.lineTo(r * .27, r * .12); ctx.lineTo(r * .22, r * .16); ctx.quadraticCurveTo(r * .2, r * .3, r * .02, r * .3); ctx.lineTo(-r * .02, r * .44); ctx.lineTo(-r * .2, r * .44); ctx.lineTo(-r * .14, r * .2);
+      ctx.bezierCurveTo(-r * .3, r * .05, -r * .28, -r * .36, -r * .05, -r * .42); ctx.closePath(); ctx.fill();
+      // flowing hair streams behind
+      ctx.lineWidth = r * .04; ctx.lineCap = 'round';
+      for (let k = 0; k < 5; k++) { P(); ctx.moveTo(-r * (.1 + k * .03), -r * (.3 - k * .1)); ctx.bezierCurveTo(-r * (.4 + k * .02), -r * (.2 - k * .1), -r * .3, r * (.1 + k * .06), -r * (.48 - k * .02), r * (.25 + k * .05)); ctx.stroke(); }
+    });
+  } else if (face === 'eagle94') { // 1794 reverse: small eagle in a wreath
+    emb(c2 => {
+      ctx.fillStyle = c2; ctx.strokeStyle = c2; arcText('UNITED·STATES·OF·AMERICA', r * .72, r * .115, c2);
+      ctx.lineWidth = r * .035; for (const s of [-1, 1]) { P(); ctx.arc(0, r * .02, r * .48, Math.PI / 2 + s * .25, Math.PI / 2 + s * 2.5, s < 0); ctx.stroke(); for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + s * (.45 + i * .3); ell(Math.cos(a) * r * .48, r * .02 + Math.sin(a) * r * .48, r * .06, r * .025, a + s * .8); ctx.fill(); } }
+      circ(0, -r * .18, r * .07); ctx.fill(); poly([[0, -r * .12], [r * .08, r * .14], [0, r * .22], [-r * .08, r * .14]]); ctx.fill();
+      for (const s of [-1, 1]) { poly([[0, -r * .08], [s * r * .36, -r * .34], [s * r * .3, -r * .14], [s * r * .38, -r * .12], [s * r * .26, r * .02], [s * r * .1, r * .1]]); ctx.fill(); }
+    });
   } else if (face === 'usd') {
     emb(c2 => {
       ctx.fillStyle = c2; arcText('UNITED·STATES·OF·AMERICA', r * .72, r * .115, c2);
@@ -208,6 +228,11 @@ function person(o) {
   if (o.hat === 'tricorn') { P(); ctx.moveTo(-50, -292); ctx.quadraticCurveTo(8, -360, 66, -292); ctx.quadraticCurveTo(8, -312, -50, -292); fs('#272042', 7); P(); ctx.moveTo(-46, -294); ctx.quadraticCurveTo(8, -316, 62, -294); ctx.lineWidth = 5; ctx.strokeStyle = '#e8c35a'; ctx.stroke(); P(); ctx.moveTo(-40, -250); ctx.quadraticCurveTo(-62, -240, -52, -215); ctx.quadraticCurveTo(-40, -230, -34, -245); fs('#eee', 5); }
   if (o.hat === 'bonnet') { P(); ctx.arc(8, -262, 60, Math.PI * .75, Math.PI * 2.08); ctx.quadraticCurveTo(10, -300, -38, -222); fs('#fff8ec', 7); P(); ctx.moveTo(-30, -225); ctx.lineTo(30, -200); ctx.lineWidth = 5; ctx.strokeStyle = '#d65a6a'; ctx.stroke(); }
   if (o.hat === 'cap') { P(); ctx.arc(8, -268, 52, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); fs(o.capCol || '#6b4a2e', 7); ell(52, -270, 30, 8); fs(o.capCol || '#6b4a2e', 6); }
+  if (o.hat === 'wig') { // powdered 18th-century wig with side curls and a ribbon-tied queue
+    P(); ctx.arc(6, -268, 54, Math.PI * .88, Math.PI * 2.02); ctx.quadraticCurveTo(10, -300, -46, -240); ctx.closePath(); fs(o.wigCol || '#eeeae2', 6);
+    for (const yy of [-250, -226]) { ell(-34, yy, 16, 11); fs(o.wigCol || '#eeeae2', 5); }
+    rr(-66, -262, 18, 56, 8); fs(o.wigCol || '#eeeae2', 5); P(); ctx.moveTo(-70, -250); ctx.lineTo(-44, -244); ctx.lineWidth = 7; ctx.strokeStyle = '#1a1026'; ctx.stroke();
+  }
   if (o.hat === 'miner') { P(); ctx.arc(8, -268, 54, Math.PI, TAU); ctx.closePath(); fs('#c58a2c', 7); circ(40, -300, 10); fs('#fff3a0', 4); }
   // front arm
   limb(14, -188, o.armF !== undefined ? o.armF : leg * .5, 88, 26, coat || shirt, hand);

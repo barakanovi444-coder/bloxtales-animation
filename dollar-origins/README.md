@@ -1,7 +1,15 @@
 # The Dollar's Secret Origin — 2D animated mini-documentary
 
-**Output:** `dollar_origins.mp4`: ONE continuous film, 1080×1920 (9:16), 30 fps, **137.1 s**, in **8 scenes of 15–20 s each**. H.264 + AAC, −14 LUFS.
-English captions are burned in (word-by-word highlight); `dollar_origins.srt` has them as a separate file. Everything is generated procedurally: no stock footage, images or audio samples.
+**Output: two videos**, each 1080×1920 (9:16), 30 fps, H.264 + AAC, −14 LUFS, **under 1:30**, 4 scenes of 15–20 s each:
+
+| Video | Length | Scenes | Shape |
+|---|---|---|---|
+| `dollar_origins_part1.mp4` | **69.6 s** | 1 The Hook · 2 The European Origin · 3 Silver Across the Ocean · 4 The First American Dollar | **Hook:** “What if I told you America's most powerful currency wasn't actually born in America?” → **rising:** the Thaler, Spanish silver from Mexico, 1792 → **ending:** the 1794 dollar, then a cliffhanger, “But that was only the beginning.” + a TO BE CONTINUED / PART 2 card teasing 1944 · 1971 · $ ? |
+| `dollar_origins_part2.mp4` | **69.9 s** | 5 The Dollar Goes Global · 6 The Gold Window Closes · 7 The Mystery Symbol · 8 The Twist | **Hook:** a cold open, “How did the dollar conquer the world?” (the $ pulling in £ ¥ Fr…) → **rising:** Bretton Woods 1944, Nixon 1971, “But wait… what about the mysterious dollar symbol?” → **ending:** the twist and the world-story finale |
+
+Each part has its own subtitle file (`dollar_origins_part1.srt`, `dollar_origins_part2.srt`); captions are also burned in (word-by-word highlight). Everything is generated procedurally: no stock footage, images or audio samples.
+
+The parts are cut from one continuous 8-scene film (137.1 s, the timeline below). `build.sh` still builds that full cut as `dollar_origins.mp4`, but it is no longer kept in the repository. Part 1 is frames 0–2056 of the film, with Scene 4's last frame held under the cliffhanger card (Scene 4 → 19.9 s). Part 2 starts 1.32 s before Scene 5 with the cold open, which then zooms into Scene 5 (Scene 5 → 19.95 s), and runs to the film's end. `parts.js` (pages `part1.html` / `part2.html`) adds the two new moments, `parts_audio.py` cuts the soundtrack (film mix + sting / hook), `parts_srt.py` writes the subtitles. In the delivered Part 1, frames 0–1953 are the film's frames bit-for-bit.
 
 ## Scenes
 | # | Scene | Film time | Length | Narration | Beginning → middle → ending |
@@ -32,6 +40,8 @@ Every scene hands straight on to the next one. The time tunnel runs unbroken acr
 | `film_audio.py` | The film's score + mix; its effects library lives in `audio.py` / `audio2.py` (generators only) |
 | `render.js` | Headless Chromium renderer that pipes frames to ffmpeg |
 | `vo/` | Narration clips (offline Festival HTS voice; `p4_*.wav`, `p5_*.wav`, `p6_*.wav` are the lines of Scenes 4, 5 and 6); `timeline.json` holds their lengths and display text |
-| `build.sh` | Full rebuild |
+| `parts.js`, `part1.html`, `part2.html` | The two parts: Part 1's cliffhanger card + line, Part 2's cold-open hook + line, and each part's clock |
+| `parts_audio.py`, `parts_srt.py` | Soundtrack and subtitles of the two parts (`vo/pt1_end.wav`, `vo/pt2_hook.wav` are their new lines) |
+| `build.sh` | Full rebuild (full film, then both parts) |
 
 Scenes 1–2 in the delivered file are the frames of the earlier render, kept as they were: frames 0–839 are stream-copied bit-for-bit. Frames 840–937 were decoded and re-encoded unchanged, because the scene cut falls between keyframes. Scene 3 onward is the new render, spliced in from frame 938 (31.27 s). Each later scene was added the same way: everything before it stays as the earlier render. Frames up to the last keyframe before the cut are stream-copied; the few frames from that keyframe to the cut are re-encoded from the decoded originals; the earlier audio is kept and crossfaded over 60 ms into the new mix. The closing scenes (Mystery Symbol, Twist) keep their animation and are re-rendered at their new film times.

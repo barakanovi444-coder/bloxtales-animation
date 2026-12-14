@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>3:00 — Хоррор</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: #000;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+canvas { display: block; width: 100vw; height: 100vh; }
+#stage { position: relative; }
+#sound {
+  position: absolute; top: 12px; right: 12px;
+  width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%;
+  background: rgba(0,0,0,0.5); color: #fff; font-size: 22px; line-height: 44px;
+  text-align: center; cursor: pointer; -webkit-appearance: none; appearance: none; z-index: 2;
+}
+#hint {
+  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px; background: rgba(120,0,0,0.7);
+  color: #fff; font: bold 15px Arial, sans-serif; white-space: nowrap;
+  pointer-events: none; z-index: 2; animation: hintPulse 1.6s ease-in-out infinite;
+}
+#hint.hidden, #sound.hidden { display: none; }
+@keyframes hintPulse { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <button id="sound" type="button" aria-label="Включить звук">🔇</button>
+  <div id="hint">🎧 Нажми — смотреть со звуком</div>
+</div>
+
+<script>
+// =====================================================================
+// "3:00" — a short vertical (9:16) horror clip, drawn live on a canvas.
+// Story: alone in a dark house at 3 AM. The lights flicker, and every
+// time they come on, something stands a little closer behind you...
+//
+// URL options:
+//   ?t=12      freeze on second 12 (thumbnails)
+//   ?start=9   start the loop at second 9
+//   ?clean     hide the sound button / hint (screen recording)
+//   ?render    no live loop; used by render.js to export an MP4
+// =====================================================================
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 720, H = 1280;
+canvas.width = W; canvas.height = H;
+const LOOP = 26;
+
+// Offscreen layer for darkness + flashlight
+const dark = document.createElement("canvas");
+dark.width = W; dark.height = H;
+const dctx = dark.getContext("2d");
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+    r = Math.min(typeof r === "number" ? r : 0, w/2, h/2);
+    this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); return this;
+  };
+}
+
+function fitCanvas() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let w = vw, h = vw * 16 / 9;
+  if (h > vh) { h = vh; w = vh * 9 / 16; }
+  canvas.style.width = Math.floor(w) + "px";
+  canvas.style.height = Math.floor(h) + "px";
+}
+fitCanvas();
+window.addEventListener("resize", fitCanvas);
+window.addEventListener("orientationchange", function() { setTimeout(fitCanvas, 200); });
+
+const params = new URLSearchParams(location.search);
+const startOffset = parseFloat(params.get("start")) || 0;
+const frozenTime = params.has("t") ? parseFloat(params.get("t")) : null;
+const cleanUI = params.has("clean") || params.has("render");
+const renderMode = params.has("render");
+let start = performance.now() - startOffset * 1000;
+
+// ---------- helpers ----------
+function clamp(v,a,b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a,b,p) { return a + (b-a)*p; }
+function smooth(p) { p = clamp(p,0,1); return p*p*(3-2*p); }
+function rand(i) { const x = Math.sin(i*127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function rect(x,y,w,h,c) { ctx.fillStyle = c; ctx.fillRect(x,y,w,h); }
+function roundRect(x,y,w,h,r,c) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill(); }
+function text(t,x,y,size,color,align,outline,font) {
+  ctx.font = "bold " + size + "px " + (font || "Arial");
+  ctx.textAlign = align || "center";
+  if (outline !== false) {
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(4, size*0.18);
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.strokeText(t,x,y);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(t,x,y);
+}
+
+// =====================================================================
+// TIMELINE (seconds)
+// =====================================================================
+const T_STOP = 14.0;          // stops walking: "someone is behind me"
+const T_TURN1 = 15.0;         // slowly turns around
+const T_TURN1_END = 16.3;
+const T_TURN2 = 18.8;         // turns back...
+const T_TURN2_END = 19.55;
+const T_SCARE = 19.72;        // jumpscare
+const T_SCARE_END = 20.85;
+const T_END = 21.3;           // black ending card
+
+// Lamp flashes: the figure is there only in the "real" ones
+const FLASHES = [
+  { t: 5.8,  len: 0.30, fig: null },
+  { t: 9.6,  len: 0.42, fig: 40  },
+  { t: 11.2, len: 0.42, fig: 120 },
+  { t: 12.8, len: 0.50, fig: 175 }
+];
+
+function lampState(scene) {
+  for (const f of FLASHES) {
+    const d = scene - f.t;
+    if (d >= 0 && d < f.len) {
+      const on = d < 0.07 || rand(Math.floor(d*30)*7.3 + f.t*13) > 0.35;
+      return { level: on ? 1 : 0.12, fig: f.fig, on: on };
+    }
+  }
+  return { level: 0, fig: null, on: false };
+}
+
+// walking: phase integrates speed so steps and sound stay in sync
+const WALK_SLOW = 9.0;
+function walkPhase(s) {
+  if (s < WALK_SLOW) return s;
+  if (s < T_STOP) return WALK_SLOW + (s - WALK_SLOW) * 0.7;
+  return WALK_SLOW + (T_STOP - WALK_SLOW) * 0.7;
+}
+function heroWorldX(s) { return 200 + walkPhase(s) * 70; }
+
+// =====================================================================
+// WORLD: a long dark hallway (side view)
+// =====================================================================
+const FLOOR = 900;
+
+function hallway(camX) {
+  // wall + wallpaper stripes
+  rect(0,0,W,FLOOR,"#2c2530");
+  ctx.fillStyle = "#332a38";
+  for (let x = Math.floor(camX/64)*64; x < camX + W + 64; x += 64) ctx.fillRect(x - camX, 40, 26, 610);
+  // damp stains
+  for (let k = Math.floor(camX/700)-1; k < (camX+W)/700 + 1; k++) {
+    const sx = k*700 + 300*rand(k+3) - camX;
+    ctx.fillStyle = "rgba(20,14,18,0.45)";
+    ctx.beginPath(); ctx.ellipse(sx, 120 + 140*rand(k+9), 70, 130, 0, 0, Math.PI*2); ctx.fill();
+  }
+  // ceiling molding
+  rect(0,0,W,40,"#1b161d"); rect(0,40,W,8,"#3d3340");
+  // wainscot panels
+  rect(0,650,W,250,"#3a2822"); rect(0,650,W,14,"#4f382e");
+  ctx.strokeStyle = "#2a1c17"; ctx.lineWidth = 4;
+  for (let x = Math.floor(camX/180)*180; x < camX + W + 180; x += 180) ctx.strokeRect(x - camX + 20, 690, 140, 170);
+
+  for (let k = Math.floor(camX/900) - 1; k < (camX + W)/900 + 1; k++) {
+    const base = k*900 - camX;
+    // window with the moon
+    const wx = base + 120;
+    rect(wx-10, 210, 200, 290, "#1a1420");
+    const sky = ctx.createLinearGradient(0,220,0,490);
+    sky.addColorStop(0,"#1b2747"); sky.addColorStop(1,"#0b1022");
+    rect(wx, 220, 180, 270, sky);
+    if (k % 2 === 0) { ctx.fillStyle = "#cfd8e8"; ctx.beginPath(); ctx.arc(wx+120, 280, 26, 0, Math.PI*2); ctx.fill(); }
+    // bare tree branches
+    ctx.strokeStyle = "#05060c"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(wx, 470); ctx.lineTo(wx+60, 380); ctx.lineTo(wx+70, 300);
+    ctx.moveTo(wx+60, 380); ctx.lineTo(wx+130, 340); ctx.stroke();
+    rect(wx+86, 220, 8, 270, "#1a1420"); rect(wx, 350, 180, 8, "#1a1420");
+
+    // old portrait
+    const px = base + 430;
+    rect(px, 250, 130, 170, "#5a4226"); rect(px+12, 262, 106, 146, "#1d1a1c");
+    ctx.fillStyle = "#2c2629"; ctx.fillRect(px+40, 290, 50, 56); ctx.fillRect(px+30, 350, 70, 58);
+    ctx.fillStyle = "#b9b2a6"; ctx.fillRect(px+50, 310, 8, 6); ctx.fillRect(px+72, 310, 8, 6);
+
+    // door (every other one is ajar — pure black gap)
+    const dx = base + 640;
+    rect(dx-10, 520, 190, 380, "#22160f");
+    if (k % 2 === 1) {
+      rect(dx, 530, 170, 370, "#000");
+      rect(dx+40, 530, 130, 370, "#4a2f20");
+    } else {
+      rect(dx, 530, 170, 370, "#4a2f20");
+      ctx.strokeStyle = "#3a2418"; ctx.lineWidth = 4;
+      ctx.strokeRect(dx+20, 550, 130, 140); ctx.strokeRect(dx+20, 715, 130, 160);
+    }
+    ctx.fillStyle = "#b8923d"; ctx.beginPath(); ctx.arc(dx+150, 720, 8, 0, Math.PI*2); ctx.fill();
+  }
+
+  // scrawled warning on the wall (only the flashlight will find it)
+  ctx.save();
+  ctx.translate(1240 - camX, 585);
+  ctx.rotate(-0.06);
+  ctx.font = "bold 58px Arial";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#7d0a0a";
+  ctx.fillText("НЕ ОБОРАЧИВАЙСЯ", 0, 0);
+  for (let i = 0; i < 7; i++) {
+    const x = -230 + i*75 + rand(i+40)*30;
+    ctx.fillRect(x, 6, 4, 18 + rand(i+60)*46);
+  }
+  ctx.restore();
+
+  // floor
+  rect(0, FLOOR-12, W, 14, "#1c130e");
+  rect(0, FLOOR, W, H-FLOOR, "#33241a");
+  ctx.fillStyle = "#281b13";
+  for (let i = 0; i < 6; i++) ctx.fillRect(0, FLOOR + 40 + i*62 + i*i*4, W, 5);
+  for (let x = Math.floor(camX/240)*240; x < camX + W + 240; x += 240) {
+    for (let r = 0; r < 6; r++) {
+      const off = (r % 2) * 120;
+      ctx.fillRect(x - camX + off, FLOOR + r*66 + r*r*4, 4, 58);
+    }
+  }
+}
+
+// Ceiling lamps (drawn as part of the world)
+function lamps(camX, lit) {
+  for (let x = Math.floor(camX/450)*450 + 225 - 450; x < camX + W + 450; x += 450) {
+    const sx = x - camX;
+    rect(sx-2, 48, 4, 70, "#111");
+    ctx.fillStyle = "#26222a";
+    ctx.beginPath(); ctx.moveTo(sx-45,158); ctx.lineTo(sx-20,118); ctx.lineTo(sx+20,118); ctx.lineTo(sx+45,158); ctx.fill();
+    ctx.fillStyle = lit ? "#fff3c4" : "#3b352c";
+    ctx.beginPath(); ctx.arc(sx, 162, 12, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// =====================================================================
+// CHARACTERS
+// =====================================================================
+// Hero: a kid in a hoodie with a flashlight.
+// o: { sx: facing (1 right, -1 left, values between = turning),
+//      walk, phase, face: "calm"|"worried"|"shock"|"relief", armR: flashlight arm angle }
+function hero(x, y, o) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(o.sx, 1);
+  const swing = Math.sin(o.phase*8) * o.walk;
+
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath(); ctx.ellipse(0,176,46,11,0,0,Math.PI*2); ctx.fill();
+
+  // legs
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(side*18,105); ctx.rotate(side*swing);
+    rect(-14,0,28,65,"#2b3a55"); rect(-19,55,38,20,"#d9d9d9"); rect(-19,70,38,6,"#555");
+    ctx.restore();
+  }
+  // back arm
+  ctx.save(); ctx.translate(-46,20); ctx.rotate(-swing*0.6 + (o.armL||0));
+  rect(-13,0,26,75,"#4b5a4a"); rect(-13,65,26,22,"#e8b892"); ctx.restore();
+  // hoodie body
+  rect(-42,10,84,95,"#56685a"); rect(-30,60,60,26,"#4b5a4a");
+  ctx.strokeStyle = "#ddd"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10,12); ctx.lineTo(-12,44); ctx.moveTo(10,12); ctx.lineTo(12,44); ctx.stroke();
+
+  // head
+  rect(-14,-8,28,25,"#e8b892");
+  rect(-43,-78,86,75,"#e8b892");
+  rect(-46,-92,92,26,"#3b2618"); rect(-46,-78,14,30,"#3b2618"); rect(30,-84,20,18,"#3b2618");
+  // hood behind the head
+  rect(-52,-40,10,52,"#4b5a4a");
+
+  const face = o.face || "calm";
+  ctx.strokeStyle = "#7a3f2e"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  if (face === "shock") {
+    rect(-28,-58,16,20,"#fff"); rect(12,-58,16,20,"#fff");
+    rect(-23,-52,6,7,"#111"); rect(17,-52,6,7,"#111");
+    ctx.fillStyle = "#3d1712"; ctx.beginPath(); ctx.ellipse(0,-22,9,12,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-32,-66); ctx.lineTo(-12,-70); ctx.moveTo(12,-70); ctx.lineTo(32,-66); ctx.stroke();
+  } else {
+    rect(-26,-52,12,12,"#1e2633"); rect(14,-52,12,12,"#1e2633");
+    ctx.beginPath();
+    if (face === "worried") {
+      ctx.moveTo(-30,-58); ctx.lineTo(-12,-65); ctx.moveTo(12,-65); ctx.lineTo(30,-58);
+      ctx.moveTo(-10,-22); ctx.lineTo(10,-24);
+    } else if (face === "relief") {
+      ctx.moveTo(-12,-26); ctx.quadraticCurveTo(0,-18,12,-26);
+    } else {
+      ctx.moveTo(-10,-24); ctx.lineTo(10,-24);
+    }
+    ctx.stroke();
+  }
+
+  // flashlight arm (front)
+  ctx.save(); ctx.translate(46,20); ctx.rotate(o.armR);
+  rect(-13,0,26,75,"#56685a"); rect(-13,65,26,22,"#e8b892");
+  rect(-9,76,18,34,"#2a2a2a"); rect(-11,106,22,8,"#ffe7a3");
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// Where the flashlight lens is (world coords) for a given pose
+function lensPos(x, y, sx, armR) {
+  const lx = 46 - 110*Math.sin(armR), ly = 20 + 110*Math.cos(armR);
+  return { x: x + sx*lx, y: y + ly };
+}
+// Arm angle that makes the flashlight point at world angle phi
+function armFor(phi, sx) { return sx >= 0 ? phi - Math.PI/2 : Math.PI/2 - phi; }
+
+// The thing. Very tall, very thin, too-long arms, head tilted.
+function figure(x, y, scale, tilt) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  const c = "#07070a";
+  rect(-18,40,14,200,c); rect(6,40,14,200,c);            // legs
+  rect(-34,-110,68,160,c);                                // torso
+  ctx.save(); ctx.translate(-38,-100); ctx.rotate(0.12); rect(-10,0,16,230,c); rect(-14,220,24,40,c); ctx.restore();
+  ctx.save(); ctx.translate(38,-100); ctx.rotate(-0.08); rect(-6,0,16,240,c); rect(-10,230,24,40,c); ctx.restore();
+  rect(-8,-130,16,24,c);                                  // neck
+  ctx.save(); ctx.translate(0,-150); ctx.rotate(tilt);
+  rect(-36,-60,72,76,c);
+  ctx.restore();
+  ctx.restore();
+}
+// Glowing eyes are drawn separately, ON TOP of the darkness
+function figureEyes(x, y, scale, tilt, alpha) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.translate(0,-150); ctx.rotate(tilt);
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 18;
+  rect(-24,-34,14,9,"#f4f4f4"); rect(10,-34,14,9,"#f4f4f4");
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+// =====================================================================
+// LIGHTING: dark layer with holes punched out by the flashlight
+// =====================================================================
+function lighting(lens, phi, lampLevel, heroScreenX, flick) {
+  const amb = lerp(0.94, 0.22, lampLevel);
+  dctx.globalCompositeOperation = "source-over";
+  dctx.clearRect(0,0,W,H);
+  dctx.fillStyle = "rgba(3,4,10," + amb + ")";
+  dctx.fillRect(0,0,W,H);
+  dctx.globalCompositeOperation = "destination-out";
+
+  // soft glow so the hero is never fully black
+  let g = dctx.createRadialGradient(heroScreenX, 800, 10, heroScreenX, 800, 230);
+  g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  dctx.fillStyle = g; dctx.fillRect(0,0,W,H);
+
+  // flashlight cone (the beam stutters a little: weak batteries)
+  const power = flick;
+  const R = 640;
+  for (const layer of [[0.42, 0.9], [0.24, 1.0]]) {
+    const spread = layer[0];
+    g = dctx.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, R);
+    g.addColorStop(0, "rgba(0,0,0," + layer[1]*power + ")");
+    g.addColorStop(0.6, "rgba(0,0,0," + 0.75*layer[1]*power + ")");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    dctx.fillStyle = g;
+    dctx.beginPath();
+    dctx.moveTo(lens.x, lens.y);
+    dctx.arc(lens.x, lens.y, R, phi - spread, phi + spread);
+    dctx.closePath();
+    dctx.fill();
+  }
+  ctx.drawImage(dark, 0, 0);
+
+  // warm beam tint
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  g = ctx.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, R*0.9);
+  g.addColorStop(0, "rgba(255,226,160," + 0.20*power + ")");
+  g.addColorStop(1, "rgba(255,226,160,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(lens.x, lens.y); ctx.arc(lens.x, lens.y, R*0.9, phi-0.3, phi+0.3); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function vignette(strength) {
+  const g = ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.75);
+  g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0," + strength + ")");
+  rect(0,0,W,H,g);
+}
+
+function grain(seed, amount) {
+  for (let i = 0; i < 160; i++) {
+    const v = rand(seed*3.1 + i) > 0.5 ? 255 : 0;
+    ctx.fillStyle = "rgba(" + v + "," + v + "," + v + "," + amount + ")";
+    ctx.fillRect(rand(seed + i*1.7)*W, rand(seed*0.7 + i*2.3)*H, 2 + rand(i)*2, 2);
+  }
+}
+
+// Phone notifications in the corner
+const MESSAGES = [
+  { t: 4.2,  from: "Мама",        msg: "Вернёмся утром. Спи!",  c: "#7fd1ff" },
+  { t: 7.2,  from: "Неизвестный", msg: "ты не один",             c: "#ff5a5a" },
+  { t: 12.1, from: "Неизвестный", msg: "обернись",               c: "#ff5a5a" }
+];
+function phone(scene) {
+  if (scene < 4.2 || scene > T_SCARE) return;
+  const shown = MESSAGES.filter(function(m) { return scene >= m.t; });
+  const h = 26 + shown.length * 70;
+  ctx.save();
+  ctx.globalAlpha = smooth((scene - 4.2) / 0.3);
+  roundRect(24, 96, 520, h, 18, "rgba(15,15,20,0.78)");
+  for (let i = 0; i < shown.length; i++) {
+    const m = shown[i];
+    const y = 140 + i*70;
+    ctx.globalAlpha = smooth((scene - m.t) / 0.25);
+    text(m.from, 50, y, 22, m.c, "left", false);
+    text(m.msg, 50, y + 32, 26, "#ffffff", "left", false);
+  }
+  ctx.restore();
+}
+
+function caption(str, scene, t0, color, size) {
+  ctx.save();
+  ctx.globalAlpha = smooth((scene - t0) / 0.4);
+  text(str, W/2, 470, size || 38, color || "#ffffff");
+  ctx.restore();
+}
+
+function speech(str, x, y) {
+  ctx.font = "bold 26px Arial";
+  const w = ctx.measureText(str).width + 40, h = 54;
+  roundRect(x - w/2, y - h, w, h, 18, "#f2f2f2");
+  ctx.beginPath(); ctx.moveTo(x-12, y-2); ctx.lineTo(x+12, y-2); ctx.lineTo(x, y+16); ctx.fill();
+  text(str, x, y - 18, 26, "#1a1a1a", "center", false);
+}
+
+// =====================================================================
+// THE JUMPSCARE FACE (screen space, fills the frame)
+// =====================================================================
+function scareFace(k, seed) {
+  rect(0,0,W,H,"#000");
+  const scale = 0.5 + 0.75*smooth(k/0.12) + 0.12*k;
+  const jx = (rand(seed) - 0.5) * 50, jy = (rand(seed+1) - 0.5) * 50;
+  ctx.save();
+  ctx.translate(W/2 + jx, H/2 + jy);
+  ctx.scale(scale, scale);
+  ctx.rotate((rand(seed+2) - 0.5) * 0.08);
+  // head
+  rect(-330,-360,660,700,"#09090c");
+  rect(-330,-360,660,18,"#15151b");
+  // eyes
+  ctx.shadowColor = "#fff"; ctx.shadowBlur = 60;
+  rect(-230,-190,150,86,"#ffffff"); rect(80,-190,150,86,"#ffffff");
+  ctx.shadowBlur = 0;
+  rect(-160,-160,16,22,"#000"); rect(150,-160,16,22,"#000");
+  // mouth: far too wide
+  ctx.fillStyle = "#4a0000";
+  ctx.beginPath();
+  ctx.moveTo(-280, 40); ctx.quadraticCurveTo(0, 120, 280, 40);
+  ctx.quadraticCurveTo(0, 360, -280, 40);
+  ctx.fill();
+  ctx.fillStyle = "#e8e2d0";
+  for (let i = 0; i < 12; i++) {
+    const x = -250 + i*45;
+    const top = 40 + 80*(1 - Math.pow((x)/280, 2)) * 0.9;
+    ctx.beginPath(); ctx.moveTo(x-18, top - 6); ctx.lineTo(x+18, top - 6); ctx.lineTo(x, top + 50); ctx.fill();
+  }
+  ctx.restore();
+
+  // red pulse
+  if (rand(seed+5) > 0.45) rect(0,0,W,H,"rgba(170,0,0,0.28)");
+  // glitch: shift horizontal slices of the frame
+  for (let i = 0; i < 9; i++) {
+    const y = Math.floor(rand(seed*1.3 + i) * H);
+    const h = 10 + Math.floor(rand(seed*2.1 + i) * 70);
+    const off = Math.floor((rand(seed*3.7 + i) - 0.5) * 120);
+    ctx.drawImage(canvas, 0, y, W, h, off, y, W, h);
+  }
+}
+
+function staticNoise(seed, alpha) {
+  rect(0,0,W,H,"#000");
+  for (let i = 0; i < 900; i++) {
+    const v = Math.floor(rand(seed*5.3 + i*0.37) * 255);
+    ctx.fillStyle = "rgba(" + v + "," + v + "," + v + "," + alpha + ")";
+    ctx.fillRect(Math.floor(rand(seed + i*1.31) * W / 8) * 8, Math.floor(rand(seed*0.5 + i*2.77) * H / 8) * 8, 8 + rand(i)*24, 8);
+  }
+}
+
+// =====================================================================
+// MAIN DRAW
+// =====================================================================
+function heroPose(scene) {
+  let sx = 1, phi = -0.06 + 0.03*Math.sin(scene*1.3);
+  if (scene >= T_TURN1 && scene < T_TURN2) {
+    const q = smooth((scene - T_TURN1) / (T_TURN1_END - T_TURN1));
+    sx = Math.cos(Math.PI * q);
+    phi = lerp(-0.06, -Math.PI + 0.06, q);
+    if (scene >= T_TURN1_END) phi = -Math.PI + 0.06 + 0.24*Math.sin((scene - T_TURN1_END)*2.2);
+  } else if (scene >= T_TURN2) {
+    const q = smooth((scene - T_TURN2) / (T_TURN2_END - T_TURN2));
+    const from = -Math.PI + 0.06 + 0.24*Math.sin((T_TURN2 - T_TURN1_END)*2.2);
+    sx = -Math.cos(Math.PI * q);
+    phi = lerp(from, -0.06, q);
+  }
+  if (Math.abs(sx) < 0.08) sx = sx < 0 ? -0.08 : 0.08;
+  return { sx: sx, phi: phi };
+}
+
+function draw(t) {
+  const scene = ((t % LOOP) + LOOP) % LOOP;
+  const frame = Math.floor(scene * 30);
+
+  // ---- ending card ----
+  if (scene >= T_END) { drawEnding(scene, frame); return; }
+  // ---- static after the scare ----
+  if (scene >= T_SCARE_END) { staticNoise(frame, 0.8); return; }
+
+  const lamp = lampState(scene);
+  const hx = heroWorldX(scene);
+  const camX = hx - 280;
+  const heroX = 280, heroY = FLOOR - 178;
+
+  // slow push-in while he stands there
+  let zoom = 1;
+  if (scene >= T_STOP) zoom = 1 + 0.12*smooth((scene - T_STOP)/4);
+  ctx.save();
+  ctx.translate(heroX, heroY + 60);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-heroX, -(heroY + 60));
+
+  hallway(camX);
+  lamps(camX, lamp.on);
+
+  // the figure, only when the lamps flash on (and right in front at the end)
+  if (lamp.fig !== null) figure(lamp.fig, FLOOR - 245, 1.15, 0.22);
+  const inFront = scene >= T_TURN2_END - 0.12 && scene < T_SCARE;
+  if (inFront) figure(560, FLOOR - 245, 1.25, -0.25);
+
+  // hero
+  const pose = heroPose(scene);
+  const walking = scene < T_STOP;
+  let face = "calm";
+  if (scene > 9.7) face = "worried";
+  if (scene > T_STOP) face = "shock";
+  if (scene > 17.6 && scene < T_TURN2_END) face = "relief";
+  if (scene >= T_TURN2_END) face = "shock";
+  const armR = armFor(pose.phi, pose.sx);
+  const shake = scene > T_STOP && scene < T_TURN1_END ? Math.sin(scene*70)*1.5 : 0;
+  hero(heroX + shake, heroY, {
+    sx: pose.sx, walk: walking ? 0.45 : 0, phase: walkPhase(scene),
+    face: face, armR: armR, armL: walking ? 0 : 0.15
+  });
+
+  ctx.restore();
+
+  // ---- darkness + flashlight (screen space) ----
+  const lensW = lensPos(heroX, heroY, pose.sx, armR);
+  const lens = { x: (lensW.x - heroX)*zoom + heroX, y: (lensW.y - heroY - 60)*zoom + heroY + 60 };
+  let flick = 1;
+  if (scene > 9.4 && scene < 14) flick = rand(frame*0.91) > 0.93 ? 0.35 : 1;
+  if (scene >= 19.0 && scene < T_TURN2) flick = rand(frame*1.7) > 0.6 ? 0.2 : 0.9;   // battery dying
+  lighting(lens, pose.phi, lamp.level, heroX, flick);
+
+  // glowing eyes stay visible even when the lamp flickers off
+  if (lamp.fig !== null) figureEyes(lamp.fig, FLOOR - 245, 1.15, 0.22, 1);
+  if (scene >= T_TURN2_END - 0.12 && scene < T_SCARE) {
+    ctx.save(); ctx.translate(heroX, heroY + 60); ctx.scale(zoom, zoom); ctx.translate(-heroX, -(heroY + 60));
+    figureEyes(560, FLOOR - 245, 1.25, -0.25, 1);
+    ctx.restore();
+  }
+  // ...and they watch from the ceiling while he looks the other way
+  if (scene > 16.9 && scene < 17.9) {
+    const blink = (scene > 17.35 && scene < 17.45) ? 0 : 1;
+    figureEyes(560, 700, 1.7, 0.1, blink * smooth((scene - 16.9)/0.3) * (1 - smooth((scene - 17.6)/0.3)));
+  }
+
+  // ---- texts ----
+  if (scene < 3.6) {
+    ctx.save();
+    ctx.globalAlpha = 1 - smooth((scene - 3.2)/0.4);
+    roundRect(40, 96, 640, 150, 20, "rgba(0,0,0,0.6)");
+    text("Я ОСТАЛСЯ ОДИН ДОМА", W/2, 158, 40, "#ffffff");
+    text("В 3 ЧАСА НОЧИ", W/2, 216, 44, "#e01b1b");
+    ctx.restore();
+  }
+  phone(scene);
+  if (scene >= 3.8 && scene < 9.4) caption("В ДОМЕ НИКОГО НЕТ...", scene, 3.8);
+  else if (scene >= 9.4 && scene < T_STOP) caption("...ИЛИ ЕСТЬ?", scene, 9.4, "#ff3b3b", 46);
+  else if (scene >= T_STOP && scene < T_TURN1_END) caption("КТО-ТО СТОИТ ЗА СПИНОЙ", scene, T_STOP, "#ffffff", 36);
+  else if (scene >= 16.6 && scene < T_TURN2_END) caption("НИКОГО...", scene, 16.6);
+  if (scene > 17.8 && scene < 18.8) speech("фух... показалось", heroX, heroY - 110);
+
+  // jumpscare takes over the whole frame
+  if (scene >= T_SCARE) scareFace(scene - T_SCARE, frame);
+
+  vignette(scene >= T_SCARE ? 0.3 : 0.7);
+  grain(frame, 0.06);
+
+  if (scene < 0.6) rect(0,0,W,H,"rgba(0,0,0," + (1 - scene/0.6) + ")");
+}
+
+function drawEnding(scene, frame) {
+  rect(0,0,W,H,"#000");
+  const e = scene - T_END;
+  if (e < 0.25) staticNoise(frame, 0.5*(1 - e/0.25));
+  if (scene > 21.7) {
+    ctx.save(); ctx.globalAlpha = smooth((scene - 21.7)/0.3);
+    roundRect(60, 330, 600, 96, 18, "rgba(30,30,36,0.9)");
+    text("Неизвестный", 90, 370, 22, "#ff5a5a", "left", false);
+    text("я же говорил не оборачиваться", 90, 404, 26, "#ffffff", "left", false);
+    ctx.restore();
+  }
+  if (scene > 22.6) {
+    const flick = rand(frame*0.77) > 0.9 ? 0.4 : 1;
+    ctx.save(); ctx.globalAlpha = smooth((scene - 22.6)/0.5) * flick;
+    text("НИКОГДА НЕ ОБОРАЧИВАЙСЯ", W/2, 640, 38, "#ffffff");
+    text("В 3 ЧАСА НОЧИ...", W/2, 710, 50, "#e01b1b");
+    ctx.restore();
+  }
+  if (scene > 24.0) {
+    ctx.save(); ctx.globalAlpha = 0.8*smooth((scene - 24.0)/0.6);
+    text("ОНО ВСЁ ЕЩЁ В ДОМЕ", W/2, 900, 28, "#9a9a9a");
+    figureEyes(W/2, 1250, 1.0, 0, 0.9);
+    ctx.restore();
+  }
+  grain(frame, 0.08);
+  if (scene > LOOP - 0.8) rect(0,0,W,H,"rgba(0,0,0," + smooth((scene - (LOOP - 0.8))/0.8) + ")");
+}
+
+// =====================================================================
+// SOUND — all synthesized with the Web Audio API (no files).
+// The same score is used live and for the offline MP4 export.
+// =====================================================================
+const AudioCtor = window.AudioContext || window.webkitAudioContext;
+const A = { ctx: null, running: false, muted: false, until: 0, lastT: null };
+try { A.muted = localStorage.getItem("horror-muted") === "1"; } catch (e) {}
+
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function makeNoise(ac, seconds, brown) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02*w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+  }
+  return buf;
+}
+function makeImpulse(ac, seconds, decay) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, decay);
+  }
+  return buf;
+}
+function distortionCurve(amount) {
+  const n = 1024, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i*2/n - 1; c[i] = (1 + amount) * x / (1 + amount*Math.abs(x)); }
+  return c;
+}
+
+function buildGraph(ac, dest) {
+  A.ctx = ac;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.003;
+  comp.connect(dest || ac.destination);
+
+  A.mute = ac.createGain(); A.mute.gain.value = A.muted ? 0 : 1; A.mute.connect(comp);
+  A.master = ac.createGain(); A.master.gain.value = 0; A.master.connect(A.mute);
+
+  A.reverb = ac.createConvolver(); A.reverb.buffer = makeImpulse(ac, 4.0, 2.2);
+  const wet = ac.createGain(); wet.gain.value = 0.6; A.reverb.connect(wet); wet.connect(A.master);
+
+  function bus(v, send) {
+    const g = ac.createGain(); g.gain.value = v; g.connect(A.master);
+    if (send) { const s = ac.createGain(); s.gain.value = send; g.connect(s); s.connect(A.reverb); }
+    return g;
+  }
+  A.music = bus(0.6, 0.9);
+  A.sfx = bus(0.9, 0.25);
+  A.scare = bus(0.75, 0.15);
+
+  A.white = makeNoise(ac, 2, false);
+  A.brown = makeNoise(ac, 2, true);
+
+  // Drone: two low detuned saws a semitone apart (unsettling)
+  A.drone = ac.createGain(); A.drone.gain.value = 0;
+  const dfl = ac.createBiquadFilter(); dfl.type = "lowpass"; dfl.frequency.value = 260;
+  dfl.connect(A.drone); A.drone.connect(A.master);
+  const dsend = ac.createGain(); dsend.gain.value = 0.4; A.drone.connect(dsend); dsend.connect(A.reverb);
+  [[33, -4], [34, 5], [45, 0]].forEach(function(n) {
+    const o = ac.createOscillator(); o.type = "sawtooth";
+    o.frequency.value = mtof(n[0]); o.detune.value = n[1];
+    const g = ac.createGain(); g.gain.value = n[0] === 45 ? 0.15 : 0.3;
+    o.connect(g); g.connect(dfl); o.start(0);
+  });
+  const dl = ac.createOscillator(); dl.frequency.value = 0.13;
+  const dld = ac.createGain(); dld.gain.value = 120; dl.connect(dld); dld.connect(dfl.frequency); dl.start(0);
+
+  // Room tone / house creaks bed
+  const room = ac.createBufferSource(); room.buffer = A.brown; room.loop = true;
+  const rf = ac.createBiquadFilter(); rf.type = "lowpass"; rf.frequency.value = 400;
+  A.room = ac.createGain(); A.room.gain.value = 0;
+  room.connect(rf); rf.connect(A.room); A.room.connect(A.master); room.start(0);
+
+  // Wind outside
+  const wind = ac.createBufferSource(); wind.buffer = A.white; wind.loop = true;
+  const wf = ac.createBiquadFilter(); wf.type = "bandpass"; wf.frequency.value = 500; wf.Q.value = 1.2;
+  const wl = ac.createOscillator(); wl.frequency.value = 0.09;
+  const wld = ac.createGain(); wld.gain.value = 260; wl.connect(wld); wld.connect(wf.frequency); wl.start(0);
+  A.wind = ac.createGain(); A.wind.gain.value = 0;
+  wind.connect(wf); wf.connect(A.wind); A.wind.connect(A.master); wind.start(0);
+
+  // High tension string (rises when he stops)
+  A.tens = ac.createGain(); A.tens.gain.value = 0;
+  const tf = ac.createBiquadFilter(); tf.type = "bandpass"; tf.frequency.value = 1500; tf.Q.value = 3;
+  tf.connect(A.tens); A.tens.connect(A.master);
+  const tsend = ac.createGain(); tsend.gain.value = 0.6; A.tens.connect(tsend); tsend.connect(A.reverb);
+  [88, 89].forEach(function(m) {
+    const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = mtof(m);
+    const vib = ac.createOscillator(); vib.frequency.value = 5.5 + (m - 88);
+    const vd = ac.createGain(); vd.gain.value = 9; vib.connect(vd); vd.connect(o.frequency); vib.start(0);
+    const g = ac.createGain(); g.gain.value = 0.1; o.connect(g); g.connect(tf); o.start(0);
+  });
+}
+
+// Smoothly changing levels, as a function of the story time
+function levels(scene) {
+  let drone = 0.10 + 0.12*smooth((scene - 4)/10) + 0.12*smooth((scene - T_STOP)/3);
+  if (scene > 19.0 && scene < T_SCARE) drone *= 0.25;            // silence before the scare
+  if (scene >= T_SCARE && scene < T_END) drone = 0;
+  if (scene >= T_END) drone = 0.28 * (1 - smooth((scene - 24.8)/1.1));
+  let tens = smooth((scene - T_STOP)/2.5) * 0.25;
+  if (scene > 17.4) tens *= 0.4;
+  if (scene > T_TURN2) tens = 0.35*smooth((scene - T_TURN2)/0.7);
+  if (scene >= T_SCARE) tens = 0;
+  const room = scene < T_SCARE ? 0.09 : (scene >= T_END ? 0.05 : 0);
+  const wind = scene < T_SCARE ? 0.05 + 0.03*Math.sin(scene*0.7) : (scene >= T_END ? 0.04 : 0);
+  const master = smooth(scene / 0.6) * (1 - smooth((scene - (LOOP - 0.9))/0.9));
+  return { drone: drone, tens: tens, room: room, wind: wind, master: master };
+}
+function applyLevels(scene, when, tc) {
+  const L = levels(scene);
+  A.drone.gain.setTargetAtTime(L.drone, when, tc);
+  A.tens.gain.setTargetAtTime(L.tens, when, tc);
+  A.room.gain.setTargetAtTime(L.room, when, tc);
+  A.wind.gain.setTargetAtTime(L.wind, when, tc);
+  A.master.gain.setTargetAtTime(L.master, when, scene < 0.05 ? 0.005 : tc);
+}
+
+// ---------- instruments / sound effects ----------
+function env(g, t, a, peak, d) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+}
+function tone(t, type, f, dur, vol, out, f2, attack) {
+  const o = A.ctx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = A.ctx.createGain(); env(g, t, attack || 0.005, vol, dur);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + (attack || 0.005) + dur + 0.05);
+}
+function noise(t, dur, vol, out, type, f, f2, q, attack) {
+  const s = A.ctx.createBufferSource(); s.buffer = A.white;
+  const fl = A.ctx.createBiquadFilter(); fl.type = type;
+  fl.frequency.setValueAtTime(f, t);
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  if (q) fl.Q.value = q;
+  const g = A.ctx.createGain(); env(g, t, attack || 0.01, vol, dur);
+  s.connect(fl); fl.connect(g); g.connect(out);
+  s.start(t, Math.random()); s.stop(t + (attack || 0.01) + dur + 0.05);
+}
+
+// music box: thin bell with a slightly broken (detuned) pitch
+function musicBox(t, m, vol, broken) {
+  const det = broken ? -40 - 30*Math.random() : (Math.random() - 0.5)*12;
+  const o = A.ctx.createOscillator(); o.type = "sine";
+  o.frequency.value = mtof(m); o.detune.value = det;
+  const o2 = A.ctx.createOscillator(); o2.type = "sine";
+  o2.frequency.value = mtof(m) * 4.02; o2.detune.value = det;
+  const g = A.ctx.createGain(); env(g, t, 0.004, vol, 1.8);
+  const g2 = A.ctx.createGain(); env(g2, t, 0.002, vol*0.25, 0.35);
+  o.connect(g); o2.connect(g2); g.connect(A.music); g2.connect(A.music);
+  o.start(t); o2.start(t); o.stop(t + 2); o2.stop(t + 0.5);
+}
+function footstep(t, v) {
+  tone(t, "sine", 95, 0.09, 0.32*v, A.sfx, 55);
+  noise(t, 0.06, 0.12*v, A.sfx, "bandpass", 700, 300, 1.5);
+  if (Math.random() > 0.75) noise(t + 0.03, 0.25, 0.05*v, A.sfx, "bandpass", 1200 + Math.random()*800, 600, 12, 0.08);  // creak
+}
+function lampFlick(t, len) {
+  noise(t, 0.02, 0.4, A.sfx, "highpass", 3000);                            // click
+  const o = A.ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = 120;
+  const fl = A.ctx.createBiquadFilter(); fl.type = "bandpass"; fl.frequency.value = 900; fl.Q.value = 2;
+  const g = A.ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  // buzzing that cuts in and out like the lamp
+  for (let i = 0; i < len*30; i++) g.gain.setValueAtTime(rand(i*7.3 + t*13) > 0.35 ? 0.09 : 0.01, t + i/30);
+  g.gain.setValueAtTime(0.0001, t + len);
+  o.connect(fl); fl.connect(g); g.connect(A.sfx); o.start(t); o.stop(t + len + 0.05);
+}
+function stinger(t, vol) {
+  [84, 85, 91, 97].forEach(function(m, i) {
+    const o = A.ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = mtof(m);
+    o.detune.setValueAtTime(0, t); o.detune.linearRampToValueAtTime(-60 - i*15, t + 1.2);
+    const fl = A.ctx.createBiquadFilter(); fl.type = "highpass"; fl.frequency.value = 900;
+    const g = A.ctx.createGain(); env(g, t, 0.01, vol*0.12, 1.3);
+    o.connect(fl); fl.connect(g); g.connect(A.music); o.start(t); o.stop(t + 1.4);
+  });
+  tone(t, "sine", 70, 1.2, vol*0.7, A.sfx, 32);
+  noise(t, 0.4, vol*0.25, A.sfx, "lowpass", 1500, 200);
+}
+function heartbeat(t, v) {
+  tone(t, "sine", 62, 0.13, 0.55*v, A.sfx, 40);
+  tone(t + 0.19, "sine", 55, 0.15, 0.42*v, A.sfx, 36);
+}
+function breath(t, dur, v) {
+  noise(t, dur, 0.09*v, A.sfx, "bandpass", 900, 1500, 1.4, dur*0.45);
+}
+function notify(t, scary) {
+  if (scary) { tone(t, "sine", 660, 0.25, 0.12, A.sfx, 560); tone(t + 0.12, "sine", 622, 0.4, 0.1, A.sfx, 500); }
+  else { tone(t, "sine", 880, 0.15, 0.12, A.sfx); tone(t + 0.1, "sine", 1320, 0.2, 0.1, A.sfx); }
+}
+function cloth(t) { noise(t, 0.45, 0.12, A.sfx, "bandpass", 500, 1600, 0.8, 0.15); }
+function screech(t, dur) {
+  const ac = A.ctx;
+  const shaper = ac.createWaveShaper(); shaper.curve = distortionCurve(40);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.5, t + 0.02);
+  g.gain.setValueAtTime(0.5, t + dur - 0.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  shaper.connect(g); g.connect(A.scare);
+  [780, 1130, 1490, 2210].forEach(function(f, i) {
+    const o = ac.createOscillator(); o.type = i % 2 ? "square" : "sawtooth";
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + dur);
+    const lfo = ac.createOscillator(); lfo.frequency.value = 23 + i*9;
+    const ld = ac.createGain(); ld.gain.value = f * 0.25; lfo.connect(ld); ld.connect(o.frequency);
+    const og = ac.createGain(); og.gain.value = 0.18;
+    o.connect(og); og.connect(shaper);
+    o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+  });
+  noise(t, dur, 0.5, A.scare, "bandpass", 2500, 4000, 0.7, 0.01);
+  tone(t, "sine", 90, 1.0, 0.9, A.scare, 30);
+  tone(t, "square", 45, 0.5, 0.35, A.scare, 30);
+}
+function staticBurst(t, dur) { noise(t, dur, 0.35, A.sfx, "highpass", 1200, 0, 0, 0.005); }
+
+// ---------- the score: list of (time, sound) ----------
+const EVENTS = [];
+function at(time, fn) { EVENTS.push({ t: time, fn: fn }); }
+
+// footsteps from the walk cycle (one step every PI/8 of walk phase)
+for (let k = 1; ; k++) {
+  const p = k * Math.PI / 8;
+  let time = p < WALK_SLOW ? p : WALK_SLOW + (p - WALK_SLOW) / 0.7;
+  if (time >= T_STOP - 0.05) break;
+  const v = time < WALK_SLOW ? 1 : 0.7;
+  at(time, function(w) { footstep(w, v); });
+}
+// lullaby on a music box (A minor), at the start
+const LULLABY = [76,0,72,0,69,71,72,0, 71,0,68,0,69,0,0,0, 76,0,72,0,69,71,72,74, 71,0,68,0,64,0,0,0];
+for (let i = 0; i < LULLABY.length; i++) {
+  const m = LULLABY[i];
+  if (m && i*0.3 + 0.4 < 9.4) at(0.4 + i*0.3, function(w) { musicBox(w, m, 0.16, i > 22); });
+}
+// lamps
+FLASHES.forEach(function(f, i) {
+  at(f.t, function(w) { lampFlick(w, f.len); });
+  if (f.fig !== null) at(f.t + 0.02, function(w) { stinger(w, 0.5 + i*0.2); });
+});
+// phone
+MESSAGES.forEach(function(m) { at(m.t, function(w) { notify(w, m.from !== "Мама"); }); });
+// he stops, heart pounding
+for (let b = 0, time = T_STOP; time < T_TURN2_END; b++) {
+  const v = time < 17.5 ? 1 : (time < T_TURN2 ? 0.6 : 1);
+  const tt = time;
+  at(tt, function(w) { heartbeat(w, v); });
+  const gap = time < 17.5 ? lerp(0.85, 0.55, (time - T_STOP)/3.5) : (time < T_TURN2 ? 0.85 : 0.45);
+  time += gap;
+}
+at(14.2, function(w) { breath(w, 0.7, 1); });
+at(15.1, cloth);
+at(15.3, function(w) { breath(w, 0.6, 1.2); });
+at(16.9, function(w) { noise(w, 0.9, 0.06, A.sfx, "bandpass", 3000, 600, 6, 0.3); });  // something on the ceiling
+at(17.8, function(w) { breath(w, 1.2, 1.4); });                                          // "phew"
+at(T_TURN2, cloth);
+// the scare
+at(T_SCARE, function(w) { screech(w, T_SCARE_END - T_SCARE); });
+at(T_SCARE_END, function(w) { staticBurst(w, 0.45); });
+// ending
+at(21.7, function(w) { notify(w, true); });
+at(22.6, function(w) { tone(w, "sine", 55, 3.0, 0.8, A.sfx, 28, 0.02); noise(w, 2.0, 0.2, A.sfx, "lowpass", 600, 80); });
+[[23.2,76],[23.7,72],[24.2,69],[24.7,68]].forEach(function(n) {
+  at(n[0], function(w) { musicBox(w, n[1], 0.12, true); });
+});
+EVENTS.sort(function(a, b) { return a.t - b.t; });
+
+// ---------- live playback ----------
+function startAudio() {
+  if (!AudioCtor) return;
+  if (!A.ctx) buildGraph(new AudioCtor(), null);
+  if (A.ctx.state !== "running" && A.ctx.resume) A.ctx.resume();
+  const b = A.ctx.createBuffer(1, 1, 22050), src = A.ctx.createBufferSource();
+  src.buffer = b; src.connect(A.ctx.destination); src.start(0);
+  if (!A.running) { A.running = true; A.lastT = null; }
+  hint.classList.add("hidden");
+  updateSoundButton();
+}
+
+function audioUpdate(t) {
+  if (!A.running || !A.ctx || frozenTime !== null) return;
+  const now = A.ctx.currentTime;
+  const jumped = A.lastT === null || t < A.lastT - 0.01 || t - A.lastT > 0.5;
+  if (jumped) A.until = t - 0.001;
+  A.lastT = t;
+  const horizon = t + 0.2;
+  let loopStart = Math.floor(A.until / LOOP) * LOOP;
+  while (loopStart < horizon) {
+    for (let i = 0; i < EVENTS.length; i++) {
+      const et = loopStart + EVENTS[i].t;
+      if (et > A.until && et <= horizon) EVENTS[i].fn(Math.max(now, now + (et - t)));
+    }
+    loopStart += LOOP;
+  }
+  A.until = horizon;
+  applyLevels(((t % LOOP) + LOOP) % LOOP, now, 0.06);
+}
+
+// ---------- offline export (used by render.js) ----------
+window.renderAudio = async function(sampleRate) {
+  sampleRate = sampleRate || 44100;
+  const ac = new OfflineAudioContext(2, Math.ceil(sampleRate * LOOP), sampleRate);
+  A.muted = false;
+  buildGraph(ac, ac.destination);
+  A.master.gain.setValueAtTime(0, 0);
+  for (let s = 0; s < LOOP; s += 0.02) applyLevels(s, s, 0.03);
+  for (const e of EVENTS) e.fn(e.t);
+  const buf = await ac.startRendering();
+  // encode 16-bit stereo WAV -> base64
+  const n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
+  const out = new DataView(new ArrayBuffer(44 + n*4));
+  function str(o, s) { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); }
+  str(0, "RIFF"); out.setUint32(4, 36 + n*4, true); str(8, "WAVE"); str(12, "fmt ");
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true);
+  out.setUint32(24, sampleRate, true); out.setUint32(28, sampleRate*4, true);
+  out.setUint16(32, 4, true); out.setUint16(34, 16, true); str(36, "data"); out.setUint32(40, n*4, true);
+  for (let i = 0, o = 44; i < n; i++, o += 4) {
+    out.setInt16(o, clamp(L[i], -1, 1) * 32767, true);
+    out.setInt16(o + 2, clamp(R[i], -1, 1) * 32767, true);
+  }
+  const bytes = new Uint8Array(out.buffer);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+window.renderFrame = function(t) {
+  ctx.clearRect(0,0,W,H);
+  draw(t);
+  return canvas.toDataURL("image/jpeg", 0.9);
+};
+window.LOOP_SECONDS = LOOP;
+
+// ---------- UI ----------
+const soundBtn = document.getElementById("sound");
+const hint = document.getElementById("hint");
+function updateSoundButton() {
+  const on = A.running && !A.muted;
+  soundBtn.textContent = on ? "🔊" : "🔇";
+  soundBtn.setAttribute("aria-label", on ? "Выключить звук" : "Включить звук");
+}
+soundBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  if (!A.running) { A.muted = false; startAudio(); }
+  else { A.muted = !A.muted; A.mute.gain.setTargetAtTime(A.muted ? 0 : 1, A.ctx.currentTime, 0.06); }
+  try { localStorage.setItem("horror-muted", A.muted ? "1" : "0"); } catch (err) {}
+  updateSoundButton();
+});
+if (!AudioCtor || cleanUI) { soundBtn.classList.add("hidden"); hint.classList.add("hidden"); }
+canvas.addEventListener("click", function() {
+  startAudio();
+  start = performance.now() - startOffset * 1000;
+});
+document.addEventListener("visibilitychange", function() {
+  if (!A.ctx || !A.ctx.suspend) return;
+  if (document.hidden) A.ctx.suspend(); else if (A.running) A.ctx.resume();
+});
+
+function animate(now) {
+  const t = frozenTime !== null ? frozenTime : (now - start) / 1000;
+  ctx.clearRect(0,0,W,H);
+  draw(t);
+  audioUpdate(t);
+  requestAnimationFrame(animate);
+}
+if (!renderMode) requestAnimationFrame(animate);
+</script>
+</body>
+</html>

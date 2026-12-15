@@ -1,5 +1,6 @@
 // Renders index.html into an MP4 (720x1280, 9:16) with the generated soundtrack.
-// Usage: node tools/render-video.js [fps] [out.mp4]
+// Usage: node tools/render-video.js [fps] [out.mp4] [page.html] [scale]
+//   scale 1.5 -> 1080x1920 (only for pages that support ?scale=)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -9,7 +10,8 @@ const path = require('path');
 const FPS = parseInt(process.argv[2] || '30', 10);
 const OUT = path.resolve(process.argv[3] || 'bloxtales.mp4');
 const ROOT = path.resolve(__dirname, '..');
-const DURATION = 22;
+const PAGE = process.argv[4] || 'index.html';
+const SCALE = process.argv[5] || '1';
 const SR = 48000;
 
 (async () => {
@@ -18,15 +20,16 @@ const SR = 48000;
   const page = await browser.newPage();
 
   // Stop the live loop and route audio into an offline (non-realtime) context.
-  await page.addInitScript(({ SR, DURATION }) => {
+  await page.addInitScript(({ SR }) => {
     window.requestAnimationFrame = () => 0;
     window.AudioContext = function () {
-      return new OfflineAudioContext(2, Math.ceil(SR * DURATION), SR);
+      return new OfflineAudioContext(2, Math.ceil(SR * window.LOOP_FOR_AUDIO), SR);
     };
     window.webkitAudioContext = undefined;
-  }, { SR, DURATION });
+  }, { SR });
 
-  await page.goto('file://' + path.join(ROOT, 'index.html') + '?clean=1');
+  await page.goto('file://' + path.join(ROOT, PAGE) + '?clean=1&scale=' + SCALE);
+  const DURATION = await page.evaluate(() => { window.LOOP_FOR_AUDIO = LOOP; return LOOP; });
 
   // ---- Audio: replay the story clock in 10 ms steps, then render offline ----
   console.log('Rendering audio...');
@@ -36,11 +39,13 @@ const SR = 48000;
     let simNow = 0;
     Object.defineProperty(ac, 'currentTime', { get: () => simNow });
     A.running = true; A.lastT = null;
-    resetFall();
+    if (typeof resetFall === 'function') resetFall();
     for (let i = 0; i * 0.01 < DURATION; i++) {
       const t = i * 0.01;
-      const s = t - FALL_START;
-      if (s >= 0) updateFall(s); else resetFall();
+      if (typeof FALL_START !== 'undefined') {
+        const s = t - FALL_START;
+        if (s >= 0) updateFall(s); else resetFall();
+      }
       simNow = t;
       audioUpdate(t);
     }
@@ -78,9 +83,10 @@ const SR = 48000;
     '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', OUT
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
 
-  await page.evaluate(() => resetFall());
+  await page.evaluate(() => { if (typeof resetFall === 'function') resetFall(); });
   for (let f = 0; f < frames; f++) {
     const url = await page.evaluate((t) => {
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.clearRect(0, 0, W, H);
       draw(t);
       return canvas.toDataURL('image/png');

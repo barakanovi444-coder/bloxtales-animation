@@ -1,0 +1,41 @@
+{
+ "parts": [
+  {"title": "Santa Was a Real Person", "scenes": [
+   {"name": "The Hook", "lines": [
+     "What if I told you Santa Claus was a real person?",
+     "And he didn't live at the North Pole… he lived in a warm, sunny town in Turkey.",
+     "To meet him, we have to travel back seventeen hundred years."]},
+   {"name": "The Bishop of Myra", "lines": [
+     "Around 300 AD, in the town of Myra, lived a bishop named Nicholas.",
+     "He was famous for one thing: giving gifts in secret.",
+     "Legend says he tossed bags of gold through a poor family's window… and they landed in stockings drying by the fire."]},
+   {"name": "Sinterklaas", "lines": [
+     "After his death, Nicholas became a saint, and his story spread across Europe.",
+     "In the Netherlands, children called him Sinterklaas.",
+     "Every December, they left their shoes out, hoping he would fill them with treats."]},
+   {"name": "Across the Ocean", "lines": [
+     "Then Dutch settlers carried Sinterklaas across the ocean to New York.",
+     "Say Sinterklaas fast enough, and you get… Santa Claus.",
+     "But he still looked nothing like the Santa we know today.",
+     "So who gave him the red suit?"]}
+  ]},
+  {"title": "Who Invented Santa's Red Suit?", "scenes": [
+   {"name": "The Poem", "lines": [
+     "Who really gave Santa his famous look?",
+     "In 1823, a poem called A Visit from Saint Nicholas changed everything.",
+     "It gave him a flying sleigh, eight reindeer, and a trip down the chimney."]},
+   {"name": "The Cartoonist", "lines": [
+     "Forty years later, a cartoonist named Thomas Nast began drawing Santa.",
+     "He gave him a big white beard, a round belly, a workshop at the North Pole…",
+     "and a list of children who were naughty or nice."]},
+   {"name": "The Red Suit", "lines": [
+     "Many people believe Coca-Cola invented Santa's red suit.",
+     "But wait… Santa was wearing red long before that.",
+     "Starting in 1931, the ads simply made the cheerful red Santa famous all around the world."]},
+   {"name": "The Twist", "lines": [
+     "So here's the twist…",
+     "Santa began as a bishop in Turkey, became Dutch, sailed to New York, and was drawn by American artists.",
+     "The most famous man of Christmas was created by the whole world."]}
+  ]}
+ ]
+}

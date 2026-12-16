@@ -1,0 +1,222 @@
+{
+ "parts": [
+  {
+   "title": "Santa Was a Real Person",
+   "end": 65.315,
+   "scenes": [
+    {
+     "name": "The Hook",
+     "t0": 0,
+     "t1": 15.6,
+     "lines": [
+      {
+       "file": "vo/p1_s1_1.wav",
+       "text": "What if I told you Santa Claus was a real person?",
+       "start": 1.535,
+       "end": 4.54
+      },
+      {
+       "file": "vo/p1_s1_2.wav",
+       "text": "And he didn't live at the North Pole\u2026 he lived in a warm, sunny town in Turkey.",
+       "start": 5.425,
+       "end": 9.688
+      },
+      {
+       "file": "vo/p1_s1_3.wav",
+       "text": "To meet him, we have to travel back seventeen hundred years.",
+       "start": 10.574,
+       "end": 14.065
+      }
+     ]
+    },
+    {
+     "name": "The Bishop of Myra",
+     "t0": 15.6,
+     "t1": 32.765,
+     "lines": [
+      {
+       "file": "vo/p1_s2_1.wav",
+       "text": "Around 300 AD, in the town of Myra, lived a bishop named Nicholas.",
+       "start": 16.2,
+       "end": 20.451
+      },
+      {
+       "file": "vo/p1_s2_2.wav",
+       "text": "He was famous for one thing: giving gifts in secret.",
+       "start": 21.151,
+       "end": 24.231
+      },
+      {
+       "file": "vo/p1_s2_3.wav",
+       "text": "Legend says he tossed bags of gold through a poor family's window\u2026 and they landed in stockings drying by the fire.",
+       "start": 24.931,
+       "end": 31.665
+      }
+     ]
+    },
+    {
+     "name": "Sinterklaas",
+     "t0": 32.765,
+     "t1": 48.365,
+     "lines": [
+      {
+       "file": "vo/p1_s3_1.wav",
+       "text": "After his death, Nicholas became a saint, and his story spread across Europe.",
+       "start": 33.698,
+       "end": 37.718
+      },
+      {
+       "file": "vo/p1_s3_2.wav",
+       "text": "In the Netherlands, children called him Sinterklaas.",
+       "start": 38.807,
+       "end": 41.558
+      },
+      {
+       "file": "vo/p1_s3_3.wav",
+       "text": "Every December, they left their shoes out, hoping he would fill them with treats.",
+       "start": 42.647,
+       "end": 46.654
+      }
+     ]
+    },
+    {
+     "name": "Across the Ocean",
+     "t0": 48.365,
+     "t1": 65.315,
+     "lines": [
+      {
+       "file": "vo/p1_s4_1.wav",
+       "text": "Then Dutch settlers carried Sinterklaas across the ocean to New York.",
+       "start": 48.965,
+       "end": 52.839
+      },
+      {
+       "file": "vo/p1_s4_2.wav",
+       "text": "Say Sinterklaas fast enough, and you get\u2026 Santa Claus.",
+       "start": 53.439,
+       "end": 57.12
+      },
+      {
+       "file": "vo/p1_s4_3.wav",
+       "text": "But he still looked nothing like the Santa we know today.",
+       "start": 57.72,
+       "end": 60.727
+      },
+      {
+       "file": "vo/p1_s4_4.wav",
+       "text": "So who gave him the red suit?",
+       "start": 61.327,
+       "end": 62.715
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Who Invented Santa's Red Suit?",
+   "end": 62.893,
+   "scenes": [
+    {
+     "name": "The Poem",
+     "t0": 0,
+     "t1": 15.6,
+     "lines": [
+      {
+       "file": "vo/p2_s1_1.wav",
+       "text": "Who really gave Santa his famous look?",
+       "start": 1.26,
+       "end": 3.148
+      },
+      {
+       "file": "vo/p2_s1_2.wav",
+       "text": "In 1823, a poem called A Visit from Saint Nicholas changed everything.",
+       "start": 4.128,
+       "end": 9.076
+      },
+      {
+       "file": "vo/p2_s1_3.wav",
+       "text": "It gave him a flying sleigh, eight reindeer, and a trip down the chimney.",
+       "start": 10.056,
+       "end": 13.92
+      }
+     ]
+    },
+    {
+     "name": "The Cartoonist",
+     "t0": 15.6,
+     "t1": 31.2,
+     "lines": [
+      {
+       "file": "vo/p2_s2_1.wav",
+       "text": "Forty years later, a cartoonist named Thomas Nast began drawing Santa.",
+       "start": 16.467,
+       "end": 21.232
+      },
+      {
+       "file": "vo/p2_s2_2.wav",
+       "text": "He gave him a big white beard, a round belly, a workshop at the North Pole\u2026",
+       "start": 22.243,
+       "end": 26.142
+      },
+      {
+       "file": "vo/p2_s2_3.wav",
+       "text": "and a list of children who were naughty or nice.",
+       "start": 27.153,
+       "end": 29.611
+      }
+     ]
+    },
+    {
+     "name": "The Red Suit",
+     "t0": 31.2,
+     "t1": 46.856,
+     "lines": [
+      {
+       "file": "vo/p2_s3_1.wav",
+       "text": "Many people believe Coca-Cola invented Santa's red suit.",
+       "start": 31.8,
+       "end": 35.165
+      },
+      {
+       "file": "vo/p2_s3_2.wav",
+       "text": "But wait\u2026 Santa was wearing red long before that.",
+       "start": 35.865,
+       "end": 38.9
+      },
+      {
+       "file": "vo/p2_s3_3.wav",
+       "text": "Starting in 1931, the ads simply made the cheerful red Santa famous all around the world.",
+       "start": 39.6,
+       "end": 45.656
+      }
+     ]
+    },
+    {
+     "name": "The Twist",
+     "t0": 46.856,
+     "t1": 62.893,
+     "lines": [
+      {
+       "file": "vo/p2_s4_1.wav",
+       "text": "So here's the twist\u2026",
+       "start": 47.556,
+       "end": 48.537
+      },
+      {
+       "file": "vo/p2_s4_2.wav",
+       "text": "Santa began as a bishop in Turkey, became Dutch, sailed to New York, and was drawn by American artists.",
+       "start": 49.337,
+       "end": 55.474
+      },
+      {
+       "file": "vo/p2_s4_3.wav",
+       "text": "The most famous man of Christmas was created by the whole world.",
+       "start": 56.274,
+       "end": 59.893
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
